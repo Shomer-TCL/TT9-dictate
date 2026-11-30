@@ -204,7 +204,8 @@ jobs:
           git -C tt9 diff --full-index "$TAG" HEAD -- . \
             ':(exclude)app/src/main/AndroidManifest.xml' \
             ':(exclude)app/src/main/ml/whistle.cact.not.tflite' \
-            ':(exclude)app/src/main/res/raw/cert.der' > new.patch
+            ':(exclude)app/src/main/res/raw/cert.der' \
+            ':(exclude)app/languages' > new.patch
           cp new.patch "dist/futo-${TAG}.patch"
           if ! cmp -s new.patch ci/patch/futo.patch; then
             cp new.patch ci/patch/futo.patch

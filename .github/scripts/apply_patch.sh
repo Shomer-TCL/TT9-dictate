@@ -79,4 +79,37 @@ if [ "${#stale[@]}" -gt 0 ]; then
   echo "Pointed ${#stale[@]} settings file(s) at $NEW_ID: ${stale[*]}"
 fi
 
+# 5. Shomer: two changes on top of JMTDI's build, nothing else.
+#    a) Default keypad layout = "Suggestion list only" (tray) on devices with hardware keys
+#       (same edit as shomer-rom commit 37f19b26, SettingsUI.java). Touchscreen-only devices keep the numpad.
+#    b) Only English, Hebrew and Yiddish: delete every other language definition, dictionary and ngram file
+#       (validate-languages needs definitions and dictionaries to match). Yiddish has no ngram file upstream.
+#    Safe to run twice.
+python3 - <<'PY2'
+import re, sys
+p = "app/src/main/java/io/github/sspanak/tt9/preferences/settings/SettingsUI.java"
+s = open(p, encoding="utf-8").read()
+new = "DEFAULT_LAYOUT = DeviceInfo.noKeyboard(context) ? DEFAULT_LARGE_LAYOUT : LAYOUT_TRAY;"
+if new not in s:
+    pat = re.compile(r"if \(DeviceInfo\.noKeyboard\(context\)\) \{\s*DEFAULT_LAYOUT = DEFAULT_LARGE_LAYOUT;\s*\}.*?else \{\s*DEFAULT_LAYOUT = LAYOUT_TRAY;\s*\}", re.S)
+    s, n = pat.subn(new, s, count=1)
+    if n != 1:
+        sys.exit("DEFAULT_LAYOUT block not found in SettingsUI.java; edit apply_patch.sh step 5a")
+    open(p, "w", encoding="utf-8").write(s)
+    print("Default layout set to tray (Suggestion list only)")
+PY2
+git add app/src/main/java/io/github/sspanak/tt9/preferences/settings/SettingsUI.java
+
+KEEP_RE='^(English\.yml|Hebrew\.yml|Yiddish\.yml|en-utf8\.csv|he-utf8\.csv|ji-utf8\.csv|en-ngrams\.zip|he-ngrams\.zip)$'
+for d in app/languages/definitions app/languages/dictionaries app/languages/ngrams; do
+  for f in "$d"/*; do
+    [ -e "$f" ] || continue
+    basename "$f" | grep -Eq "$KEEP_RE" || git rm -q -f -- "$f" 2>/dev/null || rm -f -- "$f"
+  done
+done
+for f in English.yml Hebrew.yml Yiddish.yml; do
+  [ -f "app/languages/definitions/$f" ] || { echo "::error::language definition $f missing"; exit 1; }
+done
+echo "Languages trimmed to: $(ls app/languages/definitions | tr '\n' ' ')"
+
 echo "apply_patch.sh: done"
