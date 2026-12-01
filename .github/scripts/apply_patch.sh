@@ -112,4 +112,120 @@ for f in English.yml Hebrew.yml Yiddish.yml; do
 done
 echo "Languages trimmed to: $(ls app/languages/definitions | tr '\n' ' ')"
 
+# 6. Shomer: hold F11 = built-in (FUTO Whisper/Whistle) dictation; releasing the key stops it and inserts the text.
+#    The phone's ROM maps the Favorites button (scan 138) to F11; the TCL-only FAVORITE_CONTACTS keycode (292) is
+#    caught too, in case a firmware ever passes it to apps. Start on key-down (not long-press: the model needs time to
+#    load), stop on key-up before debouncing, key repeats ignored. If the key is released while the model is still
+#    loading, recording is stopped the moment it starts. Uses the same path as Voice input (hold * then 3):
+#    VoiceHandler.toggleVoiceInput()/stopVoiceInput() -> VoiceInputOps.listen()/stop(). Marker: ShomerFavDictation.
+#    Safe to run twice.
+python3 - <<'PY6'
+import re, sys
+MARK = "ShomerFavDictation"
+base = "app/src/main/java/io/github/sspanak/tt9/ime/"
+
+def sub1(s, pat, repl, what):
+    s2, n = re.subn(pat, repl, s, count=1, flags=re.S)
+    if n != 1:
+        sys.exit(what + " not found; edit apply_patch.sh step 6")
+    return s2
+
+# a) KeyPadHandler: catch the key
+p = base + "KeyPadHandler.java"
+s = open(p, encoding="utf-8").read()
+if MARK not in s:
+    s = sub1(s,
+        r"(public boolean onKeyDown\(int keyCode, KeyEvent event\) \{.*?if \(shouldBeOff\(\)\) \{\s*return false;\s*\}\n)",
+        lambda m: m.group(1) +
+        "\n\t\t// " + MARK + ": hold the key to dictate with the built-in voice model, release to stop and insert\n"
+        "\t\tif (isShomerFavDictationKey(keyCode)) {\n"
+        "\t\t\tif (event.getRepeatCount() == 0) {\n"
+        "\t\t\t\tgetFinalContext().startHoldDictation();\n"
+        "\t\t\t}\n"
+        "\t\t\treturn true;\n"
+        "\t\t}\n",
+        "onKeyDown shouldBeOff() check in KeyPadHandler.java")
+    s = sub1(s,
+        r"(public boolean onKeyUp\(int keyCode, KeyEvent event\) \{\n)",
+        lambda m: m.group(1) +
+        "\t\t// " + MARK + ": checked before debouncing, so the release can never be swallowed and leave the mic on\n"
+        "\t\tif (isShomerFavDictationKey(keyCode)) {\n"
+        "\t\t\tgetFinalContext().stopHoldDictation();\n"
+        "\t\t\treturn !shouldBeOff();\n"
+        "\t\t}\n\n",
+        "onKeyUp() in KeyPadHandler.java")
+    s = sub1(s,
+        r"(\n\tprivate boolean handleHotkey\()",
+        lambda m:
+        "\n\t// " + MARK + ": F11 (the ROM maps the Favorites button to it) and the TCL-only FAVORITE_CONTACTS (292)\n"
+        "\tprivate static boolean isShomerFavDictationKey(int keyCode) {\n"
+        "\t\treturn keyCode == KeyEvent.KEYCODE_F11 || keyCode == 292;\n"
+        "\t}\n\n" + m.group(1),
+        "handleHotkey() in KeyPadHandler.java")
+    open(p, "w", encoding="utf-8").write(s)
+    print("KeyPadHandler: hold F11 / 292 = dictation")
+
+# b) VoiceHandler: start/stop for the held key
+p = base + "VoiceHandler.java"
+s = open(p, encoding="utf-8").read()
+if MARK not in s:
+    s = sub1(s,
+        r"(@NonNull private String beforeSpeech = \"\";\n)",
+        lambda m: m.group(1) +
+        "\t// " + MARK + ": dictation started by holding a key; the key was released before recording started\n"
+        "\tprivate boolean holdDictationActive = false;\n"
+        "\tprivate boolean holdDictationStopPending = false;\n",
+        "beforeSpeech field in VoiceHandler.java")
+    s = sub1(s,
+        r"(\n\tpublic void stopVoiceInput\(\) \{)",
+        lambda m:
+        "\n\t// " + MARK + ": key down. Same path as \"Voice input\" (hold * then 3), i.e. the built-in model.\n"
+        "\tpublic void startHoldDictation() {\n"
+        "\t\tif (voiceInputOps.isListening()) {\n"
+        "\t\t\tstopVoiceInput(); // already dictating (e.g. from the command palette): the key just stops it\n"
+        "\t\t\treturn;\n"
+        "\t\t}\n\n"
+        "\t\tholdDictationActive = true;\n"
+        "\t\tholdDictationStopPending = false;\n"
+        "\t\ttoggleVoiceInput();\n"
+        "\t}\n\n\n"
+        "\t// " + MARK + ": key up. Stops, transcribes and inserts; if the model is still loading, stops once recording starts.\n"
+        "\tpublic void stopHoldDictation() {\n"
+        "\t\tif (!holdDictationActive) {\n"
+        "\t\t\treturn;\n"
+        "\t\t}\n\n"
+        "\t\tholdDictationActive = false;\n"
+        "\t\tif (voiceInputOps.isListening()) {\n"
+        "\t\t\tstopVoiceInput();\n"
+        "\t\t} else {\n"
+        "\t\t\tholdDictationStopPending = true;\n"
+        "\t\t}\n"
+        "\t}\n\n" + m.group(1),
+        "stopVoiceInput() in VoiceHandler.java")
+    s = sub1(s,
+        r"(private void onVoiceInputStarted\(\) \{\n)",
+        lambda m: m.group(1) +
+        "\t\tif (holdDictationStopPending) { // " + MARK + ": the key was released while the model was loading\n"
+        "\t\t\tholdDictationStopPending = false;\n"
+        "\t\t\tstopVoiceInput();\n"
+        "\t\t\treturn;\n"
+        "\t\t}\n\n",
+        "onVoiceInputStarted() in VoiceHandler.java")
+    s = sub1(s,
+        r"(private void onVoiceInputStopped\(String text\) \{\n)",
+        lambda m: m.group(1) +
+        "\t\tholdDictationActive = false; // " + MARK + "\n"
+        "\t\tholdDictationStopPending = false;\n",
+        "onVoiceInputStopped() in VoiceHandler.java")
+    s = sub1(s,
+        r"(private void onVoiceInputError\(VoiceInputError error\) \{\n)",
+        lambda m: m.group(1) +
+        "\t\tholdDictationActive = false; // " + MARK + "\n"
+        "\t\tholdDictationStopPending = false;\n",
+        "onVoiceInputError() in VoiceHandler.java")
+    open(p, "w", encoding="utf-8").write(s)
+    print("VoiceHandler: startHoldDictation() / stopHoldDictation()")
+PY6
+git add app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
+
 echo "apply_patch.sh: done"
