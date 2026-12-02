@@ -7,7 +7,7 @@ index 595ea4bd6068168618dbdec0de9eba058a03f700..261866d5ae1e2fe200ee59f061a3c3c7
  
  	defaultConfig {
 -		applicationId = PACKAGE_NAME
-+		applicationId = 'com.jmtditech.tt9' // the Java package stays PACKAGE_NAME (see namespace above), only the installed app's id differs
++		applicationId = 'com.shomer.keyboard' // the Java package stays PACKAGE_NAME (see namespace above), only the installed app's id differs
  		buildFeatures.buildConfig = true
  		minSdk = 24
  		targetSdk = 37
@@ -42882,7 +42882,7 @@ index c2c35b24b966438ec86ce02293671187aea0223f..a52d119a57c988701a38209d134f0f4f
  		<intent
  			android:action="android.intent.action.VIEW"
 -			android:targetPackage="io.github.sspanak.tt9"
-+			android:targetPackage="com.jmtditech.tt9"
++			android:targetPackage="com.shomer.keyboard"
  			android:targetClass="io.github.sspanak.tt9.preferences.HelpActivity" />
  	</Preference>
  
@@ -42902,7 +42902,7 @@ index c2c35b24b966438ec86ce02293671187aea0223f..a52d119a57c988701a38209d134f0f4f
  			<intent
  				android:action="android.intent.action.VIEW"
 -				android:targetPackage="io.github.sspanak.tt9"
-+				android:targetPackage="com.jmtditech.tt9"
++				android:targetPackage="com.shomer.keyboard"
  				android:targetClass="io.github.sspanak.tt9.preferences.PrivacyPolicyActivity" />
  		</Preference>
  
@@ -42915,7 +42915,7 @@ index 063d52f70d011cc1cc4c3cdbe0302b03d88a02ed..c7aacf91bb920708e52477da4ee245c0
  		<intent
  			android:action="android.intent.action.VIEW"
 -			android:targetPackage="io.github.sspanak.tt9"
-+			android:targetPackage="com.jmtditech.tt9"
++			android:targetPackage="com.shomer.keyboard"
  			android:targetClass="io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity" />
  	</Preference>
  
@@ -42924,7 +42924,7 @@ index 063d52f70d011cc1cc4c3cdbe0302b03d88a02ed..c7aacf91bb920708e52477da4ee245c0
  			<intent
  				android:action="android.intent.action.VIEW"
 -				android:targetPackage="io.github.sspanak.tt9"
-+				android:targetPackage="com.jmtditech.tt9"
++				android:targetPackage="com.shomer.keyboard"
  				android:targetClass="io.github.sspanak.tt9.preferences.LogsActivity" />
  		</Preference>
  	</PreferenceCategory>

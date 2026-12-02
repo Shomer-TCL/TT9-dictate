@@ -1,0 +1,74 @@
+Shomer Keyboard (com.shomer.keyboard)
+=====================================
+
+This repository holds a patch and build scripts. The build applies them to
+Traditional T9 by sspanak, https://github.com/sspanak/tt9 (Apache License 2.0,
+see LICENSE), and the resulting app is a modified version of Traditional T9.
+
+Modified by Shomer in 2026 for the Shomer ROM on the TCL Flip 2: application id
+com.shomer.keyboard, offline voice input, hold F11 to dictate, default layout
+"Suggestion list only", and only the English, Hebrew and Yiddish languages.
+The patch itself began as JMTDI/tt9-futo, https://github.com/JMTDI/tt9-futo
+(Apache License 2.0).
+
+Copyright notices and license headers in upstream files and in the patch are kept
+as they are.
+
+Third-party material that the patch adds or the build downloads
+---------------------------------------------------------------
+
+* whisper.cpp / ggml, https://github.com/ggml-org/whisper.cpp
+  Copyright (c) Georgi Gerganov and contributors. MIT License.
+  Vendored as source in the patch (app/src/main/cpp/ggml). ggml contains code
+  noted in its comments as MIT licensed by Jeffrey Quesnelle and Bowen Peng (YaRN)
+  and derived from liblbfgs (https://github.com/chokkan/liblbfgs, MIT).
+
+* JNI glue (app/src/main/cpp/defines.h, jni_common.cpp, jni_common.h)
+  Copyright (C) 2010, 2011 The Android Open Source Project. Apache License 2.0.
+
+* Voice-input JNI bridge (app/src/main/cpp/voiceinput.cpp, voiceinput.h) and the
+  Java side that calls it (io.github.sspanak.tt9.ggml.WhisperGGML). These follow,
+  and in voiceinput.cpp partly match, FUTO's voice input app,
+  https://github.com/futo-org/voice-input, which is under the FUTO Source First
+  License 1.0 (earlier the FUTO Temporary License). That license is NOT an open
+  source license: non-commercial use and free-of-charge distribution only. See
+  "Open licensing questions" below.
+
+* FUTO ACFT Whisper models, https://github.com/futo-org/whisper-acft (MIT License),
+  fine-tuned from OpenAI Whisper (MIT License). Not bundled: downloaded from FUTO's
+  servers (voiceinput.futo.org) only when the user picks one in Settings.
+
+* Whistle speech model by Cactus Compute,
+  https://huggingface.co/Cactus-Compute/whistle (model card license: Apache-2.0).
+  Downloaded at build time and bundled in the APK as assets/whistle.cact.not.tflite.
+
+* Needle engine by Cactus Compute (libneedle.a, prebuilt static library, no source),
+  https://huggingface.co/Cactus-Compute/needle3 (model card license: Apache-2.0).
+  Downloaded at build time and linked into libwhistle.so.
+
+* res/raw/cert.der: the root certificate of "The Security Appliance" (Thinkwell
+  Designs), bundled so model downloads work behind that filtering appliance.
+
+Dictionaries kept from upstream (English, Hebrew, Yiddish)
+----------------------------------------------------------
+
+Upstream's dictionaries carry their own licenses, described in upstream's
+docs/dictionaries/*WordlistReadme.txt:
+
+* English: wordlist generated with SCOWL (http://app.aspell.net/create), and
+  capitalisation from wooorm/dictionaries (https://github.com/wooorm/dictionaries).
+* Hebrew: wordlist by eyaler, https://github.com/eyaler/hebrew_wordlists,
+  GNU Affero General Public License; n-grams from the OpenSubtitles v2018 corpus
+  (P. Lison and J. Tiedemann, 2016, OpenSubtitles2016, LREC 2016).
+* Yiddish: words collected from public domain sources (see upstream's
+  docs/dictionaries/jiWordlistReadme.txt).
+
+Open licensing questions
+------------------------
+
+* The FUTO-derived voice-input bridge: if it is a derivative of FUTO's code, the
+  FUTO Source First License applies to it, which forbids commercial use and
+  charging for copies and requires its license text to go along with every copy.
+* libneedle.a is a closed binary; its Apache-2.0 tag comes from the Hugging Face
+  model card only.
+* The Hebrew wordlist is AGPL, a different license from the app's Apache-2.0.
