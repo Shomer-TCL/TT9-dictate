@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 595ea4bd6068168618dbdec0de9eba058a03f700..261866d5ae1e2fe200ee59f061a3c3c73a66cb0a 100644
+index 595ea4bd6068168618dbdec0de9eba058a03f700..18b93cf0f95b4214028b9d970d3096f6c2772536 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -158,7 +158,7 @@ android {
@@ -40227,6 +40227,85 @@ index 0000000000000000000000000000000000000000..099bb321a138aaa5b875a0aa5d877238
 +    return nullptr;
 +#endif
 +}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/dpad/FocusedRowOutline.java b/app/src/main/java/io/github/sspanak/tt9/dpad/FocusedRowOutline.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..362c07188af99576a1fd8dd11f4c077b30db5779
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/dpad/FocusedRowOutline.java
+@@ -0,0 +1,73 @@
++package io.github.sspanak.tt9.dpad;
++
++import android.graphics.Canvas;
++import android.graphics.Paint;
++import android.graphics.RectF;
++import android.view.View;
++import android.view.ViewTreeObserver;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.recyclerview.widget.RecyclerView;
++
++import io.github.sspanak.tt9.util.colors.AccentSystemColor;
++
++/**
++ * Shomer: draws an accent outline around the settings row that has the d-pad focus, so the
++ * current row is easy to spot on a small keypad phone. Moving between rows is left to the
++ * platform (it already moves one row per press); this only paints.
++ */
++public final class FocusedRowOutline extends RecyclerView.ItemDecoration {
++	@NonNull private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
++	@NonNull private final RectF box = new RectF();
++	private final float inset;
++	private final float radius;
++
++
++	private FocusedRowOutline(@NonNull RecyclerView list) {
++		float dp = list.getResources().getDisplayMetrics().density;
++		inset = dp;
++		radius = 4 * dp;
++		paint.setStyle(Paint.Style.STROKE);
++		paint.setStrokeWidth(2 * dp);
++		paint.setColor(new AccentSystemColor(list.getContext()).get());
++	}
++
++
++	/** Adds the outline to a settings list and redraws it whenever the focus moves. */
++	public static void attach(@Nullable final RecyclerView list) {
++		if (list == null) {
++			return;
++		}
++
++		list.addItemDecoration(new FocusedRowOutline(list));
++
++		// the outline lives on the list, not the row, so the list must redraw on every focus change
++		final ViewTreeObserver.OnGlobalFocusChangeListener redraw = (oldFocus, newFocus) -> list.invalidate();
++		list.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
++			@Override
++			public void onViewAttachedToWindow(@NonNull View v) {
++				v.getViewTreeObserver().addOnGlobalFocusChangeListener(redraw);
++			}
++
++			@Override
++			public void onViewDetachedFromWindow(@NonNull View v) {
++				v.getViewTreeObserver().removeOnGlobalFocusChangeListener(redraw);
++			}
++		});
++	}
++
++
++	@Override
++	public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
++		View row = parent.getFocusedChild();
++		if (row == null || !parent.hasFocus()) {
++			return;
++		}
++
++		float dx = row.getTranslationX();
++		float dy = row.getTranslationY();
++		box.set(row.getLeft() + dx + inset, row.getTop() + dy + inset, row.getRight() + dx - inset, row.getBottom() + dy - inset);
++		canvas.drawRoundRect(box, radius, radius, paint);
++	}
++}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ggml/DecodingMode.java b/app/src/main/java/io/github/sspanak/tt9/ggml/DecodingMode.java
 new file mode 100644
 index 0000000000000000000000000000000000000000..b6520109616629f70a327531054bd48a08151ba8
@@ -42579,6 +42658,38 @@ index 0000000000000000000000000000000000000000..0c783fe5ef4691b74aac6f90fcf3dea2
 +		}
 +	}
 +}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/BaseScreenFragment.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/BaseScreenFragment.java
+index 98c3257eca19776989efc8d02ff2a95536b17475..be04b6215839b7531c41691010c225a1d9e2b7c6 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/BaseScreenFragment.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/BaseScreenFragment.java
+@@ -1,11 +1,13 @@
+ package io.github.sspanak.tt9.preferences.screens;
+ 
+ import android.os.Bundle;
++import android.view.View;
+ 
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+ import androidx.preference.PreferenceFragmentCompat;
+ 
++import io.github.sspanak.tt9.dpad.FocusedRowOutline;
+ import io.github.sspanak.tt9.languages.LanguageCollection;
+ import io.github.sspanak.tt9.preferences.PreferencesActivity;
+ import io.github.sspanak.tt9.preferences.custom.ScreenPreferencesList;
+@@ -69,6 +71,13 @@ abstract public class BaseScreenFragment extends PreferenceFragmentCompat {
+ 	}
+ 
+ 
++	@Override
++	public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
++		super.onViewCreated(view, savedInstanceState);
++		FocusedRowOutline.attach(getListView()); // Shomer: clear focus outline for d-pad use
++	}
++
++
+ 	@Override
+ 	public void onResume() {
+ 		super.onResume();
 diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/voice/DropDownVoiceModel.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/voice/DropDownVoiceModel.java
 new file mode 100644
 index 0000000000000000000000000000000000000000..880470ec4460cf99229c399a8b8e00b3675357c7
@@ -42874,7 +42985,7 @@ index 0000000000000000000000000000000000000000..b1194a697235d218eb1e3e1d5cb571ea
 +	<string name="voice_model_wait">%1$s is downloading (%2$d%%). Try voice input again when it is done.</string>
 +</resources>
 diff --git a/app/src/main/res/xml/prefs.xml b/app/src/main/res/xml/prefs.xml
-index c2c35b24b966438ec86ce02293671187aea0223f..a52d119a57c988701a38209d134f0f4fac576332 100644
+index c2c35b24b966438ec86ce02293671187aea0223f..4b3a97791cf939cfb642ea6a0552300153a8973e 100644
 --- a/app/src/main/res/xml/prefs.xml
 +++ b/app/src/main/res/xml/prefs.xml
 @@ -8,7 +8,7 @@
@@ -42907,7 +43018,7 @@ index c2c35b24b966438ec86ce02293671187aea0223f..a52d119a57c988701a38209d134f0f4f
  		</Preference>
  
 diff --git a/app/src/main/res/xml/prefs_screen_debug.xml b/app/src/main/res/xml/prefs_screen_debug.xml
-index 063d52f70d011cc1cc4c3cdbe0302b03d88a02ed..c7aacf91bb920708e52477da4ee245c0fc5f0d21 100644
+index 063d52f70d011cc1cc4c3cdbe0302b03d88a02ed..d2ef8fc62d48b15f986b4f605bc33177499915e2 100644
 --- a/app/src/main/res/xml/prefs_screen_debug.xml
 +++ b/app/src/main/res/xml/prefs_screen_debug.xml
 @@ -11,7 +11,7 @@

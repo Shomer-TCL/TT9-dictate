@@ -19,6 +19,8 @@ upstream `sspanak/tt9` release tag.
 - **Hold F11 to dictate.** The ROM maps the phone's Favorites button to F11. Holding it starts dictation with the built-in model;
   releasing it stops and inserts the text. The TCL keycode 292 is caught too.
 - **Default layout "Suggestion list only"** on phones with a hardware keypad.
+- **Focus outline in Settings.** The settings row that has the D-pad focus gets an accent outline, so it is easy to see on the
+  small screen. Moving between rows (one row per press), OK and the number-key shortcuts stay upstream's.
 - **English, Hebrew and Yiddish only.** All other language definitions, dictionaries and n-grams are removed at build time.
 - A bundled root certificate (`patch/binaries/cert.der`, The Security Appliance) is trusted for model downloads, so they work
   behind that filter.
