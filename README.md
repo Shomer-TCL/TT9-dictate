@@ -21,6 +21,9 @@ upstream `sspanak/tt9` release tag.
 - **Default layout "Suggestion list only"** on phones with a hardware keypad.
 - **Focus outline in Settings.** The settings row that has the D-pad focus gets an accent outline, so it is easy to see on the
   small screen. Moving between rows (one row per press), OK and the number-key shortcuts stay upstream's.
+- **Shomer modern-1 look** ([`apply_theme.sh`](.github/scripts/apply_theme.sh), its own commit after the patch commit): the keyboard,
+  Settings and dialogs use the dark slate palette (#0B0E13 / #161B22) with one blue accent (#3D8BFF); the focused settings row
+  gets a 2dp blue outline and a lighter fill. Colours and focus only.
 - **English, Hebrew and Yiddish only.** All other language definitions, dictionaries and n-grams are removed at build time.
 - A bundled root certificate (`patch/binaries/cert.der`, The Security Appliance) is trusted for model downloads, so they work
   behind that filter.
@@ -36,6 +39,7 @@ git -C tt9 checkout --detach v65.0
 bash TT9-dictate/.github/scripts/apply_patch.sh "$PWD/tt9" "$PWD/TT9-dictate"     # also downloads Whistle (SHA-256 checked)
 cd tt9
 git add -A && git commit -q -m "Apply Shomer patch"
+bash TT9-dictate/.github/scripts/apply_theme.sh && git add -A && git commit -q -m "Shomer modern-1 theme"
 ./gradlew generateDocs validateLanguages buildDefinition buildDictionaryDownloads copyDownloadsToAssets assembleFullRelease
 ```
 

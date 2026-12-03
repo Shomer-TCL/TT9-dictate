@@ -61,6 +61,10 @@ fi
 # Commit before building: upstream derives versionCode from the commit count.
 git add -A
 git commit -q -m "Add FUTO/Whisper voice backend onto $TAG" || fail "nothing to commit after applying the patch"
+# Shomer modern-1 theme as its own commit (one more commit = versionCode one higher than the plain patch build).
+bash "$SCRIPTS/apply_theme.sh" || fail "apply_theme.sh failed (message above)"
+git add -A
+git commit -q -m "Shomer modern-1 theme" || fail "nothing to commit after apply_theme.sh"
 
 # 2. Native toolchain versions come from the (possibly AI-resolved) build.gradle.
 NDK="$(grep -oP "ndkVersion\s+'\K[^']+" app/build.gradle | head -1 || true)"
