@@ -340,8 +340,6 @@ public final class ModelLogicTests {
 			// asking for another model drops the unfinished one
 			CountDownLatch started = new CountDownLatch(1);
 			CountDownLatch release = new CountDownLatch(1);
-			server.stall("/m/c.bin", randomBytes(200_000, 12), started, release);
-			server.serve("/m/d.bin", randomBytes(210_000, 13));
 			byte[] c = randomBytes(200_000, 12);
 			byte[] d = randomBytes(210_000, 13);
 			ModelData modelC = model("c", c);
@@ -479,11 +477,12 @@ public final class ModelLogicTests {
 	/** A small HTTP server on localhost that serves whatever a test needs. */
 	private static final class TestServer implements AutoCloseable {
 		private final HttpServer http;
+		private final ExecutorService threads = Executors.newCachedThreadPool();
 		private final Map<String, AtomicInteger> hits = new ConcurrentHashMap<>();
 
 		TestServer() throws IOException {
 			http = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-			http.setExecutor(Executors.newCachedThreadPool());
+			http.setExecutor(threads);
 			http.start();
 		}
 
@@ -552,6 +551,7 @@ public final class ModelLogicTests {
 		@Override
 		public void close() {
 			http.stop(0);
+			threads.shutdownNow();
 		}
 	}
 }

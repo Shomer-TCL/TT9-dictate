@@ -2,33 +2,34 @@
 # Applies the FUTO/Whisper patch onto a checked-out upstream tt9 tree.
 # Usage: apply_patch.sh <upstream-dir> <this-repo-dir>
 #
-# Leaves conflict markers in the working tree if git can't merge cleanly;
-# the caller (build_loop.sh) decides what to do about them. Does not commit.
+# Reject conflicts without changing sources; only the reviewed upstream base is supported.
 set -euo pipefail
 
-UP="$1"
-ME="$2"
+UP="${1:?Usage: apply_patch.sh <upstream-dir> <this-repo-dir>}"
+ME="$(cd "${2:?Usage: apply_patch.sh <upstream-dir> <this-repo-dir>}" && pwd)"
 PATCH="$ME/patch/futo.patch"
 MANIFEST="app/src/main/AndroidManifest.xml"
+PINNED_SHA="$(cat "$ME/.github/upstream-commit")"
 
 cd "$UP"
+[[ "$PINNED_SHA" =~ ^[0-9a-f]{40}$ ]]
+[[ "$(git rev-parse HEAD)" == "$PINNED_SHA" ]] || {
+  echo "Upstream HEAD is not the reviewed commit $PINNED_SHA" >&2; exit 1;
+}
+[[ -z "$(git status --porcelain --untracked-files=all)" ]] || {
+  echo "Start from a clean upstream checkout." >&2; exit 1;
+}
 
-# 1. Text changes (3-way, so upstream drift becomes conflict markers, not hard failures).
-if ! git apply --3way --index "$PATCH"; then
-  if [ -z "$(git diff --name-only --diff-filter=U)" ]; then
-    echo "::error::futo.patch failed to apply and left no conflicts to resolve"
-    exit 1
-  fi
-  echo "::warning::futo.patch applied with conflicts:"
-  git diff --name-only --diff-filter=U
-fi
+# Neither fuzzy merge results nor partially applied conflicts enter the build.
+git apply --check --index "$PATCH"
+git apply --index "$PATCH"
 
 # 2. Binary files the patch can't carry as text: the certificate, and the Whistle speech model.
 #    Whistle (Cactus Compute, Apache-2.0) is downloaded rather than stored in this repo, and its
 #    SHA-256 is checked, so a changed or corrupted download fails the build instead of shipping.
 #    The ".not.tflite" suffix keeps Android from compressing it inside the APK.
-WHISTLE_URL="${WHISTLE_URL:-https://huggingface.co/Cactus-Compute/whistle/resolve/d3ea19e/whistle.cact?download=true}"
-WHISTLE_SHA256="${WHISTLE_SHA256:-b6e02f048568ac5d01a2042556c658061e699acbc0aa2a1439f52f3d461dffeb}"
+WHISTLE_URL="https://huggingface.co/Cactus-Compute/whistle/resolve/d3ea19e/whistle.cact?download=true"
+WHISTLE_SHA256="b6e02f048568ac5d01a2042556c658061e699acbc0aa2a1439f52f3d461dffeb"
 WHISTLE_FILE="app/src/main/ml/whistle.cact.not.tflite"
 
 mkdir -p app/src/main/ml app/src/main/res/raw
@@ -69,8 +70,7 @@ git add "$MANIFEST"
 
 # 4. Application ID. The patch sets applicationId to com.shomer.keyboard (the Java package stays io.github.sspanak.tt9) and
 #    points the existing settings links at it. A link that upstream adds later would still name the old package and
-#    silently open nothing, so rewrite those too. Safe to run twice. The files are not staged on purpose: one that is
-#    still in conflict must stay visible to the conflict resolver, and build_loop.sh stages everything afterwards.
+#    silently open nothing, so rewrite those too. The reviewed build stages these changes together with the patch.
 OLD_ID="io.github.sspanak.tt9"
 NEW_ID="com.shomer.keyboard"
 mapfile -t stale < <(grep -rl "android:targetPackage=\"$OLD_ID\"" app/src --include='*.xml' || true)
@@ -112,120 +112,5 @@ for f in English.yml Hebrew.yml Yiddish.yml; do
 done
 echo "Languages trimmed to: $(ls app/languages/definitions | tr '\n' ' ')"
 
-# 6. Shomer: hold F11 = built-in (FUTO Whisper/Whistle) dictation; releasing the key stops it and inserts the text.
-#    The phone's ROM maps the Favorites button (scan 138) to F11; the TCL-only FAVORITE_CONTACTS keycode (292) is
-#    caught too, in case a firmware ever passes it to apps. Start on key-down (not long-press: the model needs time to
-#    load), stop on key-up before debouncing, key repeats ignored. If the key is released while the model is still
-#    loading, recording is stopped the moment it starts. Uses the same path as Voice input (hold * then 3):
-#    VoiceHandler.toggleVoiceInput()/stopVoiceInput() -> VoiceInputOps.listen()/stop(). Marker: ShomerFavDictation.
-#    Safe to run twice.
-python3 - <<'PY6'
-import re, sys
-MARK = "ShomerFavDictation"
-base = "app/src/main/java/io/github/sspanak/tt9/ime/"
-
-def sub1(s, pat, repl, what):
-    s2, n = re.subn(pat, repl, s, count=1, flags=re.S)
-    if n != 1:
-        sys.exit(what + " not found; edit apply_patch.sh step 6")
-    return s2
-
-# a) KeyPadHandler: catch the key
-p = base + "KeyPadHandler.java"
-s = open(p, encoding="utf-8").read()
-if MARK not in s:
-    s = sub1(s,
-        r"(public boolean onKeyDown\(int keyCode, KeyEvent event\) \{.*?if \(shouldBeOff\(\)\) \{\s*return false;\s*\}\n)",
-        lambda m: m.group(1) +
-        "\n\t\t// " + MARK + ": hold the key to dictate with the built-in voice model, release to stop and insert\n"
-        "\t\tif (isShomerFavDictationKey(keyCode)) {\n"
-        "\t\t\tif (event.getRepeatCount() == 0) {\n"
-        "\t\t\t\tgetFinalContext().startHoldDictation();\n"
-        "\t\t\t}\n"
-        "\t\t\treturn true;\n"
-        "\t\t}\n",
-        "onKeyDown shouldBeOff() check in KeyPadHandler.java")
-    s = sub1(s,
-        r"(public boolean onKeyUp\(int keyCode, KeyEvent event\) \{\n)",
-        lambda m: m.group(1) +
-        "\t\t// " + MARK + ": checked before debouncing, so the release can never be swallowed and leave the mic on\n"
-        "\t\tif (isShomerFavDictationKey(keyCode)) {\n"
-        "\t\t\tgetFinalContext().stopHoldDictation();\n"
-        "\t\t\treturn !shouldBeOff();\n"
-        "\t\t}\n\n",
-        "onKeyUp() in KeyPadHandler.java")
-    s = sub1(s,
-        r"(\n\tprivate boolean handleHotkey\()",
-        lambda m:
-        "\n\t// " + MARK + ": F11 (the ROM maps the Favorites button to it) and the TCL-only FAVORITE_CONTACTS (292)\n"
-        "\tprivate static boolean isShomerFavDictationKey(int keyCode) {\n"
-        "\t\treturn keyCode == KeyEvent.KEYCODE_F11 || keyCode == 292;\n"
-        "\t}\n\n" + m.group(1),
-        "handleHotkey() in KeyPadHandler.java")
-    open(p, "w", encoding="utf-8").write(s)
-    print("KeyPadHandler: hold F11 / 292 = dictation")
-
-# b) VoiceHandler: start/stop for the held key
-p = base + "VoiceHandler.java"
-s = open(p, encoding="utf-8").read()
-if MARK not in s:
-    s = sub1(s,
-        r"(@NonNull private String beforeSpeech = \"\";\n)",
-        lambda m: m.group(1) +
-        "\t// " + MARK + ": dictation started by holding a key; the key was released before recording started\n"
-        "\tprivate boolean holdDictationActive = false;\n"
-        "\tprivate boolean holdDictationStopPending = false;\n",
-        "beforeSpeech field in VoiceHandler.java")
-    s = sub1(s,
-        r"(\n\tpublic void stopVoiceInput\(\) \{)",
-        lambda m:
-        "\n\t// " + MARK + ": key down. Same path as \"Voice input\" (hold * then 3), i.e. the built-in model.\n"
-        "\tpublic void startHoldDictation() {\n"
-        "\t\tif (voiceInputOps.isListening()) {\n"
-        "\t\t\tstopVoiceInput(); // already dictating (e.g. from the command palette): the key just stops it\n"
-        "\t\t\treturn;\n"
-        "\t\t}\n\n"
-        "\t\tholdDictationActive = true;\n"
-        "\t\tholdDictationStopPending = false;\n"
-        "\t\ttoggleVoiceInput();\n"
-        "\t}\n\n\n"
-        "\t// " + MARK + ": key up. Stops, transcribes and inserts; if the model is still loading, stops once recording starts.\n"
-        "\tpublic void stopHoldDictation() {\n"
-        "\t\tif (!holdDictationActive) {\n"
-        "\t\t\treturn;\n"
-        "\t\t}\n\n"
-        "\t\tholdDictationActive = false;\n"
-        "\t\tif (voiceInputOps.isListening()) {\n"
-        "\t\t\tstopVoiceInput();\n"
-        "\t\t} else {\n"
-        "\t\t\tholdDictationStopPending = true;\n"
-        "\t\t}\n"
-        "\t}\n\n" + m.group(1),
-        "stopVoiceInput() in VoiceHandler.java")
-    s = sub1(s,
-        r"(private void onVoiceInputStarted\(\) \{\n)",
-        lambda m: m.group(1) +
-        "\t\tif (holdDictationStopPending) { // " + MARK + ": the key was released while the model was loading\n"
-        "\t\t\tholdDictationStopPending = false;\n"
-        "\t\t\tstopVoiceInput();\n"
-        "\t\t\treturn;\n"
-        "\t\t}\n\n",
-        "onVoiceInputStarted() in VoiceHandler.java")
-    s = sub1(s,
-        r"(private void onVoiceInputStopped\(String text\) \{\n)",
-        lambda m: m.group(1) +
-        "\t\tholdDictationActive = false; // " + MARK + "\n"
-        "\t\tholdDictationStopPending = false;\n",
-        "onVoiceInputStopped() in VoiceHandler.java")
-    s = sub1(s,
-        r"(private void onVoiceInputError\(VoiceInputError error\) \{\n)",
-        lambda m: m.group(1) +
-        "\t\tholdDictationActive = false; // " + MARK + "\n"
-        "\t\tholdDictationStopPending = false;\n",
-        "onVoiceInputError() in VoiceHandler.java")
-    open(p, "w", encoding="utf-8").write(s)
-    print("VoiceHandler: startHoldDictation() / stopHoldDictation()")
-PY6
-git add app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-
+# F11 and raw TCL key handling are part of the reviewed patch, not generated here.
 echo "apply_patch.sh: done"

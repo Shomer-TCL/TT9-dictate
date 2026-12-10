@@ -17,7 +17,9 @@ upstream `sspanak/tt9` release tag.
   only when it is picked, and kept only if its SHA-256 matches. The app asks for `INTERNET` (those downloads) and
   `BLUETOOTH` / `BLUETOOTH_CONNECT` (headset microphones).
 - **Hold F11 to dictate.** The ROM maps the phone's Favorites button to F11. Holding it starts dictation with the built-in model;
-  releasing it stops and inserts the text. The TCL keycode 292 is caught too.
+  a matching release inserts the completed transcript into the same editor. Capture is capped at 30 seconds;
+  an interrupted hold or editor change discards it. Dictation is disabled in password and private fields.
+  The TCL keycode 292 is caught too.
 - **Default layout "Suggestion list only"** on phones with a hardware keypad.
 - **Focus outline in Settings.** The settings row that has the D-pad focus gets an accent outline, so it is easy to see on the
   small screen. Moving between rows (one row per press), OK and the number-key shortcuts stay upstream's.
@@ -28,26 +30,37 @@ upstream `sspanak/tt9` release tag.
 - A bundled root certificate (`patch/binaries/cert.der`, The Security Appliance) is trusted for model downloads, so they work
   behind that filter.
 
-## Build
+## Build a review artifact
 
-The steps, as done in [`.github/scripts/apply_patch.sh`](.github/scripts/apply_patch.sh) and
-[`build_loop.sh`](.github/scripts/build_loop.sh) (JDK 21, Android SDK, NDK 28.2.13676358, CMake 3.22.1):
+The build is pinned to upstream Traditional T9 v65.0, commit
+`06b127ed31d97370ccb5733039cdc67505dc8b5a`. Start with a clean checkout at that exact commit.
+Use JDK 21, the Android SDK, NDK 28.2.13676358 and CMake 3.22.1.
 
 ```sh
-git clone --filter=blob:none --no-checkout https://github.com/sspanak/tt9.git tt9   # full history: version comes from git
-git -C tt9 checkout --detach v65.0
-bash TT9-dictate/.github/scripts/apply_patch.sh "$PWD/tt9" "$PWD/TT9-dictate"     # also downloads Whistle (SHA-256 checked)
-cd tt9
-git add -A && git commit -q -m "Apply Shomer patch"
-bash TT9-dictate/.github/scripts/apply_theme.sh && git add -A && git commit -q -m "Shomer modern-1 theme"
-./gradlew generateDocs validateLanguages buildDefinition buildDictionaryDownloads copyDownloadsToAssets assembleFullRelease
+git clone --filter=blob:none https://github.com/sspanak/tt9.git tt9
+git -C tt9 checkout --detach 06b127ed31d97370ccb5733039cdc67505dc8b5a
+bash TT9-dictate/.github/scripts/build_reviewed.sh "$PWD/tt9" "$PWD/tt9-unsigned"
 ```
 
-The unsigned APK is `app/build/outputs/apk/full/release/tt9-v<version>-full.apk`. Sign it with `zipalign` and `apksigner`.
-The CMake step downloads the Cactus `libneedle.a` engine for ARM (pinned revision and SHA-256).
+This produces an **unsigned** candidate and build evidence, not a release. Review upstream or patch changes
+as source changes; a conflict or test failure is a stop, not permission to rewrite the patch automatically.
+The manual workflow is for verification and unsigned artifacts only. GitHub Actions are currently off.
+Signing and any publication are separate, human-approved steps after device and distribution review.
 
-The workflow in `.github/workflows/build.yml` automates this (with an AI step that resolves patch conflicts). GitHub Actions are
-currently paused for this repository.
+The build verifies the pinned Whistle download. The CMake step also verifies the pinned ARM
+Cactus Needle archive. These integrity checks do not grant redistribution rights.
+
+## Before signing or distributing
+
+- On a spare 32-bit Flip 2, verify that a short Favorites/F11 hold inserts text once, key repeat doesn’t
+  start a second recording, and a long hold stops at the recording limit.
+- With test text, verify the microphone stops when you close the lid, hide or switch keyboards,
+  change the focused editor, or switch to a password/PIN field. An interrupted recording must not
+  insert text into the next editor. Repeat with the built-in mic and a Bluetooth headset.
+- Verify a fresh install and an upgrade with the intended signing certificate. Verify voice input in
+  airplane mode using the built-in model; also test missing/denied microphone permission and model errors.
+- Resolve the FUTO-derived voice bridge, native Needle artifact, and Hebrew dictionary distribution
+  terms in [NOTICE](NOTICE) before bundling or posting a release. A successful build is not license clearance.
 
 ## Credits
 

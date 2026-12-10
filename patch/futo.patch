@@ -39829,10 +39829,10 @@ index 0000000000000000000000000000000000000000..7005dcc6877f81eca39b10f6802caeeb
 \ No newline at end of file
 diff --git a/app/src/main/cpp/whistle.cmake b/app/src/main/cpp/whistle.cmake
 new file mode 100644
-index 0000000000000000000000000000000000000000..f27b9a086d456f3358d8be04996cb03d7c8588a9
+index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6dcb9db4b
 --- /dev/null
 +++ b/app/src/main/cpp/whistle.cmake
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,147 @@
 +# ---------------------------------------------------------------------------
 +# Whistle (Cactus Compute, Apache-2.0): small on-device speech recognition.
 +# The engine is a prebuilt static library, wired up for arm64 and 32-bit ARM; every
@@ -39891,6 +39891,11 @@ index 0000000000000000000000000000000000000000..f27b9a086d456f3358d8be04996cb03d
 +    set(NEEDLE_READY FALSE)
 +
 +    if(EXISTS "${NEEDLE_LIBRARY}")
++        file(SHA256 "${NEEDLE_LIBRARY}" NEEDLE_ACTUAL_SHA256)
++        if(NOT NEEDLE_ACTUAL_SHA256 STREQUAL NEEDLE_SHA256)
++            file(REMOVE "${NEEDLE_LIBRARY}")
++            message(FATAL_ERROR "Cached Whistle engine (${NEEDLE_FOLDER}) checksum mismatch: expected ${NEEDLE_SHA256}, got ${NEEDLE_ACTUAL_SHA256}")
++        endif()
 +        set(NEEDLE_READY TRUE)
 +    else()
 +        # Not EXPECTED_HASH: with it, CMake turns any failed download into a configure error. The hash is checked
@@ -40507,10 +40512,93 @@ index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6
 +	private static native String transcribeNative(float[] pcm, String language);
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-index 548c823ee1f672e225b500d022a939d61ea6fe42..0ab5c301a60fd96677a4ce0ff304cc6b59fb2d99 100644
+index 548c823ee1f672e225b500d022a939d61ea6fe42..95c3f3bf8f3acb2e30bab9d31509138104b81ffe 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-@@ -84,6 +84,7 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -1,10 +1,17 @@
+ package io.github.sspanak.tt9.ime;
+ 
+ import android.Manifest;
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
+ import android.view.KeyEvent;
++import android.view.inputmethod.EditorInfo;
++import android.view.inputmethod.InputConnection;
+ 
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
++import androidx.core.content.ContextCompat;
+ 
+ import io.github.sspanak.tt9.R;
+ import io.github.sspanak.tt9.ime.modes.helpers.AutoTextCase;
+@@ -12,7 +19,6 @@ import io.github.sspanak.tt9.ime.modes.helpers.Sequences;
+ import io.github.sspanak.tt9.ime.voice.VoiceInputError;
+ import io.github.sspanak.tt9.ime.voice.VoiceInputOps;
+ import io.github.sspanak.tt9.ui.dialogs.RequestPermissionDialog;
+-import io.github.sspanak.tt9.util.Logger;
+ import io.github.sspanak.tt9.util.Ternary;
+ 
+ abstract class VoiceHandler extends SuggestionHandler {
+@@ -21,6 +27,16 @@ abstract class VoiceHandler extends SuggestionHandler {
+ 	@Nullable private AutoTextCase autoTextCase;
+ 	@NonNull protected VoiceInputOps voiceInputOps = new VoiceInputOps(this, null, null, null, null);
+ 	@NonNull private String beforeSpeech = "";
++	@Nullable private InputConnection voiceTarget;
++	// ShomerFavDictation: only a matching uncanceled release can finish a held recording.
++	private boolean holdDictationActive;
++	private boolean screenOffReceiverRegistered;
++	private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
++		@Override
++		public void onReceive(Context context, Intent intent) {
++			if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) cancelVoiceInput();
++		}
++	};
+ 
+ 
+ 	@Override
+@@ -31,20 +47,25 @@ abstract class VoiceHandler extends SuggestionHandler {
+ 			this,
+ 			this::onVoiceInputStarted,
+ 			this::onVoiceInputStopped,
+-			this::onVoiceInputPartial,
++			null, // partial text must never enter the editor
+ 			this::onVoiceInputError
+ 		);
++		if (!screenOffReceiverRegistered) {
++			ContextCompat.registerReceiver(this, screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF),
++				ContextCompat.RECEIVER_NOT_EXPORTED);
++			screenOffReceiverRegistered = true;
++		}
+ 	}
+ 
+ 	@Override
+ 	protected Ternary onBack() {
+-		stopVoiceInput();
++		cancelVoiceInput();
+ 		return Ternary.FALSE; // we don't want to abort other operations, we just silently stop voice input
+ 	}
+ 
+ 	@Override
+ 	protected boolean onNumber(int key, boolean hold, int repeat) {
+-		stopVoiceInput();
++		cancelVoiceInput();
+ 		return super.onNumber(key, hold, repeat);
+ 	}
+ 
+@@ -81,15 +102,75 @@ abstract class VoiceHandler extends SuggestionHandler {
+ 			return;
+ 		}
+ 
++		EditorInfo editor = getCurrentInputEditorInfo();
++		InputConnection connection = getCurrentInputConnection();
++		if (editor == null || connection == null || !VoiceInputOps.isEditorAllowed(editor.inputType, editor.imeOptions)) {
++			cancelVoiceInput();
++			return;
++		}
++		voiceTarget = connection;
++
  		statusBar.setText(R.string.loading);
  		suggestionOps.cancelDelayedAccept();
  		mInputMode.onAcceptSuggestion(suggestionOps.acceptIncomplete());
@@ -40518,15 +40606,79 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..0ab5c301a60fd96677a4ce0ff304cc6b
  		autoTextCase = new AutoTextCase(settings, new Sequences(), inputType);
  		beforeSpeech = textField.getStringBeforeCursor();
  		voiceInputOps.listen(mLanguage);
-@@ -98,6 +99,15 @@ abstract class VoiceHandler extends SuggestionHandler {
+ 	}
+ 
+ 
++	// ShomerFavDictation: Favorites/F11 uses the same built-in voice path as the palette.
++	public void startHoldDictation() {
++		if (voiceInputOps.isListening()) {
++			if (holdDictationActive) cancelVoiceInput(); // a second down implies the release was lost
++			else stopVoiceInput();
++			return;
++		}
++		holdDictationActive = true;
++		toggleVoiceInput();
++		holdDictationActive = voiceInputOps.isListening();
++	}
++
++	public void stopHoldDictation() {
++		if (holdDictationActive) {
++			holdDictationActive = false;
++			stopVoiceInput();
++		}
++	}
++
++	protected void cancelVoiceInput() {
++		final boolean wasActive = voiceInputOps.isListening() || voiceTarget != null;
++		voiceInputOps.cancel();
++		clearVoiceTarget();
++		if (wasActive) resetVoiceUi();
++	}
++
++	private void clearVoiceTarget() {
++		holdDictationActive = false;
++		voiceTarget = null;
++		autoTextCase = null;
++		beforeSpeech = "";
++	}
++
++	private void resetVoiceUi() {
++		resetStatus();
++		if (!mainView.isCommandPaletteShown()) mainView.render();
++	}
++
++	@Override
++	public void onWindowHidden() {
++		cancelVoiceInput();
++		super.onWindowHidden();
++	}
++
++	@Override
++	public void onUnbindInput() {
++		cancelVoiceInput();
++		super.onUnbindInput();
++	}
++
++
+ 	public void stopVoiceInput() {
+ 		if (voiceInputOps.isListening()) {
+ 			statusBar.setText(R.string.voice_input_stopping);
+@@ -98,6 +179,22 @@ abstract class VoiceHandler extends SuggestionHandler {
  	}
  
  
 +	@Override
 +	public void onDestroy() {
++		destroyVoiceInput();
 +		super.onDestroy();
-+		if (voiceInputOps != null) {
-+			voiceInputOps.destroy();
++	}
++
++	protected void destroyVoiceInput() {
++		voiceInputOps.destroy();
++		clearVoiceTarget();
++		if (screenOffReceiverRegistered) {
++			unregisterReceiver(screenOffReceiver);
++			screenOffReceiverRegistered = false;
 +		}
 +	}
 +
@@ -40534,6 +40686,59 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..0ab5c301a60fd96677a4ce0ff304cc6b
  	private void onVoiceInputStarted() {
  		if (!mainView.isCommandPaletteShown()) {
  			mainView.render(); // disable the function keys
+@@ -116,39 +213,26 @@ abstract class VoiceHandler extends SuggestionHandler {
+ 
+ 
+ 	private void onVoiceInputStopped(String text) {
+-		onText(autoCapitalize(text), false);
+-		resetStatus();
+-		 if (!mainView.isCommandPaletteShown()) {
+-			 mainView.render(); // re-enable the function keys
+-		 }
+-	}
+-
+-
+-	private void onVoiceInputPartial(String text) {
+-		textField.setComposingText(autoCapitalize(text), 1);
++		try {
++			EditorInfo editor = getCurrentInputEditorInfo();
++			if (text != null && !text.trim().isEmpty() && voiceTarget != null && voiceTarget == getCurrentInputConnection()
++				&& editor != null && VoiceInputOps.isEditorAllowed(editor.inputType, editor.imeOptions)) {
++				onText(autoCapitalize(text), false);
++			}
++		} finally {
++			clearVoiceTarget();
++			resetVoiceUi();
++		}
+ 	}
+ 
+-
+ 	private void onVoiceInputError(VoiceInputError error) {
+-		if (error.isStartTimeout()) {
+-			Logger.i(LOG_TAG, "Google SpeechRecognizer timed out. Enforcing alternative listening mode for the current session.");
+-			voiceInputOps.forceAlternativeInput(true).listen(mLanguage);
+-		} else if (error.isLanguageMissing() && voiceInputOps.enableOfflineMode(mLanguage, false)) {
+-			Logger.i(LOG_TAG, "Voice input package for language '" + mLanguage.getName() + "' is missing. Enforcing online mode for the current session.");
+-			voiceInputOps.listen(mLanguage);
+-		} else if (error.isIrrelevantToUser()) {
+-			Logger.i(LOG_TAG, "Ignoring voice input. " + error.debugMessage);
+-			resetStatus(); // re-enable the function keys
+-		} else {
+-			Logger.e(LOG_TAG, "Failed to listen. " + error.debugMessage);
++		clearVoiceTarget();
++		resetVoiceUi();
++		if (!error.isIrrelevantToUser()) {
+ 			statusBar.setError(error.toString());
+ 			if (error.isNoPermission()) {
+ 				RequestPermissionDialog.show(this, Manifest.permission.RECORD_AUDIO);
+ 			}
+ 		}
+-
+-		 if (!mainView.isCommandPaletteShown()) {
+-			 mainView.render(); // re-enable the function keys
+-		 }
+ 	}
+ }
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java
 index 962987de2ec11d08a80e2270c4ecdb3f7bd3a385..440517c97bca760a3fc046d84e528d10beb8c6df 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java
@@ -40671,10 +40876,10 @@ index 962987de2ec11d08a80e2270c4ecdb3f7bd3a385..440517c97bca760a3fc046d84e528d10
 +}
 \ No newline at end of file
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..8de813139834844c5e332525ddd3c436e2fcb348 100644
+index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..a823b8acee092b0e9c1cb5238b6ef0f96d4d409f 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-@@ -1,38 +1,76 @@
+@@ -1,38 +1,87 @@
  package io.github.sspanak.tt9.ime.voice;
  
 +import android.Manifest;
@@ -40686,6 +40891,8 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..8de813139834844c5e332525ddd3c436
 +import android.media.MediaRecorder;
  import android.os.Handler;
  import android.os.Looper;
++import android.os.PowerManager;
++import android.os.SystemClock;
  import android.speech.RecognizerIntent;
 -import android.speech.SpeechRecognizer;
 +import android.widget.Toast;
@@ -40697,17 +40904,14 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..8de813139834844c5e332525ddd3c436
 -import java.util.ArrayList;
 -import java.util.HashMap;
 +import java.io.IOException;
-+import java.nio.FloatBuffer;
 +import java.util.concurrent.ExecutorService;
 +import java.util.concurrent.Executors;
-+import java.util.concurrent.Future;
  import java.util.function.Consumer;
  
  import io.github.sspanak.tt9.R;
 +import io.github.sspanak.tt9.ggml.DecodingMode;
 +import io.github.sspanak.tt9.ggml.WhisperGGML;
  import io.github.sspanak.tt9.languages.Language;
-+import io.github.sspanak.tt9.ml.AudioProcessor;
 +import io.github.sspanak.tt9.ml.ModelData;
 +import io.github.sspanak.tt9.ml.ModelDownloader;
 +import io.github.sspanak.tt9.ml.ModelDownloads;
@@ -40726,41 +40930,55 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..8de813139834844c5e332525ddd3c436
  public class VoiceInputOps {
  	private final static String LOG_TAG = VoiceInputOps.class.getSimpleName();
  
-+	private static final int SAMPLE_RATE = 16000;
-+	private static final int INITIAL_BUFFER_SIZE = 16000 * 60; // Start with 1 minute capacity
-+
  	@NonNull private final Context ims;
 -	@NonNull private final HashMap<Integer, Boolean> isOfflineModeDisabled;
 -	private boolean forceAlternativeInput = false;
- 	@Nullable private Language language;
+-	@Nullable private Language language;
 -	@NonNull private final VoiceListener listener;
 -	@NonNull private final SpeechRecognizerSupportLegacy recognizerSupport;
 -	@Nullable private SpeechRecognizer speechRecognizer;
-+	private boolean isListening = false;
-+	private boolean isProcessing = false;
-+	private volatile boolean isLoadingModel = false;
-+
-+	private AudioRecord audioRecord;
-+	private WhisperGGML whisperModel;
-+	private ModelData currentModel; // Track which Whisper model is currently loaded (null while Whistle is in use)
-+	private volatile boolean usingWhistle = false;
-+	private FloatBuffer audioSamples;
-+	private int samplesRecorded = 0;
-+
 +	private final ExecutorService executorService = Executors.newSingleThreadExecutor();
-+	private Future<?> recordingTask;
-+	private Future<?> processingTask;
-+
 +	private final Handler mainHandler = new Handler(Looper.getMainLooper());
++	private volatile Attempt active;
++	private boolean destroyed;
++
++	// Native model creation, inference and close all run on the same executor.
++	private WhisperGGML whisperModel;
++	private ModelData currentModel;
++	private boolean usingWhistle;
  
  	@NonNull private final Consumer<String> onStopListening;
- 	@NonNull private final Consumer<String> onPartialResult;
+-	@NonNull private final Consumer<String> onPartialResult;
  	@NonNull private final Consumer<VoiceInputError> onListeningError;
 +	@Nullable private final Runnable onStartListening;
++
++	private static final class Attempt {
++		final Language language;
++		volatile boolean started;
++		volatile boolean stopRequested;
++		// stop() and release() must not race each other; read() remains on the worker thread.
++		AudioRecord microphone;
++		Runnable timeout;
++
++		Attempt(Language language) {
++			this.language = language;
++		}
++
++		synchronized void stopMicrophone() {
++			stopRequested = true;
++			if (microphone != null && microphone.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
++				try {
++					microphone.stop();
++				} catch (RuntimeException e) {
++					Logger.w(LOG_TAG, "Could not stop audio capture");
++				}
++			}
++		}
++	}
  
  
  	public VoiceInputOps(
-@@ -42,187 +80,413 @@ public class VoiceInputOps {
+@@ -42,187 +91,294 @@ public class VoiceInputOps {
  		@Nullable Consumer<String> onPartial,
  		@Nullable Consumer<VoiceInputError> onError
  	) {
@@ -40775,22 +40993,24 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..8de813139834844c5e332525ddd3c436
  		this.ims = ims;
 +		this.onStartListening = onStart;
 +		this.onStopListening = onStop != null ? onStop : result -> {};
-+		this.onPartialResult = onPartial != null ? onPartial : result -> {};
 +		this.onListeningError = onError != null ? onError : error -> {};
-+		this.audioSamples = FloatBuffer.allocate(INITIAL_BUFFER_SIZE);
++		// Only deliver a complete transcript. A composing partial could be left in an editor
++		// that disappears before cancellation can clear it.
  	}
  
--
++	public static boolean isEditorAllowed(int inputType, int imeOptions) {
++		return VoiceCapture.allowsEditor(inputType, imeOptions);
++	}
+ 
 -	static String getLocale(@NonNull Language lang) {
 -		return lang.getLocale().toString().replace("_", "-");
 +	public boolean isAvailable() {
-+		// There is always something to run: Whistle is bundled, and when it cannot be used (unsupported CPU,
-+		// or a language it does not cover) the multilingual model is downloaded on first use.
 +		return true;
  	}
  
++	/** Includes preparing/processing so a key release can cancel a still-loading attempt. */
 +	public boolean isListening() {
-+		return isListening || isProcessing;
++		return active != null;
 +	}
  
 -	static Intent createIntent(@Nullable String locale) {
@@ -40800,134 +41020,43 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..8de813139834844c5e332525ddd3c436
 -		if (locale != null) {
 -			intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale);
 +	public void listen(@Nullable Language language) {
-+		if (language == null) {
-+			Logger.e(LOG_TAG, "listen() called with NULL language");
-+			postError(new VoiceInputError(ims, VoiceInputError.ERROR_INVALID_LANGUAGE));
++		if (destroyed || active != null) {
 +			return;
++		}
++		if (language == null) {
++			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_INVALID_LANGUAGE));
++			return;
++		}
++		if (ActivityCompat.checkSelfPermission(ims, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
++			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_NO_PERMISSION));
++			return;
++		}
++
++		Attempt attempt = new Attempt(language);
++		active = attempt;
++		attempt.timeout = () -> finish(attempt, null, null);
++		mainHandler.postDelayed(attempt.timeout, VoiceCapture.MAX_SECONDS * 1000L);
++		try {
++			loadModelAsync(attempt);
++		} catch (RuntimeException e) {
++			finish(attempt, null, new VoiceInputError(ims, VoiceInputError.ERROR_PROCESSING));
  		}
 -		return intent;
--	}
+ 	}
  
-+		Logger.d(LOG_TAG, "listen() called with language: " + language.getName() + " (" + language.getLocale().getLanguage() + ")");
  
 -	private void createGoogleRecognizer(@Nullable Language language) {
 -		boolean isLanguageAllowedOffline = language != null && !Boolean.TRUE.equals(isOfflineModeDisabled.get(language.getId()));
-+		if (isListening || isProcessing) {
-+			postError(new VoiceInputError(ims, VoiceInputError.ERROR_RECOGNIZER_BUSY));
-+			return;
-+		}
- 
--		if (isLanguageAllowedOffline && DeviceInfo.AT_LEAST_ANDROID_13 && recognizerSupport.isLanguageSupportedOffline(ims, language)) {
--			Logger.d(LOG_TAG, "Creating offline SpeechRecognizer...");
--			speechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(ims);
--		} else if (recognizerSupport.isGoogleOnlineRecognitionAvailable(ims)) {
--			Logger.d(LOG_TAG, "Creating online SpeechRecognizer...");
--			speechRecognizer = SpeechRecognizer.createSpeechRecognizer(ims);
--		} else {
--			Logger.d(LOG_TAG, "Cannot create SpeechRecognizer, recognition not available.");
--			speechRecognizer = null;
-+		if (isLoadingModel) {
-+			Logger.d(LOG_TAG, "A voice model is already loading, ignoring the request");
- 			return;
- 		}
- 
--		speechRecognizer.setRecognitionListener(listener);
--	}
-+		if (ActivityCompat.checkSelfPermission(ims, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-+			postError(new VoiceInputError(ims, VoiceInputError.ERROR_NO_PERMISSION));
-+			return;
-+		}
- 
-+		this.language = language;
- 
--	public boolean isAvailable() {
--		return
--			recognizerSupport.isAlternativeAvailable(ims)
--			|| recognizerSupport.isGoogleOnlineRecognitionAvailable(ims)
--			|| recognizerSupport.isGoogleOfflineRecognitionAvailable(ims);
-+		isLoadingModel = true;
-+		try {
-+			// Picks the model, gets it ready without blocking the main thread, and then starts recording
-+			loadModelAsync(this::startRecording);
-+		} catch (RuntimeException e) {
-+			Logger.e(LOG_TAG, "Failed to prepare a voice model: " + e.getMessage());
-+			isLoadingModel = false;
-+			postError(new VoiceInputError(ims, VoiceInputError.ERROR_PROCESSING));
-+		}
- 	}
- 
-+	private void startRecording() {
-+		try {
-+			// Model should already be loaded by loadModelAsync
-+			int bufferSize = AudioRecord.getMinBufferSize(
-+				SAMPLE_RATE,
-+				AudioFormat.CHANNEL_IN_MONO,
-+				AudioFormat.ENCODING_PCM_16BIT
-+			);
- 
--	public boolean isListening() {
--		return listener.isListening() && speechRecognizer != null;
--	}
--
-+			if (bufferSize == AudioRecord.ERROR || bufferSize == AudioRecord.ERROR_BAD_VALUE) {
-+				postError(new VoiceInputError(ims, VoiceInputError.ERROR_AUDIO_CAPTURE));
-+				return;
-+			}
- 
--	public void listen(@Nullable Language language) {
--		this.language = language;
--		if (forceAlternativeInput || recognizerSupport.isAlternativeAvailable(ims)) {
--			ims.startActivity(VoiceInputPickerActivity.generateShowIntent(ims));
--		} else {
--			recognizerSupport.setLanguage(language).checkOfflineSupport(
--				ims,
--				() -> new Handler(Looper.getMainLooper()).post(this::listen)
-+			audioRecord = new AudioRecord(
-+				MediaRecorder.AudioSource.VOICE_RECOGNITION,
-+				SAMPLE_RATE,
-+				AudioFormat.CHANNEL_IN_MONO,
-+				AudioFormat.ENCODING_PCM_16BIT,
-+				bufferSize * 4
- 			);
-+
-+			if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
-+				postError(new VoiceInputError(ims, VoiceInputError.ERROR_AUDIO_CAPTURE));
-+				return;
-+			}
-+
-+			audioSamples.clear();
-+			samplesRecorded = 0;
-+			isListening = true;
-+
-+			audioRecord.startRecording();
-+			Logger.d(LOG_TAG, "Started recording audio for offline STT");
-+
-+			if (onStartListening != null) {
-+				mainHandler.post(onStartListening);
-+			}
-+
-+			// Start recording task
-+			recordingTask = executorService.submit(this::recordingLoop);
-+
-+		} catch (SecurityException e) {
-+			Logger.e(LOG_TAG, "Permission denied: " + e.getMessage());
-+			postError(new VoiceInputError(ims, VoiceInputError.ERROR_NO_PERMISSION));
-+		} catch (Exception e) {
-+			Logger.e(LOG_TAG, "Failed to start recording: " + e.getMessage());
-+			postError(new VoiceInputError(ims, VoiceInputError.ERROR_AUDIO_CAPTURE));
- 		}
- 	}
- 
 +	/**
 +	 * Works out which model to use for the current language and the "Voice input model" setting, and gets it ready
-+	 * without blocking the main thread. onComplete runs on the main thread when recording can start.
++	 * without blocking the main thread. The worker records only while its attempt remains active.
 +	 *
-+	 * If the wanted model is still downloading and Whistle cannot stand in for it, onComplete is not called: the user is
++	 * If the wanted model is still downloading and Whistle cannot stand in for it, the user is
 +	 * told to try again later, and the attempt ends quietly.
 +	 */
-+	private void loadModelAsync(Runnable onComplete) {
-+		String langName = language != null ? language.getName() : "English";
-+		String langCode = WhisperModels.mapLanguageCode(language != null ? language.getLocale().getLanguage() : "en");
++	private void loadModelAsync(Attempt attempt) {
++		String langName = attempt.language.getName();
++		String langCode = WhisperModels.mapLanguageCode(attempt.language.getLocale().getLanguage());
 +
 +		VoiceModelChooser.Choice choice = VoiceModelChooser.choose(
 +			VoiceModelSetting.get(ims),
@@ -40942,9 +41071,15 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..8de813139834844c5e332525ddd3c436
 +			ModelDownloader.start(ims, choice.download); // does nothing when it is already on its way
 +		}
  
--	private void listen() {
--		if (language == null) {
--			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_INVALID_LANGUAGE));
+-		if (isLanguageAllowedOffline && DeviceInfo.AT_LEAST_ANDROID_13 && recognizerSupport.isLanguageSupportedOffline(ims, language)) {
+-			Logger.d(LOG_TAG, "Creating offline SpeechRecognizer...");
+-			speechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(ims);
+-		} else if (recognizerSupport.isGoogleOnlineRecognitionAvailable(ims)) {
+-			Logger.d(LOG_TAG, "Creating online SpeechRecognizer...");
+-			speechRecognizer = SpeechRecognizer.createSpeechRecognizer(ims);
+-		} else {
+-			Logger.d(LOG_TAG, "Cannot create SpeechRecognizer, recognition not available.");
+-			speechRecognizer = null;
 -			return;
 +		if (choice.whistleUnavailable) {
 +			// Whistle was chosen and covers this language, so another model is a surprise: say why it is being used.
@@ -40953,33 +41088,112 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..8de813139834844c5e332525ddd3c436
 +			showToast(ims.getString(R.string.voice_model_whistle_unavailable, reason, choice.wanted.displayName()), Toast.LENGTH_LONG);
  		}
  
--		if (isListening()) {
--			onListeningError.accept(new VoiceInputError(ims, SpeechRecognizer.ERROR_RECOGNIZER_BUSY));
+-		speechRecognizer.setRecognitionListener(listener);
+-	}
 +		if (choice.run == null) {
 +			ModelDownloads.Snapshot download = ModelDownloader.snapshot(ims);
 +			boolean isWanted = download.model != null && download.model.id.equals(choice.wanted.id);
 +			showToast(ims.getString(R.string.voice_model_wait, choice.wanted.displayName(), isWanted ? download.percent() : 0), Toast.LENGTH_LONG);
-+			isLoadingModel = false;
-+			postResult(""); // ends the attempt, there is nothing to insert
++			finish(attempt, null, null); // no model was ready; there is nothing to insert
++			return;
++		}
+ 
++		if (choice.whistleStandsIn) {
++			showToast(ims.getString(R.string.voice_model_using_whistle, choice.wanted.displayName()), Toast.LENGTH_LONG);
++		}
+ 
+-	public boolean isAvailable() {
+-		return
+-			recognizerSupport.isAlternativeAvailable(ims)
+-			|| recognizerSupport.isGoogleOnlineRecognitionAvailable(ims)
+-			|| recognizerSupport.isGoogleOfflineRecognitionAvailable(ims);
++		executorService.execute(() -> {
++			if (active != attempt) return;
++			try {
++				loadModelBlocking(choice.run);
++			} catch (IOException | RuntimeException e) {
++				mainHandler.post(() -> finish(attempt, null, new VoiceInputError(ims, VoiceInputError.ERROR_PROCESSING)));
++				return;
++			}
++			captureAndTranscribe(attempt, langCode);
++		});
+ 	}
+ 
+-
+-	public boolean isListening() {
+-		return listener.isListening() && speechRecognizer != null;
++	private void loadModelBlocking(@NonNull ModelData model) throws IOException {
++		if (model.isBuiltinAsset) {
++			closeWhisperModel();
++			WhistleEngine.load(ims);
++			usingWhistle = true;
++		} else {
++			usingWhistle = false;
++			if (whisperModel == null || currentModel == null || !currentModel.id.equals(model.id)) {
++				closeWhisperModel();
++				whisperModel = new WhisperGGML(ModelLoader.loadModel(ims, model), ignored -> {});
++				currentModel = model;
++			}
++		}
+ 	}
+ 
+-
+-	public void listen(@Nullable Language language) {
+-		this.language = language;
+-		if (forceAlternativeInput || recognizerSupport.isAlternativeAvailable(ims)) {
+-			ims.startActivity(VoiceInputPickerActivity.generateShowIntent(ims));
+-		} else {
+-			recognizerSupport.setLanguage(language).checkOfflineSupport(
+-				ims,
+-				() -> new Handler(Looper.getMainLooper()).post(this::listen)
+-			);
++	private void closeWhisperModel() {
++		if (whisperModel != null) {
++			whisperModel.close();
++			whisperModel = null;
++			currentModel = null;
+ 		}
+ 	}
+ 
++	private void showToast(String message, int duration) {
++		Toast.makeText(ims, message, duration).show();
++	}
+ 
+-	private void listen() {
+-		if (language == null) {
+-			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_INVALID_LANGUAGE));
+-			return;
+-		}
++	private boolean isScreenInteractive() {
++		PowerManager power = ims.getSystemService(PowerManager.class);
++		return power != null && power.isInteractive();
++	}
+ 
+-		if (isListening()) {
+-			onListeningError.accept(new VoiceInputError(ims, SpeechRecognizer.ERROR_RECOGNIZER_BUSY));
++	private void captureAndTranscribe(Attempt attempt, String langCode) {
++		if (active != attempt) return;
++		VoiceCapture capture;
++		try {
++			capture = record(attempt);
++			mainHandler.removeCallbacks(attempt.timeout); // the mic is released before inference
++		} catch (RuntimeException e) {
++			mainHandler.post(() -> finish(attempt, null, new VoiceInputError(ims, VoiceInputError.ERROR_AUDIO_CAPTURE)));
  			return;
  		}
  
 -		createGoogleRecognizer(language);
 -		if (speechRecognizer == null) {
 -			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_NOT_AVAILABLE));
--			return;
-+		if (choice.whistleStandsIn) {
-+			showToast(ims.getString(R.string.voice_model_using_whistle, choice.wanted.displayName()), Toast.LENGTH_LONG);
++		if (active != attempt) return;
++		// A lost release, timeout, or screen-off is not permission to insert text.
++		if (capture == null || !attempt.stopRequested || capture.size() <= VoiceCapture.SAMPLE_RATE || !isScreenInteractive()) {
++			mainHandler.post(() -> finish(attempt, null, null));
+ 			return;
  		}
  
 -		String locale = getLocale(language);
-+		executorService.submit(() -> loadModelBlocking(choice.run, onComplete));
-+	}
- 
-+	/**
-+	 * Loads the model. Blocks while the file is read and parsed, so it runs on the executor, not on the main thread.
-+	 */
-+	private void loadModelBlocking(@NonNull ModelData model, @NonNull Runnable onComplete) {
+-
  		try {
 -			listener.onBeforeStart();
 -			speechRecognizer.startListening(createIntent(locale));
@@ -40987,252 +41201,133 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..8de813139834844c5e332525ddd3c436
 -		} catch (SecurityException e) {
 -			Logger.e(LOG_TAG, "SpeechRecognizer start failed due to a SecurityException. " + e.getMessage());
 -			onError(new VoiceInputError(ims, VoiceInputError.ERROR_CANNOT_BIND_TO_VOICE_SERVICE));
-+			if (model.isBuiltinAsset) {
-+				// Whistle and the Whisper models are never needed together, so free the larger one
-+				closeWhisperModel();
-+				WhistleEngine.load(ims);
-+				usingWhistle = true;
-+			} else {
-+				usingWhistle = false;
-+
-+				if (whisperModel == null || currentModel == null || !currentModel.id.equals(model.id)) {
-+					closeWhisperModel();
-+					whisperModel = new WhisperGGML(ModelLoader.loadModel(ims, model), this::onPartialResultFromModel);
-+					currentModel = model;
-+					Logger.d(LOG_TAG, "Loaded the " + model.displayName() + " model");
-+				}
-+			}
-+
-+			isLoadingModel = false;
-+			mainHandler.post(onComplete);
-+		} catch (IOException | RuntimeException e) {
-+			Logger.e(LOG_TAG, "Failed to load " + model.displayName() + ": " + e.getMessage());
-+			isLoadingModel = false;
-+			postError(new VoiceInputError(ims, VoiceInputError.ERROR_PROCESSING));
- 		}
- 	}
- 
-+	private void closeWhisperModel() {
-+		if (whisperModel != null) {
-+			whisperModel.close();
-+			whisperModel = null;
-+			currentModel = null;
-+		}
-+	}
- 
+-		}
+-	}
+-
+-
 -	public void stop() {
 -		this.language = null;
 -		if (speechRecognizer != null && isListening()) {
 -			speechRecognizer.stopListening();
-+private void showToast(String message, int duration) {
-+	mainHandler.post(() -> Toast.makeText(ims, message, duration).show());
-+}
-+
-+private void onPartialResultFromModel(String text) {
-+	mainHandler.post(() -> onPartialResult.accept(text));
-+}
-+
-+private void recordingLoop() {
-+	short[] buffer = new short[1600];
-+
-+	try {
-+		while (isListening) {
-+			int samplesRead = audioRecord.read(buffer, 0, buffer.length);
-+
-+			if (samplesRead > 0) {
-+				// Convert to float and append
-+				float[] floatSamples = AudioProcessor.shortToFloat(buffer);
-+
-+				// Check if we need to expand the buffer
-+				if (samplesRecorded + samplesRead > audioSamples.capacity()) {
-+					// Double the buffer size
-+					int newCapacity = audioSamples.capacity() * 2;
-+					Logger.d(LOG_TAG, "Expanding audio buffer from " + audioSamples.capacity() + " to " + newCapacity);
-+					FloatBuffer newBuffer = FloatBuffer.allocate(newCapacity);
-+					audioSamples.flip();
-+					newBuffer.put(audioSamples);
-+					audioSamples = newBuffer;
-+				}
-+
-+				// Append samples
-+				for (int i = 0; i < samplesRead; i++) {
-+					audioSamples.put(floatSamples[i]);
-+					samplesRecorded++;
-+				}
-+			}
++			float[] samples = capture.toArray();
++			String result = usingWhistle
++				? WhistleEngine.transcribe(samples, langCode, ignored -> {})
++				: whisperModel.infer(samples, "", new String[]{langCode}, new String[]{}, DecodingMode.GREEDY.getValue(), true);
++			mainHandler.post(() -> finish(attempt, result, null));
++		} catch (WhisperGGML.BailLanguageException e) {
++			mainHandler.post(() -> finish(attempt, null, null));
++		} catch (Exception e) {
++			mainHandler.post(() -> finish(attempt, null, new VoiceInputError(ims, VoiceInputError.ERROR_PROCESSING)));
  		}
-+
-+		// Recording stopped manually by user
-+		Logger.d(LOG_TAG, "Recording stopped by user");
-+
-+	} catch (Exception e) {
-+		Logger.e(LOG_TAG, "Error during recording: " + e.getMessage());
-+		postError(new VoiceInputError(ims, VoiceInputError.ERROR_AUDIO_CAPTURE));
  	}
-+}
  
-+	public void stop() {
-+		if (!isListening) {
-+			return;
-+		}
++	@Nullable private VoiceCapture record(Attempt attempt) {
++		final int rate = VoiceCapture.SAMPLE_RATE;
++		final int bytes = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
++		if (bytes <= 0 || bytes > rate * 2) throw new IllegalStateException("Invalid microphone buffer size");
++		final VoiceCapture capture = new VoiceCapture();
++		final short[] buffer = new short[1600];
++		AudioRecord microphone = null;
++		try {
++			synchronized (attempt) {
++				if (active != attempt || attempt.stopRequested || !isScreenInteractive()) return null;
++				microphone = new AudioRecord(
++					MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO,
++					AudioFormat.ENCODING_PCM_16BIT, bytes * 4
++				);
++				if (microphone.getState() != AudioRecord.STATE_INITIALIZED) {
++					throw new IllegalStateException("Microphone failed to initialize");
++				}
++				if (active != attempt || attempt.stopRequested || !isScreenInteractive()) return null;
++				attempt.microphone = microphone;
++				microphone.startRecording();
++				attempt.started = true;
++			}
  
 -	private void destroy() {
 -		this.language = null;
-+		isListening = false;
-+		Logger.d(LOG_TAG, "Stopping recording");
- 
+-
 -		// We try this multiple times, because it can fail due to a bug in the Android SDK
 -		// https://github.com/sspanak/tt9/issues/593
 -		for (int i = 0; i < 3 && speechRecognizer != null; i++) {
-+		// Stop recording
-+		if (audioRecord != null) {
- 			try {
+-			try {
 -				speechRecognizer.destroy();
 -			} catch (IllegalArgumentException e) {
 -				if (i < 2) {
 -					Logger.e(LOG_TAG, "SpeechRecognizer destroy failed. " + e.getMessage() + ". Retrying...");
--					continue;
++			mainHandler.post(() -> {
++				if (active == attempt && !attempt.stopRequested && onStartListening != null) onStartListening.run();
++			});
++			while (active == attempt && !attempt.stopRequested && isScreenInteractive()) {
++				int read = microphone.read(buffer, 0, buffer.length, AudioRecord.READ_NON_BLOCKING);
++				if (attempt.stopRequested || active != attempt) break;
++				if (read < 0) throw new IllegalStateException("Microphone read failed");
++				if (read == 0) {
++					SystemClock.sleep(16);
+ 					continue;
 -				} else {
 -					Logger.e(LOG_TAG, "SpeechRecognizer destroy failed. " + e.getMessage() + ". Giving up and just nulling the reference.");
--				}
-+				audioRecord.stop();
-+			} catch (Exception e) {
-+				Logger.e(LOG_TAG, "Error stopping AudioRecord: " + e.getMessage());
+ 				}
++				capture.append(buffer, read);
++				if (capture.isFull()) return null;
++			}
++			return isScreenInteractive() ? capture : null;
++		} finally {
++			synchronized (attempt) {
++				if (microphone != null) {
++					if (microphone.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
++						try { microphone.stop(); } catch (RuntimeException e) { Logger.w(LOG_TAG, "Could not stop microphone"); }
++					}
++					try { microphone.release(); } catch (RuntimeException e) { Logger.w(LOG_TAG, "Could not release microphone"); }
++				}
++				attempt.microphone = null;
  			}
-+		}
- 
+-
 -			speechRecognizer = null;
 -			Logger.d(LOG_TAG, "SpeechRecognizer destroyed");
-+		// Cancel recording task
-+		if (recordingTask != null && !recordingTask.isDone()) {
-+			recordingTask.cancel(true);
-+		}
-+
-+		// Process the recorded audio
-+		if (samplesRecorded > SAMPLE_RATE) { // At least 1 second of audio
-+			processAudio();
-+		} else {
-+			Logger.d(LOG_TAG, "Not enough audio recorded");
-+			cleanup();
-+			postResult(null);
  		}
  	}
  
-+	private void processAudio() {
-+		if (isProcessing) {
-+			return;
-+		}
++	/** Finish the active recording, or cancel preparation before the microphone can open. */
++	public void stop() {
++		Attempt attempt = active;
++		if (attempt == null) return;
++		attempt.stopMicrophone();
++		if (!attempt.started) finish(attempt, null, null);
++	}
  
 -	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
 -		boolean isCurrentlyAllowed = !Boolean.TRUE.equals(isOfflineModeDisabled.get(language.getId()));
-+		isProcessing = true;
-+		processingTask = executorService.submit(() -> {
-+			try {
-+				Logger.d(LOG_TAG, "Processing " + samplesRecorded + " samples with model: " + (usingWhistle ? "Whistle" : currentModel != null ? currentModel.displayName() : "unknown"));
-+
-+				// Get samples array
-+				audioSamples.flip();
-+				float[] samples = new float[samplesRecorded];
-+				audioSamples.get(samples, 0, samplesRecorded);
-+
-+				// Determine language
-+				String langCode = "en";
-+				if (language != null) {
-+					langCode = WhisperModels.mapLanguageCode(language.getLocale().getLanguage());
-+					Logger.d(LOG_TAG, "Processing audio for language: " + language.getName() + " (code: " + langCode + ")");
-+				}
++	/** Discard both audio and any queued result when the editor or keyboard changes. */
++	public void cancel() {
++		Attempt attempt = active;
++		active = null;
++		if (attempt != null) {
++			mainHandler.removeCallbacks(attempt.timeout);
++			attempt.stopMicrophone();
++		}
++	}
  
 -		if (yes != isCurrentlyAllowed) {
 -			isOfflineModeDisabled.put(language.getId(), !yes);
--		}
-+				String result;
-+				if (usingWhistle) {
-+					Logger.d(LOG_TAG, "Running Whistle with language: " + langCode);
-+					result = WhistleEngine.transcribe(samples, langCode, this::onPartialResultFromModel);
-+				} else {
-+					// Prepare language array
-+					String[] languages = new String[]{langCode};
-+
-+					// Run inference
-+					Logger.d(LOG_TAG, "Running Whisper inference with language hint: " + langCode);
-+					result = whisperModel.infer(
-+						samples,
-+						"", // No prompt
-+						languages,
-+						new String[]{}, // No bail languages
-+						DecodingMode.GREEDY.getValue(),
-+						true // Suppress non-speech tokens
-+					);
-+				}
- 
--		return isCurrentlyAllowed != yes;
-+				Logger.d(LOG_TAG, "Recognition result: " + result);
-+				postResult(result);
-+
-+			} catch (WhisperGGML.BailLanguageException e) {
-+				Logger.e(LOG_TAG, "Bail language exception: " + e.language);
-+				postResult("");
-+			} catch (Exception e) {
-+				Logger.e(LOG_TAG, "Error during processing: " + e.getMessage());
-+				e.printStackTrace();
-+				postError(new VoiceInputError(ims, VoiceInputError.ERROR_PROCESSING));
-+			} finally {
-+				cleanup();
-+			}
-+		});
- 	}
- 
-+	private void cleanup() {
-+		isProcessing = false;
-+		isListening = false;
- 
--	public void enableOfflineMode() {
--		isOfflineModeDisabled.replaceAll((i, v) -> false);
-+		if (audioRecord != null) {
-+			try {
-+				audioRecord.release();
-+			} catch (Exception e) {
-+				Logger.e(LOG_TAG, "Error releasing AudioRecord: " + e.getMessage());
-+			}
-+			audioRecord = null;
-+		}
- 
--		Logger.d(LOG_TAG, "Re-enabled offline voice input for all languages");
-+		// Keep model loaded for faster next recognition (like FUTO does)
-+		// Model is only closed when switching between different models or on destroy()
-+
-+		audioSamples.clear();
-+		samplesRecorded = 0;
- 	}
- 
-+	public void destroy() {
-+		cleanup();
- 
--	public VoiceInputOps forceAlternativeInput(boolean yes) {
--		forceAlternativeInput = yes;
--		return this;
-+		// Close Whisper model
-+		if (whisperModel != null) {
-+			whisperModel.close();
-+			whisperModel = null;
-+			currentModel = null;
-+		}
-+
-+		if (executorService != null && !executorService.isShutdown()) {
-+			executorService.shutdownNow();
-+		}
- 	}
- 
-+	private void postResult(String result) {
-+		mainHandler.post(() -> onStopListening.accept(result));
++	private void finish(Attempt attempt, @Nullable String text, @Nullable VoiceInputError error) {
++		if (active != attempt) return;
++		cancel();
++		if (error != null) {
++			onListeningError.accept(error);
++		} else {
++			onStopListening.accept(isScreenInteractive() ? text : null);
+ 		}
 +	}
  
--	private void onStop(@NonNull ArrayList<String> results) {
--		destroy();
--		onStopListening.accept(results.isEmpty() ? null : results.get(0));
-+	private void postError(VoiceInputError error) {
-+		cleanup();
-+		mainHandler.post(() -> onListeningError.accept(error));
+-		return isCurrentlyAllowed != yes;
++	public void destroy() {
++		cancel();
++		if (destroyed) return;
++		destroyed = true;
++		// Never close native models while the executor may still be transcribing.
++		executorService.execute(this::closeWhisperModel);
++		executorService.shutdown();
  	}
  
 +	// Legacy compatibility methods
@@ -41241,40 +41336,53 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..8de813139834844c5e332525ddd3c436
 +		return false;
 +	}
  
--	private void onPartial(@NonNull ArrayList<String> results) {
--		if (!results.isEmpty()) {
--			onPartialResult.accept(results.get(0));
--		}
-+	public void enableOfflineMode() {
+ 	public void enableOfflineMode() {
+-		isOfflineModeDisabled.replaceAll((i, v) -> false);
+-
+-		Logger.d(LOG_TAG, "Re-enabled offline voice input for all languages");
 +		// Always offline, nothing to do
  	}
  
+-
 +	/**
 +	 * Upstream can hand over to an external voice input app (e.g. Futo Voice). This build always uses
 +	 * the built-in Whisper engine, so there is nothing to switch; the method only keeps callers compiling.
 +	 */
-+	public VoiceInputOps forceAlternativeInput(boolean yes) {
-+		return this;
-+	}
+ 	public VoiceInputOps forceAlternativeInput(boolean yes) {
+-		forceAlternativeInput = yes;
+ 		return this;
+ 	}
  
--	private void onError(VoiceInputError error) {
+-
+-	private void onStop(@NonNull ArrayList<String> results) {
 -		destroy();
--		onListeningError.accept(error);
+-		onStopListening.accept(results.isEmpty() ? null : results.get(0));
 +	// Used by upstream's SpeechRecognizerSupport* and VoiceInputPickerActivity. Whisper itself does not need them.
 +	public static String getLocale(@NonNull Language lang) {
 +		return lang.getLocale().toString().replace("_", "-");
  	}
  
+-
+-	private void onPartial(@NonNull ArrayList<String> results) {
+-		if (!results.isEmpty()) {
+-			onPartialResult.accept(results.get(0));
 +	public static Intent createIntent(@Nullable String locale) {
 +		Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
 +		intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
 +		intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
 +		if (locale != null) {
 +			intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale);
-+		}
+ 		}
 +		return intent;
-+	}
+ 	}
  
+-
+-	private void onError(VoiceInputError error) {
+-		destroy();
+-		onListeningError.accept(error);
+-	}
+-
+-
  	@NonNull
  	@Override
  	public String toString() {
@@ -43052,3 +43160,157 @@ index bcc0627f0dfe4bbfa208b93a7819fa9f3824806d..560a205114c824afc97f1473e58fd71d
  
  	if (!hasSounds && locale != null) {
  		layoutSounds.forEach { sound, sequence ->
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
+index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..f3f3a15fa61470db91ad0189aa80472eddb834ea 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
+@@ -56,6 +56,13 @@ abstract class KeyPadHandler extends UiHandler {
+ 			return false;
+ 		}
+ 
++		// ShomerFavDictation: start once; repeats must not extend the recording limit.
++		if (isShomerFavDictationKey(keyCode)) {
++			if (event.getRepeatCount() == 0 && !event.isCanceled()) getFinalContext().startHoldDictation();
++			return true;
++		}
++
++
+ //		Logger.d("onKeyDown", "Key: " + event + " repeat?: " + event.getRepeatCount() + " long-time: " + event.isLongPress());
+ 
+ 		// "backspace" key must repeat its function when held down, so we handle it in a special way
+@@ -138,6 +145,12 @@ abstract class KeyPadHandler extends UiHandler {
+ 	 */
+ 	@Override
+ 	public boolean onKeyUp(int keyCode, KeyEvent event) {
++		if (isShomerFavDictationKey(keyCode)) {
++			if (event.isCanceled() || shouldBeOff()) getFinalContext().cancelVoiceInput();
++			else getFinalContext().stopHoldDictation();
++			return !shouldBeOff();
++		}
++
+ 		if (debounceKey(keyCode, event)) {
+ 			return true;
+ 		}
+@@ -185,6 +198,11 @@ abstract class KeyPadHandler extends UiHandler {
+ 	}
+ 
+ 
++	private static boolean isShomerFavDictationKey(int keyCode) {
++		return keyCode == KeyEvent.KEYCODE_F11 || keyCode == 292;
++	}
++
++
+ 	private boolean handleHotkey(int keyCode, boolean hold, boolean repeat, boolean validateOnly) {
+ 		return onHotkey(keyCode * (hold ? -1 : 1), repeat, validateOnly);
+ 	}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/TraditionalT9.java b/app/src/main/java/io/github/sspanak/tt9/ime/TraditionalT9.java
+index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc87dd04d7 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/ime/TraditionalT9.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ime/TraditionalT9.java
+@@ -65,9 +65,10 @@ public class TraditionalT9 extends PremiumHandler {
+ 
+ 	@Override
+ 	public void onStartInput(EditorInfo inputField, boolean restarting) {
++		cancelVoiceInput();
+ 		Logger.i(
+ 			LOG_TAG,
+-			"===> Start Up; packageName: " + inputField.packageName + " inputType: " + inputField.inputType + " actionId: " + inputField.actionId + " imeOptions: " + inputField.imeOptions + " privateImeOptions: " + inputField.privateImeOptions + " extras: " + inputField.extras
++			"===> Start Up; packageName: " + inputField.packageName + " inputType: " + inputField.inputType + " actionId: " + inputField.actionId + " imeOptions: " + inputField.imeOptions
+ 		);
+ 		onStart(inputField, restarting);
+ 	}
+@@ -81,6 +82,7 @@ public class TraditionalT9 extends PremiumHandler {
+ 
+ 	@Override
+ 	public void onFinishInputView(boolean finishingInput) {
++		cancelVoiceInput();
+ 		super.onFinishInputView(finishingInput);
+ 		onFinishTyping(finishingInput);
+ 	}
+@@ -88,6 +90,7 @@ public class TraditionalT9 extends PremiumHandler {
+ 
+ 	@Override
+ 	public void onFinishInput() {
++		cancelVoiceInput();
+ 		super.onFinishInput();
+ 		onStop();
+ 	}
+@@ -191,7 +194,7 @@ public class TraditionalT9 extends PremiumHandler {
+ 
+ 	@Override
+ 	protected void onStop() {
+-		stopVoiceInput();
++		cancelVoiceInput();
+ 		onFinishTyping(true);
+ 		statusBar.setText(mInputMode);
+ 
+@@ -277,6 +280,7 @@ public class TraditionalT9 extends PremiumHandler {
+ 
+ 	@Override
+ 	protected void cleanUp() {
++		destroyVoiceInput(); // the zombie path can bypass onDestroy
+ 		stopHeartbeatCheck();
+ 		zombieDetector.removeCallbacksAndMessages(null);
+ 		zombieChecks = SettingsStore.ZOMBIE_CHECK_MAX;
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..7c7be803ef690ab1956ad1ddae3bdd4f8ef40e2e
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
+@@ -0,0 +1,56 @@
++package io.github.sspanak.tt9.ime.voice;
++
++import java.util.Arrays;
++
++/** Bounded, per-attempt PCM held in memory only. */
++final class VoiceCapture {
++	static final int SAMPLE_RATE = 16_000;
++	static final int MAX_SECONDS = 30;
++	static final int MAX_SAMPLES = SAMPLE_RATE * MAX_SECONDS;
++
++	private final float[] samples;
++	private int size;
++
++	VoiceCapture() {
++		this(MAX_SAMPLES);
++	}
++
++	VoiceCapture(int limit) {
++		if (limit <= 0 || limit > MAX_SAMPLES) {
++			throw new IllegalArgumentException("Invalid capture limit");
++		}
++		samples = new float[limit];
++	}
++
++	/** Android InputType and EditorInfo flags, kept host-testable without the Android runtime. */
++	static boolean allowsEditor(int inputType, int imeOptions) {
++		final int noPersonalizedLearning = 0x01000000;
++		final int typeClass = inputType & 0x0f;
++		final int variation = inputType & 0x0ff0;
++		return typeClass != 0 && (imeOptions & noPersonalizedLearning) == 0
++			&& !(typeClass == 1 && (variation == 0x80 || variation == 0x90 || variation == 0xe0))
++			&& !(typeClass == 2 && variation == 0x10);
++	}
++
++	void append(short[] buffer, int samplesRead) {
++		if (samplesRead < 0 || samplesRead > buffer.length) {
++			throw new IllegalArgumentException("Invalid AudioRecord read count");
++		}
++		int count = Math.min(samplesRead, samples.length - size);
++		for (int i = 0; i < count; i++) {
++			samples[size++] = buffer[i] / 32768.0f;
++		}
++	}
++
++	boolean isFull() {
++		return size == samples.length;
++	}
++
++	int size() {
++		return size;
++	}
++
++	float[] toArray() {
++		return Arrays.copyOf(samples, size);
++	}
++}
