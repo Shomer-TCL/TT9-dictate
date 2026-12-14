@@ -40886,10 +40886,10 @@ index 962987de2ec11d08a80e2270c4ecdb3f7bd3a385..440517c97bca760a3fc046d84e528d10
 +}
 \ No newline at end of file
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..a823b8acee092b0e9c1cb5238b6ef0f96d4d409f 100644
+index c2fb0899..21cdbdda 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-@@ -1,38 +1,87 @@
+@@ -1,38 +1,73 @@
  package io.github.sspanak.tt9.ime.voice;
  
 +import android.Manifest;
@@ -40964,31 +40964,17 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..a823b8acee092b0e9c1cb5238b6ef0f9
 +
 +	private static final class Attempt {
 +		final Language language;
-+		volatile boolean started;
-+		volatile boolean stopRequested;
-+		// stop() and release() must not race each other; read() remains on the worker thread.
-+		AudioRecord microphone;
++		final VoiceCaptureRun capture = new VoiceCaptureRun();
 +		Runnable timeout;
 +
 +		Attempt(Language language) {
 +			this.language = language;
 +		}
-+
-+		synchronized void stopMicrophone() {
-+			stopRequested = true;
-+			if (microphone != null && microphone.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
-+				try {
-+					microphone.stop();
-+				} catch (RuntimeException e) {
-+					Logger.w(LOG_TAG, "Could not stop audio capture");
-+				}
-+			}
-+		}
 +	}
  
  
  	public VoiceInputOps(
-@@ -42,187 +91,294 @@ public class VoiceInputOps {
+@@ -42,187 +77,296 @@ public class VoiceInputOps {
  		@Nullable Consumer<String> onPartial,
  		@Nullable Consumer<VoiceInputError> onError
  	) {
@@ -41080,6 +41066,13 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..a823b8acee092b0e9c1cb5238b6ef0f9
 +		if (choice.download != null) {
 +			ModelDownloader.start(ims, choice.download); // does nothing when it is already on its way
 +		}
++
++		if (choice.whistleUnavailable) {
++			// Whistle was chosen and covers this language, so another model is a surprise: say why it is being used.
++			String reason = WhistleEngine.unavailableReason(ims);
++			Logger.e(LOG_TAG, "Whistle not used for " + langCode + ": " + reason);
++			showToast(ims.getString(R.string.voice_model_whistle_unavailable, reason, choice.wanted.displayName()), Toast.LENGTH_LONG);
++		}
  
 -		if (isLanguageAllowedOffline && DeviceInfo.AT_LEAST_ANDROID_13 && recognizerSupport.isLanguageSupportedOffline(ims, language)) {
 -			Logger.d(LOG_TAG, "Creating offline SpeechRecognizer...");
@@ -41090,24 +41083,17 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..a823b8acee092b0e9c1cb5238b6ef0f9
 -		} else {
 -			Logger.d(LOG_TAG, "Cannot create SpeechRecognizer, recognition not available.");
 -			speechRecognizer = null;
--			return;
-+		if (choice.whistleUnavailable) {
-+			// Whistle was chosen and covers this language, so another model is a surprise: say why it is being used.
-+			String reason = WhistleEngine.unavailableReason(ims);
-+			Logger.e(LOG_TAG, "Whistle not used for " + langCode + ": " + reason);
-+			showToast(ims.getString(R.string.voice_model_whistle_unavailable, reason, choice.wanted.displayName()), Toast.LENGTH_LONG);
- 		}
- 
--		speechRecognizer.setRecognitionListener(listener);
--	}
 +		if (choice.run == null) {
 +			ModelDownloads.Snapshot download = ModelDownloader.snapshot(ims);
 +			boolean isWanted = download.model != null && download.model.id.equals(choice.wanted.id);
 +			showToast(ims.getString(R.string.voice_model_wait, choice.wanted.displayName(), isWanted ? download.percent() : 0), Toast.LENGTH_LONG);
 +			finish(attempt, null, null); // no model was ready; there is nothing to insert
-+			return;
-+		}
+ 			return;
+ 		}
  
+-		speechRecognizer.setRecognitionListener(listener);
+-	}
+-
 +		if (choice.whistleStandsIn) {
 +			showToast(ims.getString(R.string.voice_model_using_whistle, choice.wanted.displayName()), Toast.LENGTH_LONG);
 +		}
@@ -41197,7 +41183,7 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..a823b8acee092b0e9c1cb5238b6ef0f9
 -			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_NOT_AVAILABLE));
 +		if (active != attempt) return;
 +		// A lost release, timeout, or screen-off is not permission to insert text.
-+		if (capture == null || !attempt.stopRequested || capture.size() <= VoiceCapture.SAMPLE_RATE || !isScreenInteractive()) {
++		if (capture == null || !attempt.capture.released() || capture.size() <= VoiceCapture.SAMPLE_RATE || !isScreenInteractive()) {
 +			mainHandler.post(() -> finish(attempt, null, null));
  			return;
  		}
@@ -41231,29 +41217,7 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..a823b8acee092b0e9c1cb5238b6ef0f9
  		}
  	}
  
-+	@Nullable private VoiceCapture record(Attempt attempt) {
-+		final int rate = VoiceCapture.SAMPLE_RATE;
-+		final int bytes = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-+		if (bytes <= 0 || bytes > rate * 2) throw new IllegalStateException("Invalid microphone buffer size");
-+		final VoiceCapture capture = new VoiceCapture();
-+		final short[] buffer = new short[1600];
-+		AudioRecord microphone = null;
-+		try {
-+			synchronized (attempt) {
-+				if (active != attempt || attempt.stopRequested || !isScreenInteractive()) return null;
-+				microphone = new AudioRecord(
-+					MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO,
-+					AudioFormat.ENCODING_PCM_16BIT, bytes * 4
-+				);
-+				if (microphone.getState() != AudioRecord.STATE_INITIALIZED) {
-+					throw new IllegalStateException("Microphone failed to initialize");
-+				}
-+				if (active != attempt || attempt.stopRequested || !isScreenInteractive()) return null;
-+				attempt.microphone = microphone;
-+				microphone.startRecording();
-+				attempt.started = true;
-+			}
- 
+-
 -	private void destroy() {
 -		this.language = null;
 -
@@ -41265,32 +41229,58 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..a823b8acee092b0e9c1cb5238b6ef0f9
 -			} catch (IllegalArgumentException e) {
 -				if (i < 2) {
 -					Logger.e(LOG_TAG, "SpeechRecognizer destroy failed. " + e.getMessage() + ". Retrying...");
++	@Nullable private VoiceCapture record(Attempt attempt) {
++		if (active != attempt || !attempt.capture.mayOpen() || !isScreenInteractive()) return null;
++		final int rate = VoiceCapture.SAMPLE_RATE;
++		final int bytes = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
++		if (bytes <= 0 || bytes > rate * 2) throw new IllegalStateException("Invalid microphone buffer size");
++		final VoiceCapture capture = new VoiceCapture();
++		final short[] buffer = new short[1600];
++		AudioRecord microphone = null;
++		try {
++			if (active != attempt || !attempt.capture.mayOpen() || !isScreenInteractive()) return null;
++			microphone = new AudioRecord(
++				MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO,
++				AudioFormat.ENCODING_PCM_16BIT, bytes * 4
++			);
++			if (microphone.getState() != AudioRecord.STATE_INITIALIZED) {
++				throw new IllegalStateException("Microphone failed to initialize");
++			}
++			if (active != attempt || !attempt.capture.mayOpen() || !isScreenInteractive()) return null;
++			microphone.startRecording();
++			if (microphone.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
++				throw new IllegalStateException("Microphone did not start recording");
++			}
++			if (!attempt.capture.started()) return null;
++
 +			mainHandler.post(() -> {
-+				if (active == attempt && !attempt.stopRequested && onStartListening != null) onStartListening.run();
++				if (active == attempt && attempt.capture.recording() && onStartListening != null) onStartListening.run();
 +			});
-+			while (active == attempt && !attempt.stopRequested && isScreenInteractive()) {
++			while (active == attempt && attempt.capture.recording() && isScreenInteractive()) {
 +				int read = microphone.read(buffer, 0, buffer.length, AudioRecord.READ_NON_BLOCKING);
-+				if (attempt.stopRequested || active != attempt) break;
++				if (!attempt.capture.recording() || active != attempt) break;
 +				if (read < 0) throw new IllegalStateException("Microphone read failed");
 +				if (read == 0) {
 +					SystemClock.sleep(16);
  					continue;
 -				} else {
 -					Logger.e(LOG_TAG, "SpeechRecognizer destroy failed. " + e.getMessage() + ". Giving up and just nulling the reference.");
- 				}
++				}
 +				capture.append(buffer, read);
 +				if (capture.isFull()) return null;
 +			}
 +			return isScreenInteractive() ? capture : null;
 +		} finally {
-+			synchronized (attempt) {
-+				if (microphone != null) {
-+					if (microphone.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
-+						try { microphone.stop(); } catch (RuntimeException e) { Logger.w(LOG_TAG, "Could not stop microphone"); }
-+					}
++			// READ_NON_BLOCKING needs no main-thread stop to unblock it. Keep native
++			// release serialized with startup and stop, even for a canceled opening.
++			if (microphone != null) {
++				try {
++					if (microphone.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) microphone.stop();
++				} catch (RuntimeException e) {
++					Logger.w(LOG_TAG, "Could not stop microphone");
++				} finally {
 +					try { microphone.release(); } catch (RuntimeException e) { Logger.w(LOG_TAG, "Could not release microphone"); }
-+				}
-+				attempt.microphone = null;
+ 				}
  			}
 -
 -			speechRecognizer = null;
@@ -41302,8 +41292,7 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..a823b8acee092b0e9c1cb5238b6ef0f9
 +	public void stop() {
 +		Attempt attempt = active;
 +		if (attempt == null) return;
-+		attempt.stopMicrophone();
-+		if (!attempt.started) finish(attempt, null, null);
++		if (!attempt.capture.requestRelease()) finish(attempt, null, null);
 +	}
  
 -	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
@@ -41314,7 +41303,7 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..a823b8acee092b0e9c1cb5238b6ef0f9
 +		active = null;
 +		if (attempt != null) {
 +			mainHandler.removeCallbacks(attempt.timeout);
-+			attempt.stopMicrophone();
++			attempt.capture.discard();
 +		}
 +	}
  
@@ -43368,4 +43357,37 @@ index 00000000..53e32285
 +		cancel();
 +		return valid && eventTime >= candidate.downTime() ? Release.FINISH : Release.CANCEL;
 +	}
++}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCaptureRun.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCaptureRun.java
+new file mode 100644
+index 00000000..6d3fafdc
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCaptureRun.java
+@@ -0,0 +1,27 @@
++package io.github.sspanak.tt9.ime.voice;
++
++/** Cross-thread capture decisions only. No Android or native work runs under this lock. */
++final class VoiceCaptureRun {
++	private enum Phase { PREPARING, RECORDING, RELEASED, DISCARDED }
++	private Phase phase = Phase.PREPARING;
++
++	synchronized boolean mayOpen() { return phase == Phase.PREPARING; }
++
++	synchronized boolean started() {
++		if (phase != Phase.PREPARING) return false;
++		phase = Phase.RECORDING;
++		return true;
++	}
++
++	synchronized boolean recording() { return phase == Phase.RECORDING; }
++	synchronized boolean released() { return phase == Phase.RELEASED; }
++
++	/** A valid stop during setup consumes the gesture without ever keeping a result. */
++	synchronized boolean requestRelease() {
++		if (phase == Phase.PREPARING) phase = Phase.DISCARDED;
++		else if (phase == Phase.RECORDING) phase = Phase.RELEASED;
++		return phase == Phase.RELEASED;
++	}
++
++	synchronized void discard() { phase = Phase.DISCARDED; }
 +}

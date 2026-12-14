@@ -23,3 +23,7 @@ timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceCaptureTest
 "$javac" --release 17 -d "$out" \
   "$up/app/src/main/java/$voice/VoiceHold.java" "$root/tests/java/$voice/VoiceHoldTest.java"
 timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceHoldTest
+
+"$javac" --release 17 -d "$out" \
+  "$up/app/src/main/java/$voice/VoiceCaptureRun.java" "$root/tests/java/$voice/VoiceCaptureRunTest.java"
+timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceCaptureRunTest
