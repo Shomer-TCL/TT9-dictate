@@ -40512,10 +40512,10 @@ index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6
 +	private static native String transcribeNative(float[] pcm, String language);
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-index 548c823ee1f672e225b500d022a939d61ea6fe42..95c3f3bf8f3acb2e30bab9d31509138104b81ffe 100644
+index 548c823e..29d6c1a4 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-@@ -1,10 +1,17 @@
+@@ -1,18 +1,25 @@
  package io.github.sspanak.tt9.ime;
  
  import android.Manifest;
@@ -40533,7 +40533,8 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..95c3f3bf8f3acb2e30bab9d315091381
  
  import io.github.sspanak.tt9.R;
  import io.github.sspanak.tt9.ime.modes.helpers.AutoTextCase;
-@@ -12,7 +19,6 @@ import io.github.sspanak.tt9.ime.modes.helpers.Sequences;
+ import io.github.sspanak.tt9.ime.modes.helpers.Sequences;
++import io.github.sspanak.tt9.ime.voice.VoiceHold;
  import io.github.sspanak.tt9.ime.voice.VoiceInputError;
  import io.github.sspanak.tt9.ime.voice.VoiceInputOps;
  import io.github.sspanak.tt9.ui.dialogs.RequestPermissionDialog;
@@ -40541,13 +40542,13 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..95c3f3bf8f3acb2e30bab9d315091381
  import io.github.sspanak.tt9.util.Ternary;
  
  abstract class VoiceHandler extends SuggestionHandler {
-@@ -21,6 +27,16 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -21,6 +28,16 @@ abstract class VoiceHandler extends SuggestionHandler {
  	@Nullable private AutoTextCase autoTextCase;
  	@NonNull protected VoiceInputOps voiceInputOps = new VoiceInputOps(this, null, null, null, null);
  	@NonNull private String beforeSpeech = "";
 +	@Nullable private InputConnection voiceTarget;
 +	// ShomerFavDictation: only a matching uncanceled release can finish a held recording.
-+	private boolean holdDictationActive;
++	private final VoiceHold voiceHold = new VoiceHold();
 +	private boolean screenOffReceiverRegistered;
 +	private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
 +		@Override
@@ -40558,7 +40559,7 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..95c3f3bf8f3acb2e30bab9d315091381
  
  
  	@Override
-@@ -31,20 +47,25 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -31,20 +48,25 @@ abstract class VoiceHandler extends SuggestionHandler {
  			this,
  			this::onVoiceInputStarted,
  			this::onVoiceInputStopped,
@@ -40587,7 +40588,7 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..95c3f3bf8f3acb2e30bab9d315091381
  		return super.onNumber(key, hold, repeat);
  	}
  
-@@ -81,15 +102,75 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -81,23 +103,106 @@ abstract class VoiceHandler extends SuggestionHandler {
  			return;
  		}
  
@@ -40610,22 +40611,25 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..95c3f3bf8f3acb2e30bab9d315091381
  
  
 +	// ShomerFavDictation: Favorites/F11 uses the same built-in voice path as the palette.
-+	public void startHoldDictation() {
-+		if (voiceInputOps.isListening()) {
-+			if (holdDictationActive) cancelVoiceInput(); // a second down implies the release was lost
-+			else stopVoiceInput();
++	void startHoldDictation(VoiceHold.Press candidate) {
++		if (voiceHold.owns(candidate)) return;
++		if (voiceHold.active()) {
++			cancelVoiceInput(); // Missing release: discard the old take before starting another.
++		} else if (voiceInputOps.isListening()) {
++			stopVoiceInput(); // Preserve the Favorites shortcut for stopping palette dictation.
 +			return;
 +		}
-+		holdDictationActive = true;
 +		toggleVoiceInput();
-+		holdDictationActive = voiceInputOps.isListening();
++		if (voiceInputOps.isListening()) voiceHold.arm(candidate);
 +	}
 +
-+	public void stopHoldDictation() {
-+		if (holdDictationActive) {
-+			holdDictationActive = false;
-+			stopVoiceInput();
++	boolean releaseHoldDictation(VoiceHold.Press candidate, long eventTime, boolean valid) {
++		switch (voiceHold.release(candidate, eventTime, valid)) {
++			case UNRELATED -> { return false; }
++			case CANCEL -> cancelVoiceInput();
++			case FINISH -> stopVoiceInput();
 +		}
++		return true;
 +	}
 +
 +	protected void cancelVoiceInput() {
@@ -40636,7 +40640,7 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..95c3f3bf8f3acb2e30bab9d315091381
 +	}
 +
 +	private void clearVoiceTarget() {
-+		holdDictationActive = false;
++		voiceHold.cancel();
 +		voiceTarget = null;
 +		autoTextCase = null;
 +		beforeSpeech = "";
@@ -40661,9 +40665,15 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..95c3f3bf8f3acb2e30bab9d315091381
 +
 +
  	public void stopVoiceInput() {
- 		if (voiceInputOps.isListening()) {
+-		if (voiceInputOps.isListening()) {
++		// Star, palette commands and toggle must not finish a physical hold.
++		// The matching release clears the owner before calling this method.
++		if (voiceHold.active()) {
++			cancelVoiceInput();
++		} else if (voiceInputOps.isListening()) {
  			statusBar.setText(R.string.voice_input_stopping);
-@@ -98,6 +179,22 @@ abstract class VoiceHandler extends SuggestionHandler {
+ 			voiceInputOps.stop();
+ 		}
  	}
  
  
@@ -40686,7 +40696,7 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..95c3f3bf8f3acb2e30bab9d315091381
  	private void onVoiceInputStarted() {
  		if (!mainView.isCommandPaletteShown()) {
  			mainView.render(); // disable the function keys
-@@ -116,39 +213,26 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -116,39 +221,26 @@ abstract class VoiceHandler extends SuggestionHandler {
  
  
  	private void onVoiceInputStopped(String text) {
@@ -43161,16 +43171,26 @@ index bcc0627f0dfe4bbfa208b93a7819fa9f3824806d..560a205114c824afc97f1473e58fd71d
  	if (!hasSounds && locale != null) {
  		layoutSounds.forEach { sound, sequence ->
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
-index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..f3f3a15fa61470db91ad0189aa80472eddb834ea 100644
+index c931bd46..46ab7ec5 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
-@@ -56,6 +56,13 @@ abstract class KeyPadHandler extends UiHandler {
+@@ -3,6 +3,7 @@ package io.github.sspanak.tt9.ime;
+ import android.view.KeyEvent;
+ 
+ import io.github.sspanak.tt9.ime.helpers.Key;
++import io.github.sspanak.tt9.ime.voice.VoiceHold;
+ import io.github.sspanak.tt9.preferences.screens.debug.DropDownInputHandlingMode;
+ import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+ import io.github.sspanak.tt9.util.Timer;
+@@ -56,6 +57,15 @@ abstract class KeyPadHandler extends UiHandler {
  			return false;
  		}
  
 +		// ShomerFavDictation: start once; repeats must not extend the recording limit.
 +		if (isShomerFavDictationKey(keyCode)) {
-+			if (event.getRepeatCount() == 0 && !event.isCanceled()) getFinalContext().startHoldDictation();
++			if (event.getRepeatCount() == 0 && !event.isCanceled() && event.getEventTime() >= event.getDownTime()) {
++				getFinalContext().startHoldDictation(voicePress(keyCode, event));
++			}
 +			return true;
 +		}
 +
@@ -43178,23 +43198,32 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..f3f3a15fa61470db91ad0189aa80472e
  //		Logger.d("onKeyDown", "Key: " + event + " repeat?: " + event.getRepeatCount() + " long-time: " + event.isLongPress());
  
  		// "backspace" key must repeat its function when held down, so we handle it in a special way
-@@ -138,6 +145,12 @@ abstract class KeyPadHandler extends UiHandler {
+@@ -138,6 +148,16 @@ abstract class KeyPadHandler extends UiHandler {
  	 */
  	@Override
  	public boolean onKeyUp(int keyCode, KeyEvent event) {
 +		if (isShomerFavDictationKey(keyCode)) {
-+			if (event.isCanceled() || shouldBeOff()) getFinalContext().cancelVoiceInput();
-+			else getFinalContext().stopHoldDictation();
-+			return !shouldBeOff();
++			int mode = settings.getInputHandlingMode();
++			boolean normalMode = mode != DropDownInputHandlingMode.RETURN_FALSE
++				&& mode != DropDownInputHandlingMode.CALL_SUPER;
++			boolean enabled = normalMode && !shouldBeOff();
++			if (getFinalContext().releaseHoldDictation(voicePress(keyCode, event), event.getEventTime(),
++				enabled && !event.isCanceled() && event.getRepeatCount() == 0)) return true;
++			return enabled || (mode == DropDownInputHandlingMode.CALL_SUPER && super.onKeyUp(keyCode, event));
 +		}
 +
  		if (debounceKey(keyCode, event)) {
  			return true;
  		}
-@@ -185,6 +198,11 @@ abstract class KeyPadHandler extends UiHandler {
+@@ -185,6 +205,16 @@ abstract class KeyPadHandler extends UiHandler {
  	}
  
  
++	private static VoiceHold.Press voicePress(int keyCode, KeyEvent event) {
++		return new VoiceHold.Press(event.getDeviceId(), keyCode, event.getDownTime());
++	}
++
++
 +	private static boolean isShomerFavDictationKey(int keyCode) {
 +		return keyCode == KeyEvent.KEYCODE_F11 || keyCode == 292;
 +	}
@@ -43312,5 +43341,31 @@ index 0000000000000000000000000000000000000000..7c7be803ef690ab1956ad1ddae3bdd4f
 +
 +	float[] toArray() {
 +		return Arrays.copyOf(samples, size);
++	}
++}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceHold.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceHold.java
+new file mode 100644
+index 00000000..53e32285
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceHold.java
+@@ -0,0 +1,20 @@
++package io.github.sspanak.tt9.ime.voice;
++
++/** The single physical Favorites press that is allowed to finish a held take. */
++public final class VoiceHold {
++	public record Press(int deviceId, int keyCode, long downTime) {}
++	public enum Release { UNRELATED, CANCEL, FINISH }
++
++	private Press owned;
++
++	public boolean active() { return owned != null; }
++	public boolean owns(Press candidate) { return candidate.equals(owned); }
++	public void arm(Press press) { owned = press; }
++	public void cancel() { owned = null; }
++
++	public Release release(Press candidate, long eventTime, boolean valid) {
++		if (!owns(candidate)) return Release.UNRELATED;
++		cancel();
++		return valid && eventTime >= candidate.downTime() ? Release.FINISH : Release.CANCEL;
 +	}
 +}

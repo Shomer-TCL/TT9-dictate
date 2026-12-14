@@ -19,3 +19,7 @@ voice=io/github/sspanak/tt9/ime/voice
 "$javac" --release 17 -d "$out" \
   "$up/app/src/main/java/$voice/VoiceCapture.java" "$root/tests/java/$voice/VoiceCaptureTest.java"
 timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceCaptureTest
+
+"$javac" --release 17 -d "$out" \
+  "$up/app/src/main/java/$voice/VoiceHold.java" "$root/tests/java/$voice/VoiceHoldTest.java"
+timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceHoldTest
