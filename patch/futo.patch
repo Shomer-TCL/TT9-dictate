@@ -40587,7 +40587,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  		return super.onNumber(key, hold, repeat);
  	}
  
-@@ -81,28 +103,125 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -81,28 +103,126 @@ abstract class VoiceHandler extends SuggestionHandler {
  			return;
  		}
  
@@ -40606,15 +40606,20 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
 +		}
 +		voiceTarget = connection;
 +
-+		statusBar.setText(heldPress != null ? R.string.voice_hold_preparing : R.string.loading);
-+		if (heldPress != null) statusBar.setAccessibilityText(R.string.voice_hold_preparing);
- 		suggestionOps.cancelDelayedAccept();
- 		mInputMode.onAcceptSuggestion(suggestionOps.acceptIncomplete());
-+		textField.finishComposingText(); // Commit any underlined text before starting new voice input
- 		autoTextCase = new AutoTextCase(settings, new Sequences(), inputType);
- 		beforeSpeech = textField.getStringBeforeCursor();
+-		suggestionOps.cancelDelayedAccept();
+-		mInputMode.onAcceptSuggestion(suggestionOps.acceptIncomplete());
+-		autoTextCase = new AutoTextCase(settings, new Sequences(), inputType);
+-		beforeSpeech = textField.getStringBeforeCursor();
 -		voiceInputOps.listen(mLanguage);
-+		voiceInputOps.listen(mLanguage, heldPress != null);
++		voiceInputOps.listen(mLanguage, heldPress != null, () -> {
++			statusBar.setText(heldPress != null ? R.string.voice_hold_preparing : R.string.loading);
++			if (heldPress != null) statusBar.setAccessibilityText(R.string.voice_hold_preparing);
++			suggestionOps.cancelDelayedAccept();
++			mInputMode.onAcceptSuggestion(suggestionOps.acceptIncomplete());
++			textField.finishComposingText(); // Only finish composition after voice admission.
++			autoTextCase = new AutoTextCase(settings, new Sequences(), inputType);
++			beforeSpeech = textField.getStringBeforeCursor();
++		});
 +		if (heldPress != null && voiceInputOps.isListening()) voiceHold.arm(heldPress);
 +	}
 +
@@ -40719,7 +40724,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  	}
  
  
-@@ -115,40 +234,32 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -115,40 +235,32 @@ abstract class VoiceHandler extends SuggestionHandler {
  	}
  
  
@@ -41022,7 +41027,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
  
  
  	public VoiceInputOps(
-@@ -42,187 +79,332 @@ public class VoiceInputOps {
+@@ -42,187 +79,333 @@ public class VoiceInputOps {
  		@Nullable Consumer<String> onPartial,
  		@Nullable Consumer<VoiceInputError> onError
  	) {
@@ -41063,7 +41068,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 -		intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
 -		if (locale != null) {
 -			intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale);
-+	public void listen(@Nullable Language language, boolean held) {
++	public void listen(@Nullable Language language, boolean held, @NonNull Runnable onAdmitted) {
 +		if (destroyed || active != null) {
 +			return;
 +		}
@@ -41081,7 +41086,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +		attempt.timeout = () -> finishAtLimit(attempt);
 +		mainHandler.postDelayed(attempt.timeout, VoiceCapture.MAX_SECONDS * 1000L);
 +		try {
-+			loadModelAsync(attempt);
++			loadModelAsync(attempt, onAdmitted);
 +		} catch (RuntimeException e) {
 +			finish(attempt, null, new VoiceInputError(ims, VoiceInputError.ERROR_PROCESSING));
  		}
@@ -41098,7 +41103,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +	 * If the wanted model is still downloading and Whistle cannot stand in for it, the user is
 +	 * told to try again later, and the attempt ends quietly.
 +	 */
-+	private void loadModelAsync(Attempt attempt) {
++	private void loadModelAsync(Attempt attempt, @NonNull Runnable onAdmitted) {
 +		String langName = attempt.language.getName();
 +		String langCode = WhisperModels.mapLanguageCode(attempt.language.getLocale().getLanguage());
 +
@@ -41151,6 +41156,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 -			recognizerSupport.isAlternativeAvailable(ims)
 -			|| recognizerSupport.isGoogleOnlineRecognitionAvailable(ims)
 -			|| recognizerSupport.isGoogleOfflineRecognitionAvailable(ims);
++		onAdmitted.run(); // Admission passed; prepare the editor before the worker can record.
 +		executorService.execute(() -> {
 +			if (active != attempt) return;
 +			try {
