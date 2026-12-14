@@ -43615,3 +43615,46 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.j
  		}
  
  		// Reset the last key even if we are not going to process it. This is to avoid
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/AddWordDialog.java b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/AddWordDialog.java
+--- a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/AddWordDialog.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/AddWordDialog.java
+@@ -1,4 +1,6 @@
+ package io.github.sspanak.tt9.ui.dialogs;
++
++import android.view.WindowManager;
+ 
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+@@ -51,8 +53,12 @@
+ 			return;
+ 		}
+ 
+-		if (!render(this::onOK, null, null)) {
+-			onOK();
++		boolean shown;
++		try {
++			shown = render(this::onOK, null, null);
++		} catch (WindowManager.BadTokenException e) {
++			shown = false; // The IME window can disappear between the token check and show().
+ 		}
++		if (!shown) UI.toastLong(context, R.string.add_word_confirmation_unavailable);
+ 	}
+ }
+diff --git a/app/src/main/res/values/add_word_recovery.xml b/app/src/main/res/values/add_word_recovery.xml
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/res/values/add_word_recovery.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="add_word_confirmation_unavailable">Could not show Add word confirmation. Nothing was added. Try again.</string>
++</resources>
+diff --git a/app/src/main/res/values-iw/add_word_recovery.xml b/app/src/main/res/values-iw/add_word_recovery.xml
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/res/values-iw/add_word_recovery.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="add_word_confirmation_unavailable">לא ניתן להציג אישור להוספת המילה. דבר לא נוסף. נסו שוב.</string>
++</resources>
