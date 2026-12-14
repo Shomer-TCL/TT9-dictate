@@ -40512,7 +40512,6 @@ index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6
 +	private static native String transcribeNative(float[] pcm, String language);
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-index 548c823e..37b5b1ca 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
 @@ -1,18 +1,25 @@
@@ -40588,7 +40587,7 @@ index 548c823e..37b5b1ca 100644
  		return super.onNumber(key, hold, repeat);
  	}
  
-@@ -81,28 +103,123 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -81,28 +103,125 @@ abstract class VoiceHandler extends SuggestionHandler {
  			return;
  		}
  
@@ -40608,6 +40607,7 @@ index 548c823e..37b5b1ca 100644
 +		voiceTarget = connection;
 +
 +		statusBar.setText(heldPress != null ? R.string.voice_hold_preparing : R.string.loading);
++		if (heldPress != null) statusBar.setAccessibilityText(R.string.voice_hold_preparing);
  		suggestionOps.cancelDelayedAccept();
  		mInputMode.onAcceptSuggestion(suggestionOps.acceptIncomplete());
 +		textField.finishComposingText(); // Commit any underlined text before starting new voice input
@@ -40711,6 +40711,7 @@ index 548c823e..37b5b1ca 100644
 +		mainView.renderCurrentKeys();
 +		if (voiceHold.active()) {
 +			statusBar.setText(R.string.voice_hold_listening);
++			statusBar.setAccessibilityText(R.string.voice_hold_listening);
 +		} else {
 +			statusBar.setText(voiceInputOps);
  		}
@@ -40718,7 +40719,7 @@ index 548c823e..37b5b1ca 100644
  	}
  
  
-@@ -115,40 +232,32 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -115,40 +234,32 @@ abstract class VoiceHandler extends SuggestionHandler {
  	}
  
  
