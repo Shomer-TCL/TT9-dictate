@@ -43600,3 +43600,18 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDi
  		detachRadioButtons();
  		super.close();
  	}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java b/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
+--- a/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
+@@ -43,6 +43,11 @@
+ 		// ignore our own key events
+ 		if (event.getSource() == InputDevice.SOURCE_UNKNOWN) {
+ 			return super.onKeyDown(keyCode, event);
++		}
++
++		// A held digit can repeat, but only two fresh presses should activate an option.
++		if (Key.isNumber(keyCode) && (event.getRepeatCount() > 0 || event.isCanceled())) {
++			return true;
+ 		}
+ 
+ 		// Reset the last key even if we are not going to process it. This is to avoid
