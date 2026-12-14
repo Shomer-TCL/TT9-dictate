@@ -40777,10 +40777,9 @@ index 548c823e..37b5b1ca 100644
  	}
  }
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java
-index 962987de..584be31b 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java
-@@ -1,19 +1,25 @@
+@@ -1,19 +1,26 @@
  package io.github.sspanak.tt9.ime.voice;
  
  import android.content.Context;
@@ -40806,10 +40805,11 @@ index 962987de..584be31b 100644
 +	public final static int ERROR_HOLD_TOO_SHORT = 110;
 +	public final static int ERROR_PREPARATION_TIMEOUT = 111;
 +	public final static int ERROR_CAPTURE_LIMIT = 112;
++	public final static int ERROR_NO_SPEECH = 113;
  
  	public final int code;
  	public final String message;
-@@ -28,23 +34,17 @@ public class VoiceInputError {
+@@ -28,23 +35,17 @@ public class VoiceInputError {
  
  
  	public boolean isNoPermission() {
@@ -40836,7 +40836,7 @@ index 962987de..584be31b 100644
  	}
  
  
-@@ -65,62 +65,46 @@ public class VoiceInputError {
+@@ -65,62 +66,49 @@ public class VoiceInputError {
  		return switch (code) {
  			case ERROR_CANNOT_BIND_TO_VOICE_SERVICE
  				-> context.getString(R.string.voice_input_error_incompatible_voice_service);
@@ -40870,6 +40870,8 @@ index 962987de..584be31b 100644
 +				-> context.getString(R.string.voice_preparation_timeout);
 +			case ERROR_CAPTURE_LIMIT
 +				-> context.getString(R.string.voice_capture_limit);
++			case ERROR_NO_SPEECH
++				-> context.getString(R.string.voice_no_speech);
 +			case ERROR_RECOGNIZER_BUSY
 +				-> "Voice input is already running";
  			default -> context.getString(R.string.voice_input_error_generic);
@@ -40919,6 +40921,7 @@ index 962987de..584be31b 100644
 +			case ERROR_HOLD_TOO_SHORT -> "Held recording did not exceed the minimum sample count.";
 +			case ERROR_PREPARATION_TIMEOUT -> "Dictation could not start before the capture deadline.";
 +			case ERROR_CAPTURE_LIMIT -> "Dictation reached its existing capture limit without a usable take.";
++			case ERROR_NO_SPEECH -> "Recognition returned no text.";
 +			case ERROR_RECOGNIZER_BUSY -> "Voice input service is busy.";
  			case ERROR_START_FAILURE -> "Timed out waiting for SpeechRecognition service to start after " + SettingsStatic.VOICE_INPUT_START_FAILURE_TIMEOUT + " ms.";
 -			default -> null;
@@ -40929,7 +40932,6 @@ index 962987de..584be31b 100644
 +}
 \ No newline at end of file
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-index c2fb0899..7ae2ab4f 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 @@ -1,38 +1,75 @@
@@ -41019,7 +41021,7 @@ index c2fb0899..7ae2ab4f 100644
  
  
  	public VoiceInputOps(
-@@ -42,187 +79,324 @@ public class VoiceInputOps {
+@@ -42,187 +79,332 @@ public class VoiceInputOps {
  		@Nullable Consumer<String> onPartial,
  		@Nullable Consumer<VoiceInputError> onError
  	) {
@@ -41252,7 +41254,7 @@ index c2fb0899..7ae2ab4f 100644
 +			String result = usingWhistle
 +				? WhistleEngine.transcribe(samples, langCode, ignored -> {})
 +				: whisperModel.infer(samples, "", new String[]{langCode}, new String[]{}, DecodingMode.GREEDY.getValue(), true);
-+			mainHandler.post(() -> finish(attempt, result, null));
++			mainHandler.post(() -> finishRecognition(attempt, result));
 +		} catch (WhisperGGML.BailLanguageException e) {
 +			mainHandler.post(() -> finish(attempt, null, null));
 +		} catch (Exception e) {
@@ -41371,6 +41373,14 @@ index c2fb0899..7ae2ab4f 100644
  
 -	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
 -		boolean isCurrentlyAllowed = !Boolean.TRUE.equals(isOfflineModeDisabled.get(language.getId()));
++	private void finishRecognition(Attempt attempt, @Nullable String result) {
++		if (result == null || result.trim().isEmpty()) {
++			finishWithHoldFeedback(attempt, VoiceInputError.ERROR_NO_SPEECH);
++		} else {
++			finish(attempt, result, null);
++		}
++	}
++
 +	private void finishWithHoldFeedback(Attempt attempt, int error) {
 +		if (active != attempt) return;
 +		finish(attempt, null, attempt.held && isScreenInteractive() ? new VoiceInputError(ims, error) : null);
@@ -43106,7 +43116,6 @@ index 481773e4dc45d0d3f9ddd4b19fe2eb813dff95a4..3b8439d13de424f5312e214ddb11134c
  
  
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index da04d389..b7650880 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -2,7 +2,7 @@
@@ -43118,7 +43127,7 @@ index da04d389..b7650880 100644
  	<string name="system_night_mode" translatable="false">n</string>
  
  	<string name="app_settings">TT9 Settings</string>
-@@ -360,8 +360,14 @@
+@@ -360,8 +360,15 @@
  	<string name="virtual_key_shift" translatable="false">Shift</string>
  	<string name="virtual_key_space_korean">Space</string>
  
@@ -43131,6 +43140,7 @@ index da04d389..b7650880 100644
 +	<string name="voice_hold_too_short">Too short. Speak a little longer.</string>
 +	<string name="voice_preparation_timeout">Dictation startup timed out. Try again.</string>
 +	<string name="voice_capture_limit">30-second limit reached. Nothing inserted.</string>
++	<string name="voice_no_speech">No speech recognized. Hold Favorites and try again.</string>
 +	<string name="voice_input_stopping">Processing…</string>
  	<string name="voice_input_mic_permission_is_needed">You must allow the microphone permission to use voice input.</string>
  	<string name="voice_input_error_incompatible_voice_service">Incompatible voice assistant</string>
@@ -43489,10 +43499,9 @@ index 00000000..47679b76
 +	}
 +}
 diff --git a/app/src/main/res/values-iw/strings.xml b/app/src/main/res/values-iw/strings.xml
-index 7904470f..99f88498 100644
 --- a/app/src/main/res/values-iw/strings.xml
 +++ b/app/src/main/res/values-iw/strings.xml
-@@ -195,6 +195,12 @@
+@@ -195,6 +195,13 @@
  	<string name="key_volume_mute">כפתור השתק</string>
  	<string name="virtual_key_space_korean">רווח</string>
  	<string name="voice_input_listening">האזנה</string>
@@ -43502,6 +43511,7 @@ index 7904470f..99f88498 100644
 +	<string name="voice_hold_too_short">קצר מדי. דברו קצת יותר זמן.</string>
 +	<string name="voice_preparation_timeout">ההכתבה לא התחילה בזמן. נסו שוב.</string>
 +	<string name="voice_capture_limit">חלפו 30 שניות. לא הוזן טקסט.</string>
++	<string name="voice_no_speech">לא זוהה דיבור. החזיקו את מקש המועדפים ונסו שוב.</string>
  	<string name="voice_input_mic_permission_is_needed">עליך להעניק למיקרופון הרשאה להשתמש בקלט קולי.</string>
  	<string name="voice_input_error_incompatible_voice_service">עוזר קולי לא תואם</string>
  	<string name="voice_input_error_generic">שגיאת קלט קולי</string>
