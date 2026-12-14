@@ -18,6 +18,23 @@ public final class VoiceCaptureRunTest {
 		active.discard();
 		check(!active.released() && !active.recording(), "lifecycle cancel overrides a pending result");
 
+		VoiceCaptureRun startupTimeout = new VoiceCaptureRun();
+		check(startupTimeout.expire() == VoiceCaptureRun.Limit.PREPARATION, "startup timeout has its own reason");
+		check(!startupTimeout.mayOpen() && !startupTimeout.started(), "expired startup cannot open the microphone");
+		check(!startupTimeout.requestRelease(), "late key-up after timeout cannot finish startup");
+
+		VoiceCaptureRun capped = new VoiceCaptureRun();
+		check(capped.started(), "capture started before cap");
+		check(capped.expire() == VoiceCaptureRun.Limit.RECORDING, "capture cap has its own reason");
+		check(!capped.recording() && !capped.requestRelease() && !capped.released(), "cap cannot yield text on a late key-up");
+		check(capped.expire() == VoiceCaptureRun.Limit.RECORDING, "repeated cap event keeps one reason");
+
+		VoiceCaptureRun releaseAtCap = new VoiceCaptureRun();
+		check(releaseAtCap.started() && releaseAtCap.requestRelease(), "release racing the last sample is recorded");
+		check(releaseAtCap.expire() == VoiceCaptureRun.Limit.RECORDING && !releaseAtCap.released(), "full buffer still defeats racing release");
+		releaseAtCap.discard();
+		check(releaseAtCap.expire() == VoiceCaptureRun.Limit.NONE, "canceled attempt cannot report a stale timeout");
+
 		VoiceCaptureRun stalled = new VoiceCaptureRun();
 		CountDownLatch driverEntered = new CountDownLatch(1);
 		CountDownLatch driverMayReturn = new CountDownLatch(1);
