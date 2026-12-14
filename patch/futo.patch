@@ -43538,3 +43538,65 @@ index e25bbf43..a0822168 100644
  	public void renderClickFn(int keyCode) {
  		if (main != null) {
  			main.renderClickFn(keyCode);
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDialog.java b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDialog.java
+--- a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDialog.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDialog.java
+@@ -26,6 +26,8 @@
+ 
+ 	private final Consumer<Integer> onLanguageChanged;
+ 	private final ArrayList<LanguageRadioButton> radioButtonsCache = new ArrayList<>();
++	private record KeyPress(int code, int device, long downTime, int target) {}
++	@Nullable private KeyPress pendingKey;
+ 
+ 
+ 	public ChangeLanguageDialog(@NonNull TraditionalT9 tt9, @Nullable Consumer<Integer> changeHandler) {
+@@ -50,13 +52,20 @@
+ 
+ 	@Override
+ 	public boolean onKey(DialogInterface dialog, int keyCode, KeyEvent event) {
+-		if (Key.isArrow(keyCode)) {
+-			return false;
++		if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
++			pendingKey = null;
++			if (!event.isCanceled() && (Key.isOK(keyCode) || Key.isNumber(keyCode) || Key.isBack(keyCode))) {
++				pendingKey = new KeyPress(keyCode, event.getDeviceId(), event.getDownTime(),
++					Key.isOK(keyCode) ? getSelected() : -1);
++			}
+ 		}
++		if (Key.isArrow(keyCode)) return false;
++		if (event.getAction() != KeyEvent.ACTION_UP) return true;
+ 
+-		if (event.getAction() == KeyEvent.ACTION_DOWN) {
+-			return true;
+-		}
++		KeyPress press = pendingKey;
++		pendingKey = null;
++		if (press == null || event.isCanceled() || press.code() != keyCode ||
++			press.device() != event.getDeviceId() || press.downTime() != event.getDownTime()) return true;
+ 
+ 		if (Key.isBack(keyCode)) {
+ 			close();
+@@ -64,13 +73,10 @@
+ 		}
+ 
+ 		int languageId = -1;
+-
+-		if (Key.isOK(keyCode)) {
+-			languageId = getSelected();
++		if (Key.isOK(keyCode) && press.target() == getSelected()) {
++			languageId = press.target();
+ 		} else if (Key.isNumber(keyCode)) {
+ 			languageId = getByIndex(Key.codeToNumber(settings, keyCode) - 1);
+-		} else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN || keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+-			for (LanguageRadioButton radio : radioButtonsCache) radio.autoHighlightCompat(); // yet another device hack
+ 		}
+ 
+ 		if (languageId == -1) {
+@@ -104,6 +110,7 @@
+ 
+ 	@Override
+ 	protected void close() {
++		pendingKey = null;
+ 		detachRadioButtons();
+ 		super.close();
+ 	}
