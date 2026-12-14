@@ -40512,7 +40512,7 @@ index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6
 +	private static native String transcribeNative(float[] pcm, String language);
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-index 548c823e..29d6c1a4 100644
+index 548c823e..89fad125 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
 @@ -1,18 +1,25 @@
@@ -40588,10 +40588,17 @@ index 548c823e..29d6c1a4 100644
  		return super.onNumber(key, hold, repeat);
  	}
  
-@@ -81,23 +103,106 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -81,28 +103,121 @@ abstract class VoiceHandler extends SuggestionHandler {
  			return;
  		}
  
+-		statusBar.setText(R.string.loading);
++		startVoiceInput(null);
++	}
++
++
++	private void startVoiceInput(@Nullable VoiceHold.Press heldPress) {
++		if (!voiceInputOps.isAvailable()) return;
 +		EditorInfo editor = getCurrentInputEditorInfo();
 +		InputConnection connection = getCurrentInputConnection();
 +		if (editor == null || connection == null || !VoiceInputOps.isEditorAllowed(editor.inputType, editor.imeOptions)) {
@@ -40600,16 +40607,18 @@ index 548c823e..29d6c1a4 100644
 +		}
 +		voiceTarget = connection;
 +
- 		statusBar.setText(R.string.loading);
++		statusBar.setText(heldPress != null ? R.string.voice_hold_preparing : R.string.loading);
  		suggestionOps.cancelDelayedAccept();
  		mInputMode.onAcceptSuggestion(suggestionOps.acceptIncomplete());
 +		textField.finishComposingText(); // Commit any underlined text before starting new voice input
  		autoTextCase = new AutoTextCase(settings, new Sequences(), inputType);
  		beforeSpeech = textField.getStringBeforeCursor();
- 		voiceInputOps.listen(mLanguage);
- 	}
- 
- 
+-		voiceInputOps.listen(mLanguage);
++		voiceInputOps.listen(mLanguage, heldPress != null);
++		if (heldPress != null && voiceInputOps.isListening()) voiceHold.arm(heldPress);
++	}
++
++
 +	// ShomerFavDictation: Favorites/F11 uses the same built-in voice path as the palette.
 +	void startHoldDictation(VoiceHold.Press candidate) {
 +		if (voiceHold.owns(candidate)) return;
@@ -40619,8 +40628,7 @@ index 548c823e..29d6c1a4 100644
 +			stopVoiceInput(); // Preserve the Favorites shortcut for stopping palette dictation.
 +			return;
 +		}
-+		toggleVoiceInput();
-+		if (voiceInputOps.isListening()) voiceHold.arm(candidate);
++		startVoiceInput(candidate);
 +	}
 +
 +	boolean releaseHoldDictation(VoiceHold.Press candidate, long eventTime, boolean valid) {
@@ -40661,9 +40669,9 @@ index 548c823e..29d6c1a4 100644
 +	public void onUnbindInput() {
 +		cancelVoiceInput();
 +		super.onUnbindInput();
-+	}
-+
-+
+ 	}
+ 
+ 
  	public void stopVoiceInput() {
 -		if (voiceInputOps.isListening()) {
 +		// Star, palette commands and toggle must not finish a physical hold.
@@ -40696,7 +40704,17 @@ index 548c823e..29d6c1a4 100644
  	private void onVoiceInputStarted() {
  		if (!mainView.isCommandPaletteShown()) {
  			mainView.render(); // disable the function keys
-@@ -116,39 +221,26 @@ abstract class VoiceHandler extends SuggestionHandler {
+ 		}
+-		statusBar.setText(voiceInputOps);
++		if (voiceHold.active()) {
++			statusBar.setText(R.string.voice_hold_listening);
++		} else {
++			statusBar.setText(voiceInputOps);
++		}
+ 	}
+ 
+ 
+@@ -116,39 +231,26 @@ abstract class VoiceHandler extends SuggestionHandler {
  
  
  	private void onVoiceInputStopped(String text) {
@@ -40750,10 +40768,10 @@ index 548c823e..29d6c1a4 100644
  	}
  }
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java
-index 962987de2ec11d08a80e2270c4ecdb3f7bd3a385..440517c97bca760a3fc046d84e528d10beb8c6df 100644
+index 962987de..33b44680 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.java
-@@ -1,19 +1,21 @@
+@@ -1,19 +1,23 @@
  package io.github.sspanak.tt9.ime.voice;
  
  import android.content.Context;
@@ -40775,10 +40793,12 @@ index 962987de2ec11d08a80e2270c4ecdb3f7bd3a385..440517c97bca760a3fc046d84e528d10
 +	public final static int ERROR_PROCESSING = 106;
 +	public final static int ERROR_RECOGNIZER_BUSY = 107;
 +	public final static int ERROR_START_FAILURE = 108;
++	public final static int ERROR_HOLD_RELEASED_BEFORE_READY = 109;
++	public final static int ERROR_HOLD_TOO_SHORT = 110;
  
  	public final int code;
  	public final String message;
-@@ -28,23 +30,17 @@ public class VoiceInputError {
+@@ -28,23 +32,17 @@ public class VoiceInputError {
  
  
  	public boolean isNoPermission() {
@@ -40805,7 +40825,7 @@ index 962987de2ec11d08a80e2270c4ecdb3f7bd3a385..440517c97bca760a3fc046d84e528d10
  	}
  
  
-@@ -65,62 +61,34 @@ public class VoiceInputError {
+@@ -65,62 +63,40 @@ public class VoiceInputError {
  		return switch (code) {
  			case ERROR_CANNOT_BIND_TO_VOICE_SERVICE
  				-> context.getString(R.string.voice_input_error_incompatible_voice_service);
@@ -40831,6 +40851,10 @@ index 962987de2ec11d08a80e2270c4ecdb3f7bd3a385..440517c97bca760a3fc046d84e528d10
 +				-> "Failed to capture audio from microphone";
 +			case ERROR_PROCESSING
 +				-> "Failed to process audio";
++			case ERROR_HOLD_RELEASED_BEFORE_READY
++				-> context.getString(R.string.voice_hold_released_before_ready);
++			case ERROR_HOLD_TOO_SHORT
++				-> context.getString(R.string.voice_hold_too_short);
 +			case ERROR_RECOGNIZER_BUSY
 +				-> "Voice input is already running";
  			default -> context.getString(R.string.voice_input_error_generic);
@@ -40876,6 +40900,8 @@ index 962987de2ec11d08a80e2270c4ecdb3f7bd3a385..440517c97bca760a3fc046d84e528d10
 +			case ERROR_CANNOT_BIND_TO_VOICE_SERVICE -> "Cannot bind to the voice input service.";
 +			case ERROR_AUDIO_CAPTURE -> "Failed to capture audio.";
 +			case ERROR_PROCESSING -> "Failed to process audio.";
++			case ERROR_HOLD_RELEASED_BEFORE_READY -> "Favorites released before microphone startup.";
++			case ERROR_HOLD_TOO_SHORT -> "Held recording did not exceed the minimum sample count.";
 +			case ERROR_RECOGNIZER_BUSY -> "Voice input service is busy.";
  			case ERROR_START_FAILURE -> "Timed out waiting for SpeechRecognition service to start after " + SettingsStatic.VOICE_INPUT_START_FAILURE_TIMEOUT + " ms.";
 -			default -> null;
@@ -40886,10 +40912,10 @@ index 962987de2ec11d08a80e2270c4ecdb3f7bd3a385..440517c97bca760a3fc046d84e528d10
 +}
 \ No newline at end of file
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-index c2fb0899..21cdbdda 100644
+index c2fb0899..e8cfe93b 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-@@ -1,38 +1,73 @@
+@@ -1,38 +1,75 @@
  package io.github.sspanak.tt9.ime.voice;
  
 +import android.Manifest;
@@ -40964,17 +40990,19 @@ index c2fb0899..21cdbdda 100644
 +
 +	private static final class Attempt {
 +		final Language language;
++		final boolean held;
 +		final VoiceCaptureRun capture = new VoiceCaptureRun();
 +		Runnable timeout;
 +
-+		Attempt(Language language) {
++		Attempt(Language language, boolean held) {
 +			this.language = language;
++			this.held = held;
 +		}
 +	}
  
  
  	public VoiceInputOps(
-@@ -42,187 +77,296 @@ public class VoiceInputOps {
+@@ -42,187 +79,308 @@ public class VoiceInputOps {
  		@Nullable Consumer<String> onPartial,
  		@Nullable Consumer<VoiceInputError> onError
  	) {
@@ -41015,7 +41043,7 @@ index c2fb0899..21cdbdda 100644
 -		intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
 -		if (locale != null) {
 -			intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale);
-+	public void listen(@Nullable Language language) {
++	public void listen(@Nullable Language language, boolean held) {
 +		if (destroyed || active != null) {
 +			return;
 +		}
@@ -41028,7 +41056,7 @@ index c2fb0899..21cdbdda 100644
 +			return;
 +		}
 +
-+		Attempt attempt = new Attempt(language);
++		Attempt attempt = new Attempt(language, held);
 +		active = attempt;
 +		attempt.timeout = () -> finish(attempt, null, null);
 +		mainHandler.postDelayed(attempt.timeout, VoiceCapture.MAX_SECONDS * 1000L);
@@ -41066,13 +41094,6 @@ index c2fb0899..21cdbdda 100644
 +		if (choice.download != null) {
 +			ModelDownloader.start(ims, choice.download); // does nothing when it is already on its way
 +		}
-+
-+		if (choice.whistleUnavailable) {
-+			// Whistle was chosen and covers this language, so another model is a surprise: say why it is being used.
-+			String reason = WhistleEngine.unavailableReason(ims);
-+			Logger.e(LOG_TAG, "Whistle not used for " + langCode + ": " + reason);
-+			showToast(ims.getString(R.string.voice_model_whistle_unavailable, reason, choice.wanted.displayName()), Toast.LENGTH_LONG);
-+		}
  
 -		if (isLanguageAllowedOffline && DeviceInfo.AT_LEAST_ANDROID_13 && recognizerSupport.isLanguageSupportedOffline(ims, language)) {
 -			Logger.d(LOG_TAG, "Creating offline SpeechRecognizer...");
@@ -41083,17 +41104,24 @@ index c2fb0899..21cdbdda 100644
 -		} else {
 -			Logger.d(LOG_TAG, "Cannot create SpeechRecognizer, recognition not available.");
 -			speechRecognizer = null;
+-			return;
++		if (choice.whistleUnavailable) {
++			// Whistle was chosen and covers this language, so another model is a surprise: say why it is being used.
++			String reason = WhistleEngine.unavailableReason(ims);
++			Logger.e(LOG_TAG, "Whistle not used for " + langCode + ": " + reason);
++			showToast(ims.getString(R.string.voice_model_whistle_unavailable, reason, choice.wanted.displayName()), Toast.LENGTH_LONG);
+ 		}
+ 
+-		speechRecognizer.setRecognitionListener(listener);
+-	}
 +		if (choice.run == null) {
 +			ModelDownloads.Snapshot download = ModelDownloader.snapshot(ims);
 +			boolean isWanted = download.model != null && download.model.id.equals(choice.wanted.id);
 +			showToast(ims.getString(R.string.voice_model_wait, choice.wanted.displayName(), isWanted ? download.percent() : 0), Toast.LENGTH_LONG);
 +			finish(attempt, null, null); // no model was ready; there is nothing to insert
- 			return;
- 		}
++			return;
++		}
  
--		speechRecognizer.setRecognitionListener(listener);
--	}
--
 +		if (choice.whistleStandsIn) {
 +			showToast(ims.getString(R.string.voice_model_using_whistle, choice.wanted.displayName()), Toast.LENGTH_LONG);
 +		}
@@ -41158,15 +41186,11 @@ index c2fb0899..21cdbdda 100644
 -	private void listen() {
 -		if (language == null) {
 -			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_INVALID_LANGUAGE));
--			return;
--		}
 +	private boolean isScreenInteractive() {
 +		PowerManager power = ims.getSystemService(PowerManager.class);
 +		return power != null && power.isInteractive();
 +	}
- 
--		if (isListening()) {
--			onListeningError.accept(new VoiceInputError(ims, SpeechRecognizer.ERROR_RECOGNIZER_BUSY));
++
 +	private void captureAndTranscribe(Attempt attempt, String langCode) {
 +		if (active != attempt) return;
 +		VoiceCapture capture;
@@ -41178,13 +41202,20 @@ index c2fb0899..21cdbdda 100644
  			return;
  		}
  
+-		if (isListening()) {
+-			onListeningError.accept(new VoiceInputError(ims, SpeechRecognizer.ERROR_RECOGNIZER_BUSY));
++		if (active != attempt) return;
++		// A lost release, timeout, or screen-off is not permission to insert text.
++		if (capture == null || !attempt.capture.released() || !isScreenInteractive()) {
++			mainHandler.post(() -> finish(attempt, null, null));
+ 			return;
+ 		}
+ 
 -		createGoogleRecognizer(language);
 -		if (speechRecognizer == null) {
 -			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_NOT_AVAILABLE));
-+		if (active != attempt) return;
-+		// A lost release, timeout, or screen-off is not permission to insert text.
-+		if (capture == null || !attempt.capture.released() || capture.size() <= VoiceCapture.SAMPLE_RATE || !isScreenInteractive()) {
-+			mainHandler.post(() -> finish(attempt, null, null));
++		if (!capture.hasEnoughAudio()) {
++			mainHandler.post(() -> finishWithHoldFeedback(attempt, VoiceInputError.ERROR_HOLD_TOO_SHORT));
  			return;
  		}
  
@@ -41197,14 +41228,6 @@ index c2fb0899..21cdbdda 100644
 -		} catch (SecurityException e) {
 -			Logger.e(LOG_TAG, "SpeechRecognizer start failed due to a SecurityException. " + e.getMessage());
 -			onError(new VoiceInputError(ims, VoiceInputError.ERROR_CANNOT_BIND_TO_VOICE_SERVICE));
--		}
--	}
--
--
--	public void stop() {
--		this.language = null;
--		if (speechRecognizer != null && isListening()) {
--			speechRecognizer.stopListening();
 +			float[] samples = capture.toArray();
 +			String result = usingWhistle
 +				? WhistleEngine.transcribe(samples, langCode, ignored -> {})
@@ -41217,6 +41240,14 @@ index c2fb0899..21cdbdda 100644
  		}
  	}
  
+-
+-	public void stop() {
+-		this.language = null;
+-		if (speechRecognizer != null && isListening()) {
+-			speechRecognizer.stopListening();
+-		}
+-	}
+-
 -
 -	private void destroy() {
 -		this.language = null;
@@ -41265,10 +41296,10 @@ index c2fb0899..21cdbdda 100644
  					continue;
 -				} else {
 -					Logger.e(LOG_TAG, "SpeechRecognizer destroy failed. " + e.getMessage() + ". Giving up and just nulling the reference.");
-+				}
+ 				}
 +				capture.append(buffer, read);
 +				if (capture.isFull()) return null;
-+			}
+ 			}
 +			return isScreenInteractive() ? capture : null;
 +		} finally {
 +			// READ_NON_BLOCKING needs no main-thread stop to unblock it. Keep native
@@ -41280,23 +41311,22 @@ index c2fb0899..21cdbdda 100644
 +					Logger.w(LOG_TAG, "Could not stop microphone");
 +				} finally {
 +					try { microphone.release(); } catch (RuntimeException e) { Logger.w(LOG_TAG, "Could not release microphone"); }
- 				}
- 			}
--
++				}
++			}
++		}
++	}
+ 
 -			speechRecognizer = null;
 -			Logger.d(LOG_TAG, "SpeechRecognizer destroyed");
- 		}
- 	}
- 
 +	/** Finish the active recording, or cancel preparation before the microphone can open. */
 +	public void stop() {
 +		Attempt attempt = active;
 +		if (attempt == null) return;
-+		if (!attempt.capture.requestRelease()) finish(attempt, null, null);
-+	}
++		if (!attempt.capture.requestRelease()) {
++			finishWithHoldFeedback(attempt, VoiceInputError.ERROR_HOLD_RELEASED_BEFORE_READY);
+ 		}
+ 	}
  
--	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
--		boolean isCurrentlyAllowed = !Boolean.TRUE.equals(isOfflineModeDisabled.get(language.getId()));
 +	/** Discard both audio and any queued result when the editor or keyboard changes. */
 +	public void cancel() {
 +		Attempt attempt = active;
@@ -41305,6 +41335,13 @@ index c2fb0899..21cdbdda 100644
 +			mainHandler.removeCallbacks(attempt.timeout);
 +			attempt.capture.discard();
 +		}
++	}
+ 
+-	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
+-		boolean isCurrentlyAllowed = !Boolean.TRUE.equals(isOfflineModeDisabled.get(language.getId()));
++	private void finishWithHoldFeedback(Attempt attempt, int error) {
++		if (active != attempt) return;
++		finish(attempt, null, attempt.held && isScreenInteractive() ? new VoiceInputError(ims, error) : null);
 +	}
  
 -		if (yes != isCurrentlyAllowed) {
@@ -43037,7 +43074,7 @@ index 481773e4dc45d0d3f9ddd4b19fe2eb813dff95a4..3b8439d13de424f5312e214ddb11134c
  
  
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index da04d389423b79a0b17703586f895c4c3dae4545..619a0a22492bc944bea05c3af072de53cf99fc1d 100644
+index da04d389..474859c5 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -2,7 +2,7 @@
@@ -43049,13 +43086,17 @@ index da04d389423b79a0b17703586f895c4c3dae4545..619a0a22492bc944bea05c3af072de53
  	<string name="system_night_mode" translatable="false">n</string>
  
  	<string name="app_settings">TT9 Settings</string>
-@@ -360,8 +360,8 @@
+@@ -360,8 +360,12 @@
  	<string name="virtual_key_shift" translatable="false">Shift</string>
  	<string name="virtual_key_space_korean">Space</string>
  
 -	<string name="voice_input_listening">Speak</string>
 -	<string name="voice_input_stopping">Turning off the microphone…</string>
 +	<string name="voice_input_listening">Listening… (Press again to stop)</string>
++	<string name="voice_hold_preparing">Preparing… keep holding</string>
++	<string name="voice_hold_listening">Listening… release to finish</string>
++	<string name="voice_hold_released_before_ready">Released too soon. Wait for Listening.</string>
++	<string name="voice_hold_too_short">Too short. Speak a little longer.</string>
 +	<string name="voice_input_stopping">Processing…</string>
  	<string name="voice_input_mic_permission_is_needed">You must allow the microphone permission to use voice input.</string>
  	<string name="voice_input_error_incompatible_voice_service">Incompatible voice assistant</string>
@@ -43272,10 +43313,10 @@ index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc
  		zombieChecks = SettingsStore.ZOMBIE_CHECK_MAX;
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..7c7be803ef690ab1956ad1ddae3bdd4f8ef40e2e
+index 00000000..430c89c8
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,61 @@
 +package io.github.sspanak.tt9.ime.voice;
 +
 +import java.util.Arrays;
@@ -43326,6 +43367,11 @@ index 0000000000000000000000000000000000000000..7c7be803ef690ab1956ad1ddae3bdd4f
 +
 +	int size() {
 +		return size;
++	}
++
++	/** Preserve the existing minimum: a take must contain more than one second of audio. */
++	boolean hasEnoughAudio() {
++		return size > SAMPLE_RATE;
 +	}
 +
 +	float[] toArray() {
@@ -43391,3 +43437,18 @@ index 00000000..6d3fafdc
 +
 +	synchronized void discard() { phase = Phase.DISCARDED; }
 +}
+diff --git a/app/src/main/res/values-iw/strings.xml b/app/src/main/res/values-iw/strings.xml
+index 7904470f..deea6c1a 100644
+--- a/app/src/main/res/values-iw/strings.xml
++++ b/app/src/main/res/values-iw/strings.xml
+@@ -195,6 +195,10 @@
+ 	<string name="key_volume_mute">כפתור השתק</string>
+ 	<string name="virtual_key_space_korean">רווח</string>
+ 	<string name="voice_input_listening">האזנה</string>
++	<string name="voice_hold_preparing">מתכונן… המשיכו להחזיק</string>
++	<string name="voice_hold_listening">מקשיב… שחררו לסיום</string>
++	<string name="voice_hold_released_before_ready">שחררתם מוקדם מדי. חכו להאזנה.</string>
++	<string name="voice_hold_too_short">קצר מדי. דברו קצת יותר זמן.</string>
+ 	<string name="voice_input_mic_permission_is_needed">עליך להעניק למיקרופון הרשאה להשתמש בקלט קולי.</string>
+ 	<string name="voice_input_error_incompatible_voice_service">עוזר קולי לא תואם</string>
+ 	<string name="voice_input_error_generic">שגיאת קלט קולי</string>

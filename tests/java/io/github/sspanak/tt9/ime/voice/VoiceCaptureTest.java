@@ -16,6 +16,13 @@ public final class VoiceCaptureTest {
 		shortReads.append(new short[]{1}, 1);
 		check(shortReads.size() == 4, "capacity cannot grow");
 
+		VoiceCapture minimum = new VoiceCapture();
+		check(!minimum.hasEnoughAudio(), "empty take is too short");
+		minimum.append(new short[VoiceCapture.SAMPLE_RATE], VoiceCapture.SAMPLE_RATE);
+		check(!minimum.hasEnoughAudio(), "exactly one second is still too short");
+		minimum.append(new short[1], 1);
+		check(minimum.hasEnoughAudio(), "one sample above the existing minimum can be transcribed");
+
 		VoiceCapture defaultLimit = new VoiceCapture();
 		short[] chunk = new short[1600];
 		for (int i = 0; i < VoiceCapture.MAX_SECONDS * 10 + 10; i++) defaultLimit.append(chunk, chunk.length);
