@@ -44026,3 +44026,34 @@ index 2bed1df..d504207 100644
  	}
  
  
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/BaseSwipeableKey.java b/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/BaseSwipeableKey.java
+index e21a8f3..e4277da 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/BaseSwipeableKey.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/BaseSwipeableKey.java
+@@ -147,6 +147,9 @@ abstract public class BaseSwipeableKey extends BaseSoftKeyWithSideText {
+ 			case MotionEvent.ACTION_UP:
+ 				onRelease(event);
+ 				break;
++			case MotionEvent.ACTION_CANCEL:
++				onCancel();
++				break;
+ 		}
+ 
+ 		return super.onTouch(v, event);
+@@ -223,6 +226,16 @@ abstract public class BaseSwipeableKey extends BaseSoftKeyWithSideText {
+ 	}
+ 
+ 
++	private void onCancel() {
++		cancelLongClick();
++		Timer.stop(TIMER_ID);
++		isHolding = false;
++		isSwipingY = false;
++		isSwipingX = false;
++		notSwiped = false;
++	}
++
++
+ 	private void cancelLongClick() {
+ 		longClickWaitHandler.removeCallbacksAndMessages(null);
+ 	}
