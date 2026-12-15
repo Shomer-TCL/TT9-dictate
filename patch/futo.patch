@@ -45665,48 +45665,215 @@ new file mode 100644
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java b/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
-index e1bf269..1499b02 100644
+index e1bf26979d0d37fa254cf29973b964bbca0bf947..bd1b80031846c88d97ed7753ab03e177ff9008b9 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
-@@ -21,7 +21,7 @@ abstract public class ActivityWithNavigation extends EdgeToEdgeActivity {
- 
- 	protected SettingsStore settings;
- 	protected Callable<Integer> getOptionsCount;
+@@ -1,143 +1,155 @@
+ package io.github.sspanak.tt9.ui;
+-
+-import android.os.Bundle;
+-import android.os.PersistableBundle;
+-import android.view.InputDevice;
+-import android.view.KeyEvent;
+-import android.view.inputmethod.BaseInputConnection;
+-import android.view.inputmethod.InputConnection;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-
+-import java.util.concurrent.Callable;
+-
+-import io.github.sspanak.tt9.ime.helpers.Key;
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-import io.github.sspanak.tt9.util.Logger;
+-
+-abstract public class ActivityWithNavigation extends EdgeToEdgeActivity {
+-	public static final String LOG_TAG = ActivityWithNavigation.class.getSimpleName();
+-
+-	protected SettingsStore settings;
+-	protected Callable<Integer> getOptionsCount;
 -	private int lastKey = KeyEvent.KEYCODE_UNKNOWN;
-+	private final SettingsNumberTap numberTap = new SettingsNumberTap();
- 
- 
- 	@Override
-@@ -45,28 +45,37 @@ abstract public class ActivityWithNavigation extends EdgeToEdgeActivity {
- 			return super.onKeyDown(keyCode, event);
- 		}
- 
+-
+-
+-	@Override
+-	protected void onCreate(@Nullable Bundle savedInstanceState) {
+-		super.onCreate(savedInstanceState);
+-		getSettings();
+-	}
+-
+-
+-	@Override
+-	public void onCreate(@Nullable Bundle savedInstanceState, @Nullable PersistableBundle persistentState) {
+-		super.onCreate(savedInstanceState, persistentState);
+-		getSettings();
+-	}
+-
+-
+-	@Override
+-	final public boolean onKeyDown(int keyCode, KeyEvent event) {
+-		// ignore our own key events
+-		if (event.getSource() == InputDevice.SOURCE_UNKNOWN) {
+-			return super.onKeyDown(keyCode, event);
+-		}
+-
 -		// Reset the last key even if we are not going to process it. This is to avoid
 -		// detecting a double click, when the user has pressed a different key in between.
 -		boolean doubleClick = (keyCode == lastKey);
 -		lastKey = keyCode;
 -
- 		if (!Key.isNumber(keyCode)) {
-+			resetKeyRepeat();
- 			return super.onKeyDown(keyCode, event);
- 		}
+-		if (!Key.isNumber(keyCode)) {
+-			return super.onKeyDown(keyCode, event);
+-		}
 -
 -		selectOption(Key.codeToNumber(settings, keyCode), doubleClick);
 -
 -		if (doubleClick) {
+-			resetKeyRepeat();
+-		}
+-
+-		return true;
+-	}
+-
+-
+-	@Override
+-	final public boolean onKeyUp(int keyCode, KeyEvent event) {
+-		return Key.isNumber(keyCode) || super.onKeyUp(keyCode, event);
+-	}
+-
+-
+-	@NonNull
+-	final public SettingsStore getSettings() {
+-		if (settings == null) {
+-			settings = new SettingsStore(this);
+-		}
+-
+-		return settings;
+-	}
+-
+-
+-	public void setOptionsCount(@NonNull Callable<Integer> getOptionsCount) {
+-		this.getOptionsCount = getOptionsCount;
+-	}
+-
+-
+-	protected void resetKeyRepeat() {
+-		lastKey = KeyEvent.KEYCODE_UNKNOWN;
+-	}
+-
+-
+-	/**
+-	 * Simulates a click on the option at the given position. Positions are 1-based.
+-	 */
+-	protected void selectOption(int position, boolean click) {
+-		int optionsCount;
+-
+-		try {
+-			optionsCount = getOptionsCount.call();
+-		} catch (Exception e) {
+-			Logger.e(LOG_TAG, "Keypad navigation not possible. Failed to get options count. " + e);
+-			return;
+-		}
+-
+-		if (position <= 0 || position > optionsCount) {
+-			return;
+-		}
+-
+-		BaseInputConnection inputConnection = new BaseInputConnection(getWindow().getDecorView(), true);
+-
+-		// Scroll to the bottom to make sure we have a correct base for counting to the desired position
+-		// Scrolling to top, then down to the position is not possible, because some phones allow
+-		// selecting the Back button, but others don't.
+-		scroll(inputConnection, optionsCount + 1, false);
+-		scroll(inputConnection, optionsCount - position, true);
+-
+-		if (click) {
+-			clickSelected(inputConnection);
+-		}
+-	}
+-
+-
+-	private void scroll(@NonNull InputConnection connection, int positions, boolean up) {
+-		KeyEvent press = new KeyEvent(KeyEvent.ACTION_DOWN, up ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN);
+-		KeyEvent release = new KeyEvent(KeyEvent.ACTION_UP, up ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN);
+-		press.setSource(InputDevice.SOURCE_UNKNOWN);
+-		release.setSource(InputDevice.SOURCE_UNKNOWN);
+-
+-		for (int i = 0; i < positions; i++) {
+-			connection.sendKeyEvent(press);
+-			connection.sendKeyEvent(release);
+-		}
+-	}
+-
+-
+-	private void clickSelected(@NonNull InputConnection connection) {
+-		KeyEvent enterPress = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER);
+-		KeyEvent enterRelease = new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER);
+-		connection.sendKeyEvent(enterPress);
+-		connection.sendKeyEvent(enterRelease);
+-	}
++
++import android.os.Bundle;
++import android.os.PersistableBundle;
++import android.view.InputDevice;
++import android.view.KeyEvent;
++import android.view.inputmethod.BaseInputConnection;
++import android.view.inputmethod.InputConnection;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import java.util.concurrent.Callable;
++
++import io.github.sspanak.tt9.ime.helpers.Key;
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++import io.github.sspanak.tt9.util.Logger;
++
++abstract public class ActivityWithNavigation extends EdgeToEdgeActivity {
++	public static final String LOG_TAG = ActivityWithNavigation.class.getSimpleName();
++
++	protected SettingsStore settings;
++	protected Callable<Integer> getOptionsCount;
++	private final SettingsNumberTap numberTap = new SettingsNumberTap();
++
++
++	@Override
++	protected void onCreate(@Nullable Bundle savedInstanceState) {
++		super.onCreate(savedInstanceState);
++		getSettings();
++	}
++
++
++	@Override
++	public void onCreate(@Nullable Bundle savedInstanceState, @Nullable PersistableBundle persistentState) {
++		super.onCreate(savedInstanceState, persistentState);
++		getSettings();
++	}
++
++
++	@Override
++	final public boolean onKeyDown(int keyCode, KeyEvent event) {
++		// ignore our own key events
++		if (event.getSource() == InputDevice.SOURCE_UNKNOWN) {
++			return super.onKeyDown(keyCode, event);
++		}
++
++		if (!Key.isNumber(keyCode)) {
++			resetKeyRepeat();
++			return super.onKeyDown(keyCode, event);
++		}
 +		if (event.isCanceled()) {
- 			resetKeyRepeat();
++			resetKeyRepeat();
 +		} else if (event.getRepeatCount() == 0) {
 +			numberTap.down(keyCode, event.getDeviceId(), event.getDownTime());
- 		}
--
- 		return true;
- 	}
- 
- 
- 	@Override
- 	final public boolean onKeyUp(int keyCode, KeyEvent event) {
--		return Key.isNumber(keyCode) || super.onKeyUp(keyCode, event);
++		} else {
++			numberTap.repeatedDown(keyCode, event.getDeviceId(), event.getDownTime());
++		}
++		return true;
++	}
++
++
++	@Override
++	final public boolean onKeyUp(int keyCode, KeyEvent event) {
 +		if (event.getSource() == InputDevice.SOURCE_UNKNOWN || !Key.isNumber(keyCode)) {
 +			return super.onKeyUp(keyCode, event);
 +		}
@@ -45723,30 +45890,87 @@ index e1bf269..1499b02 100644
 +	public void onWindowFocusChanged(boolean hasFocus) {
 +		super.onWindowFocusChanged(hasFocus);
 +		if (!hasFocus) resetKeyRepeat();
- 	}
- 
- 
-@@ -81,12 +90,13 @@ abstract public class ActivityWithNavigation extends EdgeToEdgeActivity {
- 
- 
- 	public void setOptionsCount(@NonNull Callable<Integer> getOptionsCount) {
++	}
++
++
++	@NonNull
++	final public SettingsStore getSettings() {
++		if (settings == null) {
++			settings = new SettingsStore(this);
++		}
++
++		return settings;
++	}
++
++
++	public void setOptionsCount(@NonNull Callable<Integer> getOptionsCount) {
 +		resetKeyRepeat();
- 		this.getOptionsCount = getOptionsCount;
- 	}
- 
- 
- 	protected void resetKeyRepeat() {
--		lastKey = KeyEvent.KEYCODE_UNKNOWN;
++		this.getOptionsCount = getOptionsCount;
++	}
++
++
++	protected void resetKeyRepeat() {
 +		numberTap.reset();
- 	}
- 
- 
++	}
++
++
++	/**
++	 * Simulates a click on the option at the given position. Positions are 1-based.
++	 */
++	protected void selectOption(int position, boolean click) {
++		int optionsCount;
++
++		try {
++			optionsCount = getOptionsCount.call();
++		} catch (Exception e) {
++			Logger.e(LOG_TAG, "Keypad navigation not possible. Failed to get options count. " + e);
++			return;
++		}
++
++		if (position <= 0 || position > optionsCount) {
++			return;
++		}
++
++		BaseInputConnection inputConnection = new BaseInputConnection(getWindow().getDecorView(), true);
++
++		// Scroll to the bottom to make sure we have a correct base for counting to the desired position
++		// Scrolling to top, then down to the position is not possible, because some phones allow
++		// selecting the Back button, but others don't.
++		scroll(inputConnection, optionsCount + 1, false);
++		scroll(inputConnection, optionsCount - position, true);
++
++		if (click) {
++			clickSelected(inputConnection);
++		}
++	}
++
++
++	private void scroll(@NonNull InputConnection connection, int positions, boolean up) {
++		KeyEvent press = new KeyEvent(KeyEvent.ACTION_DOWN, up ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN);
++		KeyEvent release = new KeyEvent(KeyEvent.ACTION_UP, up ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN);
++		press.setSource(InputDevice.SOURCE_UNKNOWN);
++		release.setSource(InputDevice.SOURCE_UNKNOWN);
++
++		for (int i = 0; i < positions; i++) {
++			connection.sendKeyEvent(press);
++			connection.sendKeyEvent(release);
++		}
++	}
++
++
++	private void clickSelected(@NonNull InputConnection connection) {
++		KeyEvent enterPress = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER);
++		KeyEvent enterRelease = new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER);
++		connection.sendKeyEvent(enterPress);
++		connection.sendKeyEvent(enterRelease);
++	}
+ }
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/SettingsNumberTap.java b/app/src/main/java/io/github/sspanak/tt9/ui/SettingsNumberTap.java
 new file mode 100644
-index 0000000..6df75f5
+index 0000000000000000000000000000000000000000..47af662135238819390f6219f0d164406481a266
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ui/SettingsNumberTap.java
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,43 @@
 +package io.github.sspanak.tt9.ui;
 +
 +/** Pairs physical taps before arming or activating a numbered Settings option. */
@@ -45760,6 +45984,11 @@ index 0000000..6df75f5
 +
 +	void down(int code, int device, long downTime) {
 +		pending = new Press(code, device, downTime);
++	}
++
++	void repeatedDown(int code, int device, long downTime) {
++		// A hardware repeat makes its own pending press a hold, not a numbered tap.
++		if (new Press(code, device, downTime).equals(pending)) reset();
 +	}
 +
 +	Result up(int code, int device, long downTime, long eventTime, boolean canceled) {
