@@ -1,3 +1,31 @@
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/tray/SuggestionsAdapter.java b/app/src/main/java/io/github/sspanak/tt9/ui/tray/SuggestionsAdapter.java
+index 65c0c49ae93a37b679a68b4d586f525adb4af8a8..8f2c65f7aca4c59ee86a2d75c16166007d08ef5e 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/ui/tray/SuggestionsAdapter.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/tray/SuggestionsAdapter.java
+@@ -54,14 +54,17 @@ public class SuggestionsAdapter extends RecyclerView.Adapter<SuggestionsAdapter.
+ 		scaledText.setSpan(new RelativeSizeSpan(textSize), 0, scaledText.length(), 0);
+ 		holder.suggestionItem.setText(scaledText);
+ 
+-		holder.suggestionItem.setTag(position);
+ 		holder.suggestionItem.setTextColor(selectedIndex == position ? colorHighlight : colorDefault);
+ 		holder.suggestionItem.setBackgroundColor(selectedIndex == position ? backgroundHighlight : Color.TRANSPARENT);
+-		holder.suggestionItem.setOnClickListener(v -> onItemClick.accept((int) v.getTag()));
+-		holder.suggestionItem.setOnLongClickListener(v -> {
+-			onItemLongClick.accept((int) v.getTag());
+-			return true;
+-		});
++		holder.suggestionItem.setOnClickListener(v -> dispatchItemAction(holder, onItemClick));
++		holder.suggestionItem.setOnLongClickListener(v -> dispatchItemAction(holder, onItemLongClick));
++	}
++
++	private boolean dispatchItemAction(ViewHolder holder, Consumer<Integer> action) {
++		int position = holder.getBindingAdapterPosition();
++		if (position < 0 || position >= mSuggestions.size()) return false;
++		action.accept(position);
++		return true;
+ 	}
+ 
+ 
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyNumberNumpad.java b/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyNumberNumpad.java
 index 1c5a4b5206e3b202fa7770dc0b9cd8d54b7124f1..d607e64a54e4103a2900f755f19791fd4ea4ef3f 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyNumberNumpad.java
