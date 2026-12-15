@@ -43601,20 +43601,126 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDi
  		super.close();
  	}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java b/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
+index e1bf269..1499b02 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
-@@ -43,6 +43,11 @@
- 		// ignore our own key events
- 		if (event.getSource() == InputDevice.SOURCE_UNKNOWN) {
+@@ -21,7 +21,7 @@ abstract public class ActivityWithNavigation extends EdgeToEdgeActivity {
+ 
+ 	protected SettingsStore settings;
+ 	protected Callable<Integer> getOptionsCount;
+-	private int lastKey = KeyEvent.KEYCODE_UNKNOWN;
++	private final SettingsNumberTap numberTap = new SettingsNumberTap();
+ 
+ 
+ 	@Override
+@@ -45,28 +45,37 @@ abstract public class ActivityWithNavigation extends EdgeToEdgeActivity {
  			return super.onKeyDown(keyCode, event);
-+		}
-+
-+		// A held digit can repeat, but only two fresh presses should activate an option.
-+		if (Key.isNumber(keyCode) && (event.getRepeatCount() > 0 || event.isCanceled())) {
-+			return true;
  		}
  
- 		// Reset the last key even if we are not going to process it. This is to avoid
+-		// Reset the last key even if we are not going to process it. This is to avoid
+-		// detecting a double click, when the user has pressed a different key in between.
+-		boolean doubleClick = (keyCode == lastKey);
+-		lastKey = keyCode;
+-
+ 		if (!Key.isNumber(keyCode)) {
++			resetKeyRepeat();
+ 			return super.onKeyDown(keyCode, event);
+ 		}
+-
+-		selectOption(Key.codeToNumber(settings, keyCode), doubleClick);
+-
+-		if (doubleClick) {
++		if (event.isCanceled()) {
+ 			resetKeyRepeat();
++		} else if (event.getRepeatCount() == 0) {
++			numberTap.down(keyCode, event.getDeviceId(), event.getDownTime());
+ 		}
+-
+ 		return true;
+ 	}
+ 
+ 
+ 	@Override
+ 	final public boolean onKeyUp(int keyCode, KeyEvent event) {
+-		return Key.isNumber(keyCode) || super.onKeyUp(keyCode, event);
++		if (event.getSource() == InputDevice.SOURCE_UNKNOWN || !Key.isNumber(keyCode)) {
++			return super.onKeyUp(keyCode, event);
++		}
++		SettingsNumberTap.Result result = numberTap.up(keyCode, event.getDeviceId(),
++			event.getDownTime(), event.getEventTime(), event.isCanceled());
++		if (result != SettingsNumberTap.Result.NONE) {
++			selectOption(Key.codeToNumber(settings, keyCode), result == SettingsNumberTap.Result.ACTIVATE);
++		}
++		return true;
++	}
++
++
++	@Override
++	public void onWindowFocusChanged(boolean hasFocus) {
++		super.onWindowFocusChanged(hasFocus);
++		if (!hasFocus) resetKeyRepeat();
+ 	}
+ 
+ 
+@@ -81,12 +90,13 @@ abstract public class ActivityWithNavigation extends EdgeToEdgeActivity {
+ 
+ 
+ 	public void setOptionsCount(@NonNull Callable<Integer> getOptionsCount) {
++		resetKeyRepeat();
+ 		this.getOptionsCount = getOptionsCount;
+ 	}
+ 
+ 
+ 	protected void resetKeyRepeat() {
+-		lastKey = KeyEvent.KEYCODE_UNKNOWN;
++		numberTap.reset();
+ 	}
+ 
+ 
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/SettingsNumberTap.java b/app/src/main/java/io/github/sspanak/tt9/ui/SettingsNumberTap.java
+new file mode 100644
+index 0000000..6df75f5
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/SettingsNumberTap.java
+@@ -0,0 +1,38 @@
++package io.github.sspanak.tt9.ui;
++
++/** Pairs physical taps before arming or activating a numbered Settings option. */
++final class SettingsNumberTap {
++	static final long MAX_GAP_MS = 1000;
++	enum Result { NONE, SELECT, ACTIVATE }
++	private record Press(int code, int device, long downTime) {}
++	private Press pending;
++	private Press previous;
++	private long previousUp;
++
++	void down(int code, int device, long downTime) {
++		pending = new Press(code, device, downTime);
++	}
++
++	Result up(int code, int device, long downTime, long eventTime, boolean canceled) {
++		Press press = new Press(code, device, downTime);
++		if (!press.equals(pending)) return Result.NONE;
++		pending = null;
++		if (canceled || eventTime < downTime || eventTime - downTime > MAX_GAP_MS) {
++			reset();
++			return Result.NONE;
++		}
++		if (previous != null && previous.code() == code && previous.device() == device &&
++			downTime >= previousUp && downTime - previousUp <= MAX_GAP_MS) {
++			reset();
++			return Result.ACTIVATE;
++		}
++		previous = press;
++		previousUp = eventTime;
++		return Result.SELECT;
++	}
++
++	void reset() {
++		pending = null;
++		previous = null;
++	}
++}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/AddWordDialog.java b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/AddWordDialog.java
 --- a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/AddWordDialog.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/AddWordDialog.java
