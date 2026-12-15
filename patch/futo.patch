@@ -41863,10 +41863,10 @@ index 0000000000000000000000000000000000000000..961691e460725bdf47601c9d3a1ab271
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ml/ModelDownloads.java b/app/src/main/java/io/github/sspanak/tt9/ml/ModelDownloads.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..97e338cf1f92f767a01232aa2db71facc51220ea
+index 0000000..7c6b8ec
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ml/ModelDownloads.java
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,217 @@
 +package io.github.sspanak.tt9.ml;
 +
 +import java.io.File;
@@ -41985,6 +41985,7 @@ index 0000000000000000000000000000000000000000..97e338cf1f92f767a01232aa2db71fac
 +		}
 +
 +		Task task;
++		Snapshot event;
 +		synchronized (this) {
 +			if (current != null && current.model.id.equals(model.id)) {
 +				return false;
@@ -41995,17 +41996,17 @@ index 0000000000000000000000000000000000000000..97e338cf1f92f767a01232aa2db71fac
 +
 +			task = new Task(model);
 +			current = task;
-+			last = new Snapshot(Status.DOWNLOADING, model, 0, model.sizeBytes, null);
++			event = last = new Snapshot(Status.DOWNLOADING, model, 0, model.sizeBytes, null);
 +		}
 +
-+		fire(Change.STARTED);
++		fire(Change.STARTED, event);
 +		worker.execute(task);
 +		return true;
 +	}
 +
 +
-+	private void fire(Change change) {
-+		Snapshot snapshot = snapshot();
++	// A notification describes this transition, even if another request has already replaced last.
++	private void fire(Change change, Snapshot snapshot) {
 +		for (Listener listener : listeners) {
 +			notifier.execute(() -> listener.onModelDownloadChanged(change, snapshot));
 +		}
@@ -42013,6 +42014,7 @@ index 0000000000000000000000000000000000000000..97e338cf1f92f767a01232aa2db71fac
 +
 +
 +	private void finish(Task task, Change change, String error) {
++		Snapshot event;
 +		synchronized (this) {
 +			if (current != task) {
 +				return; // another model was requested meanwhile, and it reports for itself
@@ -42020,12 +42022,12 @@ index 0000000000000000000000000000000000000000..97e338cf1f92f767a01232aa2db71fac
 +
 +			current = null;
 +			long total = Math.max(last.total, last.done);
-+			last = change == Change.DONE
++			event = last = change == Change.DONE
 +				? new Snapshot(Status.IDLE, task.model, total, total, null)
 +				: new Snapshot(Status.FAILED, task.model, last.done, last.total, error);
 +		}
 +
-+		fire(change);
++		fire(change, event);
 +	}
 +
 +
@@ -42070,14 +42072,15 @@ index 0000000000000000000000000000000000000000..97e338cf1f92f767a01232aa2db71fac
 +			}
 +			lastReport = now;
 +
++			Snapshot event;
 +			synchronized (ModelDownloads.this) {
 +				if (current != this) {
 +					return;
 +				}
-+				last = new Snapshot(Status.DOWNLOADING, model, done, total, null);
++				event = last = new Snapshot(Status.DOWNLOADING, model, done, total, null);
 +			}
 +
-+			fire(Change.PROGRESS);
++			fire(Change.PROGRESS, event);
 +		}
 +	}
 +}

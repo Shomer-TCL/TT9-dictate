@@ -367,6 +367,21 @@ public final class ModelLogicTests {
 			check(!new File(dir2, "c.bin.part").exists(), "model C left no partial file");
 			check(!events2.contains("DONE:c") && !events2.contains("FAILED:c"), "model C reported neither success nor failure: " + events2);
 
+			// Delivery may lag behind the state it describes; each queued callback still owns its event.
+			List<Runnable> callbacks = Collections.synchronizedList(new ArrayList<>());
+			List<Runnable> tasks = new ArrayList<>();
+			ModelDownloads queued = new ModelDownloads(tempDir(), urls(server, "m/"), null, tasks::add, callbacks::add);
+			List<String> delivered = new ArrayList<>();
+			queued.addListener((change, snapshot) -> delivered.add(change + ":" + snapshot.model.id + ":" + snapshot.status));
+			check(queued.start(modelA), "a queued first model starts");
+			check(queued.start(modelB), "a queued second model replaces it");
+			tasks.forEach(Runnable::run);
+			check(queued.start(modelC), "a third model requested before callbacks are delivered");
+			callbacks.forEach(Runnable::run);
+			check(delivered.contains("STARTED:a:DOWNLOADING"), "first queued event keeps its original model");
+			check(delivered.contains("DONE:b:IDLE"), "finished event keeps its original model and status");
+			check(delivered.contains("STARTED:c:DOWNLOADING"), "replacement reports its own model");
+
 			// a failure is reported, and asking again retries
 			byte[] e = randomBytes(150_000, 14);
 			ModelData modelE = model("e", e);
