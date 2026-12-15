@@ -43542,74 +43542,315 @@ index e25bbf43..a0822168 100644
  		if (main != null) {
  			main.renderClickFn(keyCode);
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDialog.java b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDialog.java
+index e73d0694cb67b549f929334dff21b316980d2fa9..5b92a30b2071a9fb6fe11437b8f57557bfd16417 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDialog.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDialog.java
-@@ -26,6 +26,8 @@
- 
- 	private final Consumer<Integer> onLanguageChanged;
- 	private final ArrayList<LanguageRadioButton> radioButtonsCache = new ArrayList<>();
-+	private record KeyPress(int code, int device, long downTime, int target) {}
-+	@Nullable private KeyPress pendingKey;
- 
- 
- 	public ChangeLanguageDialog(@NonNull TraditionalT9 tt9, @Nullable Consumer<Integer> changeHandler) {
-@@ -50,13 +52,20 @@
- 
- 	@Override
- 	public boolean onKey(DialogInterface dialog, int keyCode, KeyEvent event) {
+@@ -1,149 +1,158 @@
+ package io.github.sspanak.tt9.ui.dialogs;
+-
+-import android.content.DialogInterface;
+-import android.view.KeyEvent;
+-import android.view.View;
+-import android.widget.LinearLayout;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-
+-import java.util.ArrayList;
+-import java.util.function.Consumer;
+-
+-import io.github.sspanak.tt9.R;
+-import io.github.sspanak.tt9.ime.TraditionalT9;
+-import io.github.sspanak.tt9.ime.helpers.Key;
+-import io.github.sspanak.tt9.languages.Language;
+-import io.github.sspanak.tt9.languages.LanguageCollection;
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-import io.github.sspanak.tt9.ui.LanguageRadioButton;
+-import io.github.sspanak.tt9.util.sys.DeviceInfo;
+-
+-public class ChangeLanguageDialog extends PopupDialog {
+-	private final ArrayList<Language> languages;
+-	private final SettingsStore settings;
+-
+-	private final Consumer<Integer> onLanguageChanged;
+-	private final ArrayList<LanguageRadioButton> radioButtonsCache = new ArrayList<>();
+-
+-
+-	public ChangeLanguageDialog(@NonNull TraditionalT9 tt9, @Nullable Consumer<Integer> changeHandler) {
+-		super(tt9, R.style.TTheme_AddWord);
+-
+-		title = tt9.getResources().getString(R.string.language_popup_title);
+-		OKLabel = null;
+-
+-		settings = tt9.getSettings();
+-		languages = LanguageCollection.getAll(settings.getEnabledLanguageIds(), true);
+-		onLanguageChanged = changeHandler;
+-	}
+-
+-
+-	private void onClick(View button) {
+-		if (onLanguageChanged != null) {
+-			onLanguageChanged.accept(button.getId());
+-		}
+-		close();
+-	}
+-
+-
+-	@Override
+-	public boolean onKey(DialogInterface dialog, int keyCode, KeyEvent event) {
 -		if (Key.isArrow(keyCode)) {
 -			return false;
+-		}
+-
+-		if (event.getAction() == KeyEvent.ACTION_DOWN) {
+-			return true;
+-		}
+-
+-		if (Key.isBack(keyCode)) {
+-			close();
+-			return true;
+-		}
+-
+-		int languageId = -1;
+-
+-		if (Key.isOK(keyCode)) {
+-			languageId = getSelected();
+-		} else if (Key.isNumber(keyCode)) {
+-			languageId = getByIndex(Key.codeToNumber(settings, keyCode) - 1);
+-		} else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN || keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+-			for (LanguageRadioButton radio : radioButtonsCache) radio.autoHighlightCompat(); // yet another device hack
+-		}
+-
+-		if (languageId == -1) {
+-			return true;
+-		}
+-
+-		if (onLanguageChanged != null) {
+-			onLanguageChanged.accept(languageId);
+-		}
+-
+-		close();
+-		return true;
+-	}
+-
+-
+-	private int getSelected() {
+-		for (LanguageRadioButton radio : radioButtonsCache) {
+-			if (radio.hasFocus()) {
+-				return radio.getId();
+-			}
+-		}
+-
+-		return -1;
+-	}
+-
+-
+-	private int getByIndex(int index) {
+-		return (index < 0 || index >= languages.size()) ? -1 : languages.get(index).getId();
+-	}
+-
+-
+-	@Override
+-	protected void close() {
+-		detachRadioButtons();
+-		super.close();
+-	}
+-
+-
+-	private void detachRadioButtons() {
+-		for (LanguageRadioButton radio : radioButtonsCache) {
+-			radio.setOnClick(null);
+-			LinearLayout parent = (LinearLayout) radio.getParent();
+-			if (parent != null) {
+-				parent.removeView(radio);
+-			}
+-		}
+-	}
+-
+-
+-	private View generateRadioButtons() {
+-		final int currentLanguageId = settings.getInputLanguage();
+-		final View view = View.inflate(context, R.layout.popup_language_select, null);
+-		final LinearLayout radioGroup = view.findViewById(R.id.language_select_list);
+-
+-		radioButtonsCache.clear();
+-
+-		for (int i = 0, end = languages.size(); i < end; i++) {
+-			final String labelPrefix = DeviceInfo.noKeyboard(context) ? null : (i + 1) + ". ";
+-
+-			LanguageRadioButton radioButton = new LanguageRadioButton(context)
+-				.setOnClick(this::onClick)
+-				.setLanguage(languages.get(i), labelPrefix)
+-				.setChecked(languages.get(i).getId() == currentLanguageId);
+-
+-			radioButtonsCache.add(radioButton);
+-			radioGroup.addView(radioButton);
+-		}
+-
+-		return view;
+-	}
+-
+-
+-	public boolean show() {
+-		return render(null, this::close, generateRadioButtons());
+-	}
++
++import android.content.DialogInterface;
++import android.view.KeyEvent;
++import android.view.View;
++import android.widget.LinearLayout;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import java.util.ArrayList;
++import java.util.function.Consumer;
++
++import io.github.sspanak.tt9.R;
++import io.github.sspanak.tt9.ime.TraditionalT9;
++import io.github.sspanak.tt9.ime.helpers.Key;
++import io.github.sspanak.tt9.languages.Language;
++import io.github.sspanak.tt9.languages.LanguageCollection;
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++import io.github.sspanak.tt9.ui.LanguageRadioButton;
++import io.github.sspanak.tt9.util.sys.DeviceInfo;
++
++public class ChangeLanguageDialog extends PopupDialog {
++	private final ArrayList<Language> languages;
++	private final SettingsStore settings;
++
++	private final Consumer<Integer> onLanguageChanged;
++	private final ArrayList<LanguageRadioButton> radioButtonsCache = new ArrayList<>();
++	private record KeyPress(int code, int device, long downTime, int target) {}
++	@Nullable private KeyPress pendingKey;
++
++
++	public ChangeLanguageDialog(@NonNull TraditionalT9 tt9, @Nullable Consumer<Integer> changeHandler) {
++		super(tt9, R.style.TTheme_AddWord);
++
++		title = tt9.getResources().getString(R.string.language_popup_title);
++		OKLabel = null;
++
++		settings = tt9.getSettings();
++		languages = LanguageCollection.getAll(settings.getEnabledLanguageIds(), true);
++		onLanguageChanged = changeHandler;
++	}
++
++
++	private void onClick(View button) {
++		if (onLanguageChanged != null) {
++			onLanguageChanged.accept(button.getId());
++		}
++		close();
++	}
++
++
++	@Override
++	public boolean onKey(DialogInterface dialog, int keyCode, KeyEvent event) {
 +		if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
 +			pendingKey = null;
 +			if (!event.isCanceled() && (Key.isOK(keyCode) || Key.isNumber(keyCode) || Key.isBack(keyCode))) {
 +				pendingKey = new KeyPress(keyCode, event.getDeviceId(), event.getDownTime(),
 +					Key.isOK(keyCode) ? getSelected() : -1);
 +			}
- 		}
++		}
 +		if (Key.isArrow(keyCode)) return false;
 +		if (event.getAction() != KeyEvent.ACTION_UP) return true;
- 
--		if (event.getAction() == KeyEvent.ACTION_DOWN) {
--			return true;
--		}
++
 +		KeyPress press = pendingKey;
 +		pendingKey = null;
 +		if (press == null || event.isCanceled() || press.code() != keyCode ||
 +			press.device() != event.getDeviceId() || press.downTime() != event.getDownTime()) return true;
- 
- 		if (Key.isBack(keyCode)) {
- 			close();
-@@ -64,13 +73,10 @@
- 		}
- 
- 		int languageId = -1;
--
--		if (Key.isOK(keyCode)) {
--			languageId = getSelected();
++
++		if (Key.isBack(keyCode)) {
++			close();
++			return true;
++		}
++
++		int languageId = -1;
 +		if (Key.isOK(keyCode) && press.target() == getSelected()) {
 +			languageId = press.target();
- 		} else if (Key.isNumber(keyCode)) {
- 			languageId = getByIndex(Key.codeToNumber(settings, keyCode) - 1);
--		} else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN || keyCode == KeyEvent.KEYCODE_DPAD_UP) {
--			for (LanguageRadioButton radio : radioButtonsCache) radio.autoHighlightCompat(); // yet another device hack
- 		}
- 
- 		if (languageId == -1) {
-@@ -104,6 +110,7 @@
- 
- 	@Override
- 	protected void close() {
++		} else if (Key.isNumber(keyCode)) {
++			languageId = getByIndex(Key.codeToNumber(settings, keyCode) - 1);
++		}
++
++		if (languageId == -1) {
++			return true;
++		}
++
++		if (onLanguageChanged != null) {
++			onLanguageChanged.accept(languageId);
++		}
++
++		close();
++		return true;
++	}
++
++
++	private int getSelected() {
++		for (LanguageRadioButton radio : radioButtonsCache) {
++			if (radio.hasFocus()) {
++				return radio.getId();
++			}
++		}
++
++		return -1;
++	}
++
++
++	private int getByIndex(int index) {
++		return (index < 0 || index >= languages.size()) ? -1 : languages.get(index).getId();
++	}
++
++
++	@Override
++	protected void close() {
 +		pendingKey = null;
- 		detachRadioButtons();
- 		super.close();
- 	}
-@@ -136,5 +143,5 @@
- 
- 		for (int i = 0, end = languages.size(); i < end; i++) {
--			final String labelPrefix = DeviceInfo.noKeyboard(context) ? null : (i + 1) + ". ";
++		detachRadioButtons();
++		super.close();
++	}
++
++
++	private void detachRadioButtons() {
++		for (LanguageRadioButton radio : radioButtonsCache) {
++			radio.setOnClick(null);
++			LinearLayout parent = (LinearLayout) radio.getParent();
++			if (parent != null) {
++				parent.removeView(radio);
++			}
++		}
++	}
++
++
++	private View generateRadioButtons() {
++		final int currentLanguageId = settings.getInputLanguage();
++		final View view = View.inflate(context, R.layout.popup_language_select, null);
++		final LinearLayout radioGroup = view.findViewById(R.id.language_select_list);
++
++		radioButtonsCache.clear();
++
++		for (int i = 0, end = languages.size(); i < end; i++) {
 +			final String labelPrefix = LanguageShortcut.label(i, !DeviceInfo.noKeyboard(context));
- 
- 			LanguageRadioButton radioButton = new LanguageRadioButton(context)
++
++			LanguageRadioButton radioButton = new LanguageRadioButton(context)
++				.setOnClick(this::onClick)
++				.setLanguage(languages.get(i), labelPrefix)
++				.setChecked(languages.get(i).getId() == currentLanguageId);
++
++			radioButtonsCache.add(radioButton);
++			radioGroup.addView(radioButton);
++		}
++
++		return view;
++	}
++
++
++	public boolean show() {
++		boolean shown = render(null, this::close, generateRadioButtons());
++		if (!shown) close();
++		return shown;
++	}
+ }
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/LanguageShortcut.java b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/LanguageShortcut.java
 new file mode 100644
 --- /dev/null
@@ -44838,5 +45079,338 @@ index 2ab42f3234a46ecd6970b7ad5199957bcb9eaf2e..bf1508b5e6b5230c5d1e70aab61494e2
 +			hotkeys.add(hotkeyItem);
 +		}
 +		return hotkeys;
++	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/PopupBuilder.java b/app/src/main/java/io/github/sspanak/tt9/ui/PopupBuilder.java
+index 816575d249ca41aef2f05685333114039f9f17fe..014522f7b6ff3a16a4e8be472240b59a85380039 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/ui/PopupBuilder.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/PopupBuilder.java
+@@ -1,161 +1,169 @@
+ package io.github.sspanak.tt9.ui;
+-
+-import android.app.AlertDialog;
+-import android.app.Dialog;
+-import android.content.Context;
+-import android.content.DialogInterface;
+-import android.view.View;
+-import android.view.Window;
+-import android.view.WindowManager;
+-
+-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+-
+-import io.github.sspanak.tt9.ui.main.MainView;
+-import io.github.sspanak.tt9.util.Logger;
+-import io.github.sspanak.tt9.util.sys.DeviceInfo;
+-
+-public class PopupBuilder {
+-	private static final String LOG_TAG = PopupBuilder.class.getSimpleName();
+-
+-	private final Context context;
+-	private MaterialAlertDialogBuilder builder12;
+-	private AlertDialog.Builder builderLegacy;
+-
+-
+-	public PopupBuilder(Context context) {
+-		this.context = context;
+-
+-		if (DeviceInfo.AT_LEAST_ANDROID_12) {
+-			builder12 = new MaterialAlertDialogBuilder(context);
+-		} else {
+-			builderLegacy = new AlertDialog.Builder(context);
+-		}
+-	}
+-
+-
+-	public PopupBuilder setCancelable(boolean cancelable) {
+-		if (DeviceInfo.AT_LEAST_ANDROID_12) {
+-			builder12.setCancelable(cancelable);
+-		} else {
+-			builderLegacy.setCancelable(cancelable);
+-		}
+-		return this;
+-	}
+-
+-
+-	public PopupBuilder setMessage(String message) {
+-		if (DeviceInfo.AT_LEAST_ANDROID_12) {
+-			builder12.setMessage(message);
+-		} else {
+-			builderLegacy.setMessage(message);
+-		}
+-		return this;
+-	}
+-
+-
+-	public PopupBuilder setNegativeButton(boolean yes, Runnable action) {
+-		if (DeviceInfo.AT_LEAST_ANDROID_12) {
+-			builder12.setNegativeButton(
+-				yes ? context.getString(android.R.string.cancel) : null,
+-				(dialog, whichButton) -> { if (action != null) action.run(); }
+-			);
+-		} else {
+-			builderLegacy.setNegativeButton(
+-				yes ? context.getString(android.R.string.cancel) : null,
+-				(dialog, whichButton) -> { if (action != null) action.run(); }
+-			);
+-		}
+-		return this;
+-	}
+-
+-
+-	public PopupBuilder setOnKeyListener(DialogInterface.OnKeyListener listener) {
+-		if (DeviceInfo.AT_LEAST_ANDROID_12) {
+-			builder12.setOnKeyListener(listener);
+-		} else {
+-			builderLegacy.setOnKeyListener(listener);
+-		}
+-		return this;
+-	}
+-
+-
+-	public PopupBuilder setPositiveButton(String text, Runnable action) {
+-		if (DeviceInfo.AT_LEAST_ANDROID_12) {
+-			builder12.setPositiveButton(
+-				text,
+-				(dialog, which) -> action.run()
+-			);
+-		} else {
+-			builderLegacy.setPositiveButton(
+-				text,
+-				(dialog, which) -> action.run()
+-			);
+-		}
+-		return this;
+-	}
+-
+-
+-	public PopupBuilder setTitle(String title) {
+-		if (DeviceInfo.AT_LEAST_ANDROID_12) {
+-			builder12.setTitle(title);
+-		} else {
+-			builderLegacy.setTitle(title);
+-		}
+-		return this;
+-	}
+-
+-
+-	public PopupBuilder setView(View view) {
+-		if (DeviceInfo.AT_LEAST_ANDROID_12) {
+-			builder12.setView(view);
+-		} else {
+-			builderLegacy.setView(view);
+-		}
+-		return this;
+-	}
+-
+-
+-	public Dialog show() {
+-		if (DeviceInfo.AT_LEAST_ANDROID_12) {
+-			return builder12.show();
+-		} else {
+-			return builderLegacy.show();
+-		}
+-	}
+-
+-
+-	/**
+-	 * In IME context, it is not that easy to show a popup dialog. We need to make it "valid" using
+-	 * the hacks below. Made possible thanks to:
+-	 * <a href="https://stackoverflow.com/questions/51906586/display-dialog-from-input-method-service-in-android-9-android-pie">Philipp</a>
+-	 * <a href="https://stackoverflow.com/questions/3494476/android-ime-how-to-show-a-pop-up-dialog/3508462#3508462">Maher Abuthraa</a>
+-	 */
+-	public Dialog showFromIme(MainView main) {
+-		if (main == null || main.getView() == null) {
+-			Logger.e(LOG_TAG, "Cannot show a popup dialog. Main view is null.");
+-			return null;
+-		}
+-
+-		if (main.getView().getWindowToken() == null) {
+-			Logger.d(LOG_TAG, "Not creating popup dialog, because the Main view has no token yet. Try again when it is shown to the user.");
+-			return null;
+-		}
+-
+-		Dialog dialog = DeviceInfo.AT_LEAST_ANDROID_12 ? builder12.create() : builderLegacy.create();
+-
+-		Window window = dialog.getWindow();
+-		if (window == null) {
+-			Logger.e(LOG_TAG, "Cannot show a popup dialog. AlertDialog generated a Dialog with NULL Window.");
+-			return null;
+-		}
+-
+-		WindowManager.LayoutParams layout = window.getAttributes();
+-		layout.token = main.getView().getWindowToken();
+-		layout.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+-		window.setAttributes(layout);
+-		window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+-		dialog.show();
+-
+-		return dialog;
+-	}
++
++import android.app.AlertDialog;
++import android.app.Dialog;
++import android.content.Context;
++import android.content.DialogInterface;
++import android.os.IBinder;
++import android.view.View;
++import android.view.Window;
++import android.view.WindowManager;
++
++import com.google.android.material.dialog.MaterialAlertDialogBuilder;
++
++import io.github.sspanak.tt9.ui.main.MainView;
++import io.github.sspanak.tt9.util.Logger;
++import io.github.sspanak.tt9.util.sys.DeviceInfo;
++
++public class PopupBuilder {
++	private static final String LOG_TAG = PopupBuilder.class.getSimpleName();
++
++	private final Context context;
++	private MaterialAlertDialogBuilder builder12;
++	private AlertDialog.Builder builderLegacy;
++
++
++	public PopupBuilder(Context context) {
++		this.context = context;
++
++		if (DeviceInfo.AT_LEAST_ANDROID_12) {
++			builder12 = new MaterialAlertDialogBuilder(context);
++		} else {
++			builderLegacy = new AlertDialog.Builder(context);
++		}
++	}
++
++
++	public PopupBuilder setCancelable(boolean cancelable) {
++		if (DeviceInfo.AT_LEAST_ANDROID_12) {
++			builder12.setCancelable(cancelable);
++		} else {
++			builderLegacy.setCancelable(cancelable);
++		}
++		return this;
++	}
++
++
++	public PopupBuilder setMessage(String message) {
++		if (DeviceInfo.AT_LEAST_ANDROID_12) {
++			builder12.setMessage(message);
++		} else {
++			builderLegacy.setMessage(message);
++		}
++		return this;
++	}
++
++
++	public PopupBuilder setNegativeButton(boolean yes, Runnable action) {
++		if (DeviceInfo.AT_LEAST_ANDROID_12) {
++			builder12.setNegativeButton(
++				yes ? context.getString(android.R.string.cancel) : null,
++				(dialog, whichButton) -> { if (action != null) action.run(); }
++			);
++		} else {
++			builderLegacy.setNegativeButton(
++				yes ? context.getString(android.R.string.cancel) : null,
++				(dialog, whichButton) -> { if (action != null) action.run(); }
++			);
++		}
++		return this;
++	}
++
++
++	public PopupBuilder setOnKeyListener(DialogInterface.OnKeyListener listener) {
++		if (DeviceInfo.AT_LEAST_ANDROID_12) {
++			builder12.setOnKeyListener(listener);
++		} else {
++			builderLegacy.setOnKeyListener(listener);
++		}
++		return this;
++	}
++
++
++	public PopupBuilder setPositiveButton(String text, Runnable action) {
++		if (DeviceInfo.AT_LEAST_ANDROID_12) {
++			builder12.setPositiveButton(
++				text,
++				(dialog, which) -> action.run()
++			);
++		} else {
++			builderLegacy.setPositiveButton(
++				text,
++				(dialog, which) -> action.run()
++			);
++		}
++		return this;
++	}
++
++
++	public PopupBuilder setTitle(String title) {
++		if (DeviceInfo.AT_LEAST_ANDROID_12) {
++			builder12.setTitle(title);
++		} else {
++			builderLegacy.setTitle(title);
++		}
++		return this;
++	}
++
++
++	public PopupBuilder setView(View view) {
++		if (DeviceInfo.AT_LEAST_ANDROID_12) {
++			builder12.setView(view);
++		} else {
++			builderLegacy.setView(view);
++		}
++		return this;
++	}
++
++
++	public Dialog show() {
++		if (DeviceInfo.AT_LEAST_ANDROID_12) {
++			return builder12.show();
++		} else {
++			return builderLegacy.show();
++		}
++	}
++
++
++	/**
++	 * In IME context, it is not that easy to show a popup dialog. We need to make it "valid" using
++	 * the hacks below. Made possible thanks to:
++	 * <a href="https://stackoverflow.com/questions/51906586/display-dialog-from-input-method-service-in-android-9-android-pie">Philipp</a>
++	 * <a href="https://stackoverflow.com/questions/3494476/android-ime-how-to-show-a-pop-up-dialog/3508462#3508462">Maher Abuthraa</a>
++	 */
++	public Dialog showFromIme(MainView main) {
++		View view = main == null ? null : main.getView();
++		if (view == null) {
++			Logger.e(LOG_TAG, "Cannot show a popup dialog. Main view is null.");
++			return null;
++		}
++
++		IBinder token = view.getWindowToken();
++		if (token == null) {
++			Logger.d(LOG_TAG, "Not creating popup dialog, because the Main view has no token yet. Try again when it is shown to the user.");
++			return null;
++		}
++
++		Dialog dialog = DeviceInfo.AT_LEAST_ANDROID_12 ? builder12.create() : builderLegacy.create();
++
++		Window window = dialog.getWindow();
++		if (window == null) {
++			Logger.e(LOG_TAG, "Cannot show a popup dialog. AlertDialog generated a Dialog with NULL Window.");
++			return null;
++		}
++
++		WindowManager.LayoutParams layout = window.getAttributes();
++		layout.token = token;
++		layout.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
++		window.setAttributes(layout);
++		window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
++		try {
++			dialog.show();
++			return dialog;
++		} catch (WindowManager.BadTokenException e) {
++			// IME teardown can invalidate even a non-null token before the window is attached.
++			Logger.d(LOG_TAG, "Cannot show a popup dialog after the IME window detached.");
++			return null;
++		}
 +	}
  }
