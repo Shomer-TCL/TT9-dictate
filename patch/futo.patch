@@ -43785,3 +43785,74 @@ new file mode 100644
 +<resources>
 +    <string name="add_word_confirmation_unavailable">לא ניתן להציג אישור להוספת המילה. דבר לא נוסף. נסו שוב.</string>
 +</resources>
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/DeletableWordsList.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/DeletableWordsList.java
+index 1baed3a..e3a9a1c 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/DeletableWordsList.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/DeletableWordsList.java
+@@ -16,8 +16,7 @@ class DeletableWordsList {
+ 
+ 	private final PreferenceCategory item;
+ 	private final boolean largeFont;
+-	private int currentWords = 0;
+-	private long totalWords = 0;
++	private final WordResultCount count = new WordResultCount();
+ 
+ 	DeletableWordsList(SettingsStore settings, Preference preference) {
+ 		item = preference instanceof PreferenceCategory ? (PreferenceCategory) preference : null;
+@@ -31,9 +30,9 @@ class DeletableWordsList {
+ 	}
+ 
+ 	void delete(PreferenceDeletableWord wordItem) {
+-		if (item != null) {
+-			item.removePreference(wordItem);
+-			setTotalWords(totalWords - 1);
++		if (item != null && item.removePreference(wordItem)) {
++			count.removed();
++			setResultCount();
+ 		}
+ 	}
+ 
+@@ -71,18 +70,18 @@ class DeletableWordsList {
+ 			addWords(words);
+ 		}
+ 
+-		currentWords = words == null ? 0 : words.size();
++		count.setVisible(words == null ? 0 : words.size());
+ 		setResultCount();
+ 	}
+ 
+ 	void setTotalWords(long total) {
+-		totalWords = total > 0 ? total : 0;
++		count.setTotal(total);
+ 		setResultCount();
+ 	}
+ 
+ 	private void setResultCount() {
+ 		if (item != null) {
+-			String results = " (" + currentWords + "/" + totalWords + ")";
++			String results = " (" + count.visible() + "/" + count.total() + ")";
+ 			item.setTitle(item.getContext().getString(R.string.search_results) + results);
+ 		}
+ 	}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/WordResultCount.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/WordResultCount.java
+new file mode 100644
+index 0000000..019ce6c
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/WordResultCount.java
+@@ -0,0 +1,16 @@
++package io.github.sspanak.tt9.preferences.screens.deleteWords;
++
++final class WordResultCount {
++	private int visible;
++	private long total;
++
++	void setVisible(int value) { visible = value; }
++	void setTotal(long value) { total = Math.max(0L, value); }
++	int visible() { return visible; }
++	long total() { return total; }
++
++	void removed() {
++		visible = Math.max(0, visible - 1);
++		total = Math.max(0L, total - 1);
++	}
++}
