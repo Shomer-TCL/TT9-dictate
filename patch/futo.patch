@@ -43600,6 +43600,27 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/ChangeLanguageDi
  		detachRadioButtons();
  		super.close();
  	}
+@@ -136,5 +143,5 @@
+ 
+ 		for (int i = 0, end = languages.size(); i < end; i++) {
+-			final String labelPrefix = DeviceInfo.noKeyboard(context) ? null : (i + 1) + ". ";
++			final String labelPrefix = LanguageShortcut.label(i, !DeviceInfo.noKeyboard(context));
+ 
+ 			LanguageRadioButton radioButton = new LanguageRadioButton(context)
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/LanguageShortcut.java b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/LanguageShortcut.java
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/dialogs/LanguageShortcut.java
+@@ -0,0 +1,9 @@
++package io.github.sspanak.tt9.ui.dialogs;
++
++final class LanguageShortcut {
++	private LanguageShortcut() {}
++
++	static String label(int row, boolean hasKeyboard) {
++		return hasKeyboard && row >= 0 && row < 9 ? (row + 1) + ". " : null;
++	}
++}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java b/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
 index e1bf269..1499b02 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ui/ActivityWithNavigation.java
