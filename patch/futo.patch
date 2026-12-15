@@ -43154,7 +43154,7 @@ diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strin
  	<string name="voice_input_error_generic">Voice input error</string>
 diff --git a/app/src/main/res/values/strings_voice_model.xml b/app/src/main/res/values/strings_voice_model.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..b1194a697235d218eb1e3e1d5cb571ea1ab4f253
+index 0000000000000000000000000000000000000000..31a5b714ffa335aff5ceb98aae4a7c8b0234b135
 --- /dev/null
 +++ b/app/src/main/res/values/strings_voice_model.xml
 @@ -0,0 +1,25 @@
@@ -43179,7 +43179,7 @@ index 0000000000000000000000000000000000000000..b1194a697235d218eb1e3e1d5cb571ea
 +	<string name="voice_model_toast_ready">%1$s is ready.</string>
 +	<string name="voice_model_toast_failed">Could not download %1$s: %2$s</string>
 +
-+	<string name="voice_model_whistle_unavailable">Whistle unavailable: %1$s. Using %2$s instead.</string>
++	<string name="voice_model_whistle_unavailable">Whistle unavailable: %1$s. Fallback model: %2$s.</string>
 +	<string name="voice_model_using_whistle">Using Whistle while %1$s downloads.</string>
 +	<string name="voice_model_wait">%1$s is downloading (%2$d%%). Try voice input again when it is done.</string>
 +</resources>

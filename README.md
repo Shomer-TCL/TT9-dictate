@@ -14,7 +14,8 @@ upstream `sspanak/tt9` release tag.
 
 - **Offline voice input.** whisper.cpp runs FUTO's ACFT Whisper models, and the Whistle model by Cactus Compute is built into
   the APK. Settings gets a "Voice input model" choice and a "Model status" row. A Whisper model is downloaded from FUTO's servers
-  only when it is picked, and kept only if its SHA-256 matches. The app asks for `INTERNET` (those downloads) and
+  when it is picked or when dictation needs a fallback that is not installed. Dictation itself processes audio on the device.
+  The download is kept only if its SHA-256 matches. The app asks for `INTERNET` (those downloads) and
   `BLUETOOTH` / `BLUETOOTH_CONNECT` (headset microphones).
 - **Hold F11 to dictate.** The ROM maps the phone's Favorites button to F11. Holding it starts dictation with the built-in model;
   a matching release inserts the completed transcript into the same editor. Capture is capped at 30 seconds;

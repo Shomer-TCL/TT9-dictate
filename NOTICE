@@ -36,7 +36,7 @@ Third-party material that the patch adds or the build downloads
 
 * FUTO ACFT Whisper models, https://github.com/futo-org/whisper-acft (MIT License),
   fine-tuned from OpenAI Whisper (MIT License). Not bundled: downloaded from FUTO's
-  servers (voiceinput.futo.org) only when the user picks one in Settings.
+  servers when selected in Settings or needed as a missing dictation fallback.
 
 * Whistle speech model by Cactus Compute,
   https://huggingface.co/Cactus-Compute/whistle (model card license: Apache-2.0).
