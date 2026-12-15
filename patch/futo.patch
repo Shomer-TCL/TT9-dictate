@@ -44179,3 +44179,26 @@ index 60ccbb7f..cf5f4ed9 100644
  
  		FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
  
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/LanguageRadioButton.java b/app/src/main/java/io/github/sspanak/tt9/ui/LanguageRadioButton.java
+index 93e2887b..0d6a7ac1 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/ui/LanguageRadioButton.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/LanguageRadioButton.java
+@@ -16,7 +16,7 @@ import io.github.sspanak.tt9.R;
+ import io.github.sspanak.tt9.languages.Language;
+ 
+ public class LanguageRadioButton extends LinearLayout {
+-	private static Drawable highlightDrawable;
++	private Drawable highlightDrawable;
+ 
+ 	private TextView label;
+ 	private RadioButton radio;
+@@ -31,7 +31,8 @@ public class LanguageRadioButton extends LinearLayout {
+ 		label = findViewById(R.id.radio_label);
+ 		radio = findViewById(R.id.radio_button);
+ 		if (highlightDrawable == null) {
+-			highlightDrawable = AppCompatResources.getDrawable(context, R.color.key_num_ripple);
++			Drawable highlight = AppCompatResources.getDrawable(context, R.color.key_num_ripple);
++			highlightDrawable = highlight != null ? highlight.mutate() : null;
+ 		}
+ 	}
+ 
