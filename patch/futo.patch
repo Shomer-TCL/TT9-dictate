@@ -43113,18 +43113,428 @@ index 0000000000000000000000000000000000000000..0c00cfc64ead05a039709e9cf1564f2a
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/tray/StatusBar.java b/app/src/main/java/io/github/sspanak/tt9/ui/tray/StatusBar.java
-index 481773e4dc45d0d3f9ddd4b19fe2eb813dff95a4..3b8439d13de424f5312e214ddb11134c65096440 100644
+index 481773e4dc45d0d3f9ddd4b19fe2eb813dff95a4..6a41458f8e637e88d4347f32fac954c56bb7b254 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ui/tray/StatusBar.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ui/tray/StatusBar.java
-@@ -161,7 +161,7 @@ public class StatusBar {
- 
- 
- 	public void setText(VoiceInputOps voiceInputOps) {
+@@ -1,207 +1,213 @@
+ package io.github.sspanak.tt9.ui.tray;
+-
+-import android.content.Context;
+-import android.text.SpannableString;
+-import android.text.style.RelativeSizeSpan;
+-import android.view.MotionEvent;
+-import android.view.View;
+-import android.widget.TextView;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-
+-import io.github.sspanak.tt9.R;
+-import io.github.sspanak.tt9.ime.modes.InputMode;
+-import io.github.sspanak.tt9.ime.voice.VoiceInputOps;
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-import io.github.sspanak.tt9.ui.main.ResizableMainView;
+-import io.github.sspanak.tt9.ui.notifications.DictionaryLoadingBar;
+-import io.github.sspanak.tt9.util.Logger;
+-
+-public class StatusBar {
+-	private boolean isShown = true;
+-	private double lastClickTime = 0;
+-
+-	@NonNull private final ResizableMainView mainView;
+-	@Nullable private final TextView statusView;
+-	@NonNull private final SettingsStore settings;
+-	@Nullable private String statusText;
+-
+-	@NonNull private final DictionaryLoadingBar loadingBar;
+-	@NonNull private final Runnable onLoadingFinished;
+-	@NonNull private final Runnable onSwipe;
+-
+-
+-	public StatusBar(@NonNull Context context, @NonNull SettingsStore settings, @NonNull ResizableMainView mainView, @NonNull Runnable onDictionaryLoadingFinished, @NonNull Runnable onSwipe) {
+-		this.mainView = mainView;
+-		this.settings = settings;
+-		statusView = mainView.getView() != null ? mainView.getView().findViewById(R.id.status_bar) : null;
+-		if (statusView != null) {
+-			statusView.setOnTouchListener(this::onTouch);
+-		}
+-
+-		loadingBar = DictionaryLoadingBar.getInstance(context);
+-		loadingBar.setOnStatusChange2(this::onLoading);
+-		onLoadingFinished = onDictionaryLoadingFinished;
+-		this.onSwipe = onSwipe;
+-	}
+-
+-
+-	/**
+-	 * Handle double-click and drag resizing
+-	 */
+-	private boolean onTouch(View v, MotionEvent event) {
+-		final int action = event.getActionMasked();
+-
+-		if (!isShown) {
+-			if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_DOWN) {
+-				onSwipe.run();
+-			}
+-			return false;
+-		}
+-
+-		switch (action) {
+-			case MotionEvent.ACTION_DOWN:
+-				mainView.onResizeStart(event.getRawY());
+-				return true;
+-			case MotionEvent.ACTION_MOVE:
+-				if (settings.getDragResize()) {
+-					mainView.onResizeThrottled(event.getRawY());
+-				}
+-				return true;
+-			case MotionEvent.ACTION_UP:
+-				long now = System.currentTimeMillis();
+-				if (settings.getDoubleTapResize() && now - lastClickTime < SettingsStore.SOFT_KEY_DOUBLE_CLICK_DELAY) {
+-					mainView.onSnap();
+-				} else if (settings.getDragResize()) {
+-					mainView.onResize(event.getRawY());
+-				}
+-
+-				lastClickTime = now;
+-
+-				return true;
+-		}
+-
+-		return false;
+-	}
+-
+-
+-	public boolean isErrorShown() {
+-		return statusText != null && statusText.startsWith("❌");
+-	}
+-
+-
+-	public StatusBar setColorScheme() {
+-		if (statusView != null) {
+-			statusView.setTextColor(settings.getKeyboardTextColor());
+-		}
+-		return this;
+-	}
+-
+-
+-	public void setAccessibilityText(int stringResourceId) {
+-		if (statusView != null && stringResourceId != 0) {
+-			setAccessibilityText(statusView.getContext().getString(stringResourceId));
+-		}
+-	}
+-
+-
+-	public void setAccessibilityText(@Nullable String text) {
+-		if (statusView != null && text != null) {
+-			statusView.announceForAccessibility(text);
+-		}
+-	}
+-
+-
+-	public void setAccessibilityText(@NonNull InputMode inputMode) {
+-		if (statusView != null) {
+-			setAccessibilityText(inputMode.toAccessibilityString(statusView.getContext()));
+-		}
+-	}
+-
+-
+-	public void setAccessibilityTextCase(@NonNull InputMode inputMode) {
+-		if (statusView == null) {
+-			return;
+-		}
+-
+-		String accessibilityText = switch (inputMode.getTextCase()) {
+-			case InputMode.CASE_LOWER -> statusView.getContext().getString(R.string.accessibility_text_case_lower);
+-			case InputMode.CASE_UPPER -> statusView.getContext().getString(R.string.accessibility_text_case_upper);
+-			case InputMode.CASE_CAPITALIZE -> statusView.getContext().getString(R.string.accessibility_text_case_capital);
+-			default -> null;
+-		};
+-
+-		setAccessibilityText(accessibilityText);
+-	}
+-
+-
+-	public void setError(String error) {
+-		setAccessibilityText(error);
+-		setText("❌  " + error);
+-	}
+-
+-
+-	public void setText(int stringResourceId) {
+-		if (statusView != null && stringResourceId != 0) {
+-			setText(statusView.getContext().getString(stringResourceId));
+-		}
+-	}
+-
+-
+-	public void setText(String text) {
+-		statusText = text;
+-		this.render();
+-	}
+-
+-
+-	public void setText(InputMode inputMode) {
+-		setText("[ " + inputMode.toString() + " ]");
+-	}
+-
+-
+-	public void setText(VoiceInputOps voiceInputOps) {
 -		setText("[ " + voiceInputOps.toString() + " ]");
+-	}
+-
+-
+-	public void setShown(boolean yes) {
+-		if (isShown != yes) {
+-			isShown = yes;
+-			render();
+-		}
+-	}
+-
+-
+-	private void onLoading() {
+-		if (loadingBar.inProgress()) {
+-			setText("[ " + loadingBar.getShortMessage() + " ]");
+-		} else if (loadingBar.isCancelled() || loadingBar.isFailed()) {
+-			setError(loadingBar.getShortMessage());
+-		} else {
+-			onLoadingFinished.run();
+-		}
+-	}
+-
+-
+-	private void render() {
+-		if (statusView == null) {
+-			return;
+-		}
+-
+-		if (statusText == null) {
+-			Logger.w("StatusBar.render", "Not displaying NULL status");
+-			return;
+-		}
+-
+-		if (!isShown) {
+-			statusView.setText(null);
+-			return;
+-		}
+-
+-		SpannableString scaledText = new SpannableString(statusText);
+-		scaledText.setSpan(new RelativeSizeSpan(settings.getSuggestionFontScale()), 0, statusText.length(), 0);
+-
+-		statusView.setText(scaledText);
+-	}
++
++import android.content.Context;
++import android.text.SpannableString;
++import android.text.style.RelativeSizeSpan;
++import android.view.MotionEvent;
++import android.view.View;
++import android.view.ViewConfiguration;
++import android.widget.TextView;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import io.github.sspanak.tt9.R;
++import io.github.sspanak.tt9.ime.modes.InputMode;
++import io.github.sspanak.tt9.ime.voice.VoiceInputOps;
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++import io.github.sspanak.tt9.ui.main.ResizableMainView;
++import io.github.sspanak.tt9.ui.notifications.DictionaryLoadingBar;
++import io.github.sspanak.tt9.util.Logger;
++
++public class StatusBar {
++	private boolean isShown = true;
++	private final ResizeTapGesture resizeTaps;
++
++	@NonNull private final ResizableMainView mainView;
++	@Nullable private final TextView statusView;
++	@NonNull private final SettingsStore settings;
++	@Nullable private String statusText;
++
++	@NonNull private final DictionaryLoadingBar loadingBar;
++	@NonNull private final Runnable onLoadingFinished;
++	@NonNull private final Runnable onSwipe;
++
++
++	public StatusBar(@NonNull Context context, @NonNull SettingsStore settings, @NonNull ResizableMainView mainView, @NonNull Runnable onDictionaryLoadingFinished, @NonNull Runnable onSwipe) {
++		this.mainView = mainView;
++		this.settings = settings;
++		resizeTaps = new ResizeTapGesture(ViewConfiguration.get(context).getScaledTouchSlop(), SettingsStore.SOFT_KEY_DOUBLE_CLICK_DELAY);
++		statusView = mainView.getView() != null ? mainView.getView().findViewById(R.id.status_bar) : null;
++		if (statusView != null) {
++			statusView.setOnTouchListener(this::onTouch);
++		}
++
++		loadingBar = DictionaryLoadingBar.getInstance(context);
++		loadingBar.setOnStatusChange2(this::onLoading);
++		onLoadingFinished = onDictionaryLoadingFinished;
++		this.onSwipe = onSwipe;
++	}
++
++
++	/**
++	 * Handle double-click and drag resizing
++	 */
++	private boolean onTouch(View v, MotionEvent event) {
++		final int action = event.getActionMasked();
++
++		if (!isShown) {
++			if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_DOWN) {
++				onSwipe.run();
++			}
++			return false;
++		}
++
++		switch (action) {
++			case MotionEvent.ACTION_DOWN:
++				resizeTaps.down(event.getRawX(), event.getRawY());
++				mainView.onResizeStart(event.getRawY());
++				return true;
++			case MotionEvent.ACTION_MOVE:
++				resizeTaps.move(event.getRawX(), event.getRawY());
++				if (settings.getDragResize()) {
++					mainView.onResizeThrottled(event.getRawY());
++				}
++				return true;
++			case MotionEvent.ACTION_UP:
++				boolean doubleTap = resizeTaps.up(event.getRawX(), event.getRawY(), event.getEventTime());
++				if (settings.getDoubleTapResize() && doubleTap) {
++					mainView.onSnap();
++				} else if (settings.getDragResize()) {
++					mainView.onResize(event.getRawY());
++				}
++
++				return true;
++			case MotionEvent.ACTION_CANCEL:
++				resizeTaps.cancel();
++				break;
++		}
++
++		return false;
++	}
++
++
++	public boolean isErrorShown() {
++		return statusText != null && statusText.startsWith("❌");
++	}
++
++
++	public StatusBar setColorScheme() {
++		if (statusView != null) {
++			statusView.setTextColor(settings.getKeyboardTextColor());
++		}
++		return this;
++	}
++
++
++	public void setAccessibilityText(int stringResourceId) {
++		if (statusView != null && stringResourceId != 0) {
++			setAccessibilityText(statusView.getContext().getString(stringResourceId));
++		}
++	}
++
++
++	public void setAccessibilityText(@Nullable String text) {
++		if (statusView != null && text != null) {
++			statusView.announceForAccessibility(text);
++		}
++	}
++
++
++	public void setAccessibilityText(@NonNull InputMode inputMode) {
++		if (statusView != null) {
++			setAccessibilityText(inputMode.toAccessibilityString(statusView.getContext()));
++		}
++	}
++
++
++	public void setAccessibilityTextCase(@NonNull InputMode inputMode) {
++		if (statusView == null) {
++			return;
++		}
++
++		String accessibilityText = switch (inputMode.getTextCase()) {
++			case InputMode.CASE_LOWER -> statusView.getContext().getString(R.string.accessibility_text_case_lower);
++			case InputMode.CASE_UPPER -> statusView.getContext().getString(R.string.accessibility_text_case_upper);
++			case InputMode.CASE_CAPITALIZE -> statusView.getContext().getString(R.string.accessibility_text_case_capital);
++			default -> null;
++		};
++
++		setAccessibilityText(accessibilityText);
++	}
++
++
++	public void setError(String error) {
++		setAccessibilityText(error);
++		setText("❌  " + error);
++	}
++
++
++	public void setText(int stringResourceId) {
++		if (statusView != null && stringResourceId != 0) {
++			setText(statusView.getContext().getString(stringResourceId));
++		}
++	}
++
++
++	public void setText(String text) {
++		statusText = text;
++		this.render();
++	}
++
++
++	public void setText(InputMode inputMode) {
++		setText("[ " + inputMode.toString() + " ]");
++	}
++
++
++	public void setText(VoiceInputOps voiceInputOps) {
 +		setText(voiceInputOps.toString());
- 	}
- 
- 
++	}
++
++
++	public void setShown(boolean yes) {
++		if (isShown != yes) {
++			isShown = yes;
++			if (!yes) resizeTaps.cancel();
++			render();
++		}
++	}
++
++
++	private void onLoading() {
++		if (loadingBar.inProgress()) {
++			setText("[ " + loadingBar.getShortMessage() + " ]");
++		} else if (loadingBar.isCancelled() || loadingBar.isFailed()) {
++			setError(loadingBar.getShortMessage());
++		} else {
++			onLoadingFinished.run();
++		}
++	}
++
++
++	private void render() {
++		if (statusView == null) {
++			return;
++		}
++
++		if (statusText == null) {
++			Logger.w("StatusBar.render", "Not displaying NULL status");
++			return;
++		}
++
++		if (!isShown) {
++			statusView.setText(null);
++			return;
++		}
++
++		SpannableString scaledText = new SpannableString(statusText);
++		scaledText.setSpan(new RelativeSizeSpan(settings.getSuggestionFontScale()), 0, statusText.length(), 0);
++
++		statusView.setText(scaledText);
++	}
+ }
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
 index da04d389423b79a0b17703586f895c4c3dae4545..e8ac31ad6940b8f33648e5d5b3a94d7ebd996c5b 100644
 --- a/app/src/main/res/values/strings.xml
@@ -51356,3 +51766,58 @@ index 2aa5a1f92f156f35267d042617a8ba11e04e25e9..f1188f2909b69ac3d2ad34a2a58c959e
 +		textField.setOnKeyListener((v, keyCode, e) -> keyCode == KeyEvent.KEYCODE_ENTER);
 +	}
  }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/tray/ResizeTapGesture.java b/app/src/main/java/io/github/sspanak/tt9/ui/tray/ResizeTapGesture.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ad050069d75f6a9a66acc3ada4c3a246eb16de0
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/tray/ResizeTapGesture.java
+@@ -0,0 +1,49 @@
++package io.github.sspanak.tt9.ui.tray;
++
++/** Distinguishes a status-bar tap from a drag without changing how resizing works. */
++final class ResizeTapGesture {
++	private final float slopSquared;
++	private final long doubleTapDelay;
++	private boolean active;
++	private boolean dragged;
++	private float downX;
++	private float downY;
++	private long lastTap = -1;
++
++	ResizeTapGesture(float touchSlop, long doubleTapDelay) {
++		this.slopSquared = touchSlop * touchSlop;
++		this.doubleTapDelay = doubleTapDelay;
++	}
++
++	void down(float x, float y) {
++		active = true;
++		dragged = false;
++		downX = x;
++		downY = y;
++	}
++
++	void move(float x, float y) {
++		float dx = x - downX;
++		float dy = y - downY;
++		if (active && dx * dx + dy * dy > slopSquared) dragged = true;
++	}
++
++	boolean up(float x, float y, long time) {
++		if (!active) return false;
++		move(x, y);
++		active = false;
++		if (dragged) {
++			lastTap = -1;
++			return false;
++		}
++
++		boolean doubleTap = lastTap >= 0 && time >= lastTap && time - lastTap < doubleTapDelay;
++		lastTap = time;
++		return doubleTap;
++	}
++
++	void cancel() {
++		active = false;
++		lastTap = -1;
++	}
++}
