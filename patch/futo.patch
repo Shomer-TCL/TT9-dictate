@@ -44057,3 +44057,71 @@ index e21a8f3..e4277da 100644
  	private void cancelLongClick() {
  		longClickWaitHandler.removeCallbacksAndMessages(null);
  	}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearance/DropDownKeyHeight.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearance/DropDownKeyHeight.java
+index b725008..70a4f55 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearance/DropDownKeyHeight.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearance/DropDownKeyHeight.java
+@@ -25,14 +25,19 @@ public class DropDownKeyHeight extends EnhancedDropDownPreference implements Ite
+ 	@Override
+ 	public DropDownKeyHeight populate(@NonNull SettingsStore settings) {
+ 		int baseSize = settings.getNumpadKeyDefaultHeight();
++		int current = getCurrentHeight(settings);
++		values.clear();
+ 
+ 		for (int i = 70; i <= 150; i += 5) {
+ 			add(String.valueOf(Math.round(baseSize * i / 100.0)), i + " ％");
+ 		}
++		Integer custom = KeyHeightLabel.customPercent(baseSize, current);
++		if (custom != null) add(current, custom + " ％");
+ 		commitOptions();
+ 
+ 		onLayoutChange(settings.getMainViewLayout());
+-		initValue(settings);
++		setValue(String.valueOf(current));
++		preview();
+ 		return this;
+ 	}
+ 
+@@ -42,7 +47,7 @@ public class DropDownKeyHeight extends EnhancedDropDownPreference implements Ite
+ 	}
+ 
+ 
+-	protected void initValue(@NonNull SettingsStore settings) {
+-		setValue(String.valueOf(settings.getNumpadKeyHeight(true)));
++	protected int getCurrentHeight(@NonNull SettingsStore settings) {
++		return settings.getNumpadKeyHeight(true);
+ 	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearance/KeyHeightLabel.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearance/KeyHeightLabel.java
+new file mode 100644
+index 0000000..2fa2b26
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearance/KeyHeightLabel.java
+@@ -0,0 +1,13 @@
++package io.github.sspanak.tt9.preferences.screens.appearance;
++
++final class KeyHeightLabel {
++	private KeyHeightLabel() {}
++
++	static Integer customPercent(int base, int current) {
++		if (base <= 0 || current <= 0) return null;
++		for (int percent = 70; percent <= 150; percent += 5) {
++			if (Math.round(base * percent / 100.0) == current) return null;
++		}
++		return (int) Math.round(current * 100.0 / base);
++	}
++}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearanceUnfolded/DropDownKeyHeightUnfolded.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearanceUnfolded/DropDownKeyHeightUnfolded.java
+index b4d420f..3090cc0 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearanceUnfolded/DropDownKeyHeightUnfolded.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/appearanceUnfolded/DropDownKeyHeightUnfolded.java
+@@ -22,7 +22,7 @@ public class DropDownKeyHeightUnfolded extends DropDownKeyHeight {
+ 	}
+ 
+ 	@Override
+-	protected void initValue(@NonNull SettingsStore settings) {
+-		setValue(String.valueOf(settings.getNumpadKeyHeight(false)));
++	protected int getCurrentHeight(@NonNull SettingsStore settings) {
++		return settings.getNumpadKeyHeight(false);
+ 	}
+ }
