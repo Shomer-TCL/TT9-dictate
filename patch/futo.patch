@@ -43856,3 +43856,69 @@ index 0000000..019ce6c
 +		total = Math.max(0L, total - 1);
 +	}
 +}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/PreferenceSearchWords.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/PreferenceSearchWords.java
+index 337a3bc..697af0b 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/PreferenceSearchWords.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/PreferenceSearchWords.java
+@@ -22,6 +22,8 @@ public class PreferenceSearchWords extends SearchPreference {
+ 
+ 	private Consumer<ArrayList<CustomWord>> onWords;
+ 	private Consumer<Long> onTotalWords;
++	private Activity activity;
++	private final SearchTicket ticket = new SearchTicket();
+ 
+ 	@NonNull private String lastSearchTerm = "";
+ 
+@@ -45,22 +47,29 @@ public class PreferenceSearchWords extends SearchPreference {
+ 	void search(String word) {
+ 		lastSearchTerm = word == null || word.trim().isEmpty() ? "" : word.trim();
+ 
+-		if (onWords == null) {
++		long request = ticket.next();
++		if (onWords == null || activity == null) {
+ 			Logger.w(LOG_TAG, "No handler set for the word change event.");
+-		} else if (lastSearchTerm.isEmpty()) {
+-			DataStore.countCustomWords(onTotalWords);
+-			DataStore.getCustomWords(onWords, lastSearchTerm, SettingsStore.CUSTOM_WORDS_SEARCH_RESULTS_MAX);
+-		} else {
+-			DataStore.countCustomWords(onTotalWords);
+-			DataStore.getCustomWords(onWords, lastSearchTerm, -1);
++			return;
+ 		}
++
++		Activity screen = activity;
++		DataStore.countCustomWords(total -> screen.runOnUiThread(() -> {
++			if (ticket.isCurrent(request) && onTotalWords != null) onTotalWords.accept(total);
++		}));
++		int limit = lastSearchTerm.isEmpty() ? SettingsStore.CUSTOM_WORDS_SEARCH_RESULTS_MAX : -1;
++		DataStore.getCustomWords(words -> screen.runOnUiThread(() -> {
++			if (ticket.isCurrent(request)) onWords.accept(words);
++		}), lastSearchTerm, limit);
+ 	}
+ 
++
+ 	void setOnWordsHandler(@NonNull Activity activity, Consumer<ArrayList<CustomWord>> onWords) {
+-		this.onWords = (words) -> activity.runOnUiThread(() -> onWords.accept(words));
++		this.activity = activity;
++		this.onWords = onWords;
+ 	}
+ 
+ 	void setOnTotalWordsHandler(@NonNull Activity activity, Consumer<Long> onTotalWords) {
+-		this.onTotalWords = (total) -> activity.runOnUiThread(() -> onTotalWords.accept(total));
++		this.onTotalWords = onTotalWords;
+ 	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/SearchTicket.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/SearchTicket.java
+new file mode 100644
+index 0000000..e7ecd90
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/SearchTicket.java
+@@ -0,0 +1,8 @@
++package io.github.sspanak.tt9.preferences.screens.deleteWords;
++
++/** UI-thread ownership for callbacks which can arrive after the search changes. */
++final class SearchTicket {
++	private long latest;
++	long next() { return ++latest; }
++	boolean isCurrent(long request) { return request == latest; }
++}
