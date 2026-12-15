@@ -14,14 +14,17 @@ import java.util.*;
 class KeyEvent {
     static final int ACTION_UP=1, KEYCODE_F11=141, KEYCODE_DEL=67, KEYCODE_BACK=4, KEYCODE_ENTER=66;
     private final boolean canceled;
-    KeyEvent(boolean c) { canceled=c; }
+    private final int device;
+    private final long downTime;
+    KeyEvent(boolean c) { this(c, 42, 1L); }
+    KeyEvent(boolean c, int d, long t) { canceled=c; device=d; downTime=t; }
     int getRepeatCount() { return 0; }
     boolean isCanceled() { return canceled; }
     long getEventTime() { return 15; }
-    long getDownTime() { return 1; }
+    long getDownTime() { return downTime; }
     void startTracking() {}
     char getUnicodeChar() { return '2'; }
-    int getDeviceId() { return 42; }
+    int getDeviceId() { return device; }
     boolean isLongPress() { return false; }
     int getAction() { return ACTION_UP; }
 }
@@ -108,7 +111,22 @@ public class KeypadFixture {
         k.off=false;
         k.onKeyUp(KeyEvent.KEYCODE_F11,canceled);
         expect(false,k.voiceReleaseValid,"Favorites cancellation remains separate");
-        System.out.println("9 synthetic keypad canceled-release assertions passed.");
+        KeyPadHandler fresh=new KeyPadHandler(){};
+        fresh.onCreate();
+        KeyEvent held = new KeyEvent(false, 42, 10L);
+        fresh.onKeyLongPress(two,held);
+        fresh.onKeyUp(two,new KeyEvent(false,42,30L));
+        expect(List.of("2:true:0","2:false:0"),fresh.presses,"a lost hold release must not consume a fresh tap of the same digit");
+        fresh.onKeyUp(two,held);
+        expect(List.of("2:true:0","2:false:0"),fresh.presses,"original matched hold release remains suppressed");
+        KeyPadHandler second=new KeyPadHandler(){};
+        second.onCreate();
+        second.onKeyLongPress(two,held);
+        second.onKeyUp(two,new KeyEvent(false,43,10L));
+        expect(List.of("2:true:0","2:false:0"),second.presses,"the other device's release is not the held press");
+        second.onKeyUp(two,held);
+        expect(List.of("2:true:0","2:false:0"),second.presses,"matching device release suppresses only its own hold");
+        System.out.println("13 synthetic keypad release assertions passed.");
     }
 }
 '''

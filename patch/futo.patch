@@ -43984,10 +43984,10 @@ index bcc0627f0dfe4bbfa208b93a7819fa9f3824806d..560a205114c824afc97f1473e58fd71d
  	if (!hasSounds && locale != null) {
  		layoutSounds.forEach { sound, sequence ->
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
-index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..c83e73fab56510070911b0142a8d6d19005987f4 100644
+index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..ce3dd1a1991369186e5e2aca370b941ea05c5fb5 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
-@@ -1,218 +1,254 @@
+@@ -1,218 +1,259 @@
  package io.github.sspanak.tt9.ime;
 -
 -import android.view.KeyEvent;
@@ -44219,8 +44219,9 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..c83e73fab56510070911b0142a8d6d19
 +	// debounce handling
 +	private final static String DEBOUNCE_TIMER = "debounce_";
 +
-+	// temporal key handling
-+	private int ignoreNextKeyUp = 0;
++	// Suppress only the UP belonging to the physical press that already handled a hold.
++	private record HeldPress(int keyCode, int deviceId, long downTime) {}
++	private HeldPress ignoredHoldRelease;
 +
 +	private int lastKeyCode = 0;
 +	private int keyRepeatCounter = 0;
@@ -44328,7 +44329,7 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..c83e73fab56510070911b0142a8d6d19
 +			return true;
 +		}
 +
-+		ignoreNextKeyUp = keyCode;
++		ignoredHoldRelease = heldPress(keyCode, event);
 +		if (Key.isNumber(keyCode)) {
 +			numKeyRepeatCounter = 0;
 +			lastNumKeyCode = 0;
@@ -44342,7 +44343,7 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..c83e73fab56510070911b0142a8d6d19
 +			return true;
 +		}
 +
-+		ignoreNextKeyUp = 0;
++		ignoredHoldRelease = null;
 +		return false;
 +	}
 +
@@ -44380,9 +44381,8 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..c83e73fab56510070911b0142a8d6d19
 +
 +//		Logger.d("onKeyUp", "Key: " + keyCode + " repeat?: " + event.getRepeatCount());
 +
-+		if (keyCode == ignoreNextKeyUp) {
-+//			Logger.d("onKeyUp", "Ignored: " + keyCode);
-+			ignoreNextKeyUp = 0;
++		if (ignoredHoldRelease != null && ignoredHoldRelease.equals(heldPress(keyCode, event))) {
++			ignoredHoldRelease = null;
 +			return true;
 +		}
 +
@@ -44414,6 +44414,11 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..c83e73fab56510070911b0142a8d6d19
 +			|| handleHotkey(keyCode, false, keyRepeatCounter > 0, false)
 +			|| Key.isPoundOrStar(keyCode) && onText(String.valueOf((char) event.getUnicodeChar()), false)
 +			|| super.onKeyUp(keyCode, event); // let the system handle the keys we don't care about (usually, the touch "buttons")
++	}
++
++
++	private static HeldPress heldPress(int keyCode, KeyEvent event) {
++		return new HeldPress(keyCode, event.getDeviceId(), event.getDownTime());
 +	}
 +
 +
