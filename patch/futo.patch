@@ -46796,10 +46796,10 @@ index 816575d249ca41aef2f05685333114039f9f17fe..014522f7b6ff3a16a4e8be472240b59a
 +	}
  }
 diff --git a/app/src/main/java/io/github/sspanak/tt9/db/DataStore.java b/app/src/main/java/io/github/sspanak/tt9/db/DataStore.java
-index 0048925c495aa3e80fa1cc63df8e75147f7a1e17..5520cef615a6afe78b2361abed621fb465112be4 100644
+index 0048925c495aa3e80fa1cc63df8e75147f7a1e17..90855e657d915354a6637b619b25609fe55990c5 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/db/DataStore.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/db/DataStore.java
-@@ -1,198 +1,195 @@
+@@ -1,198 +1,206 @@
  package io.github.sspanak.tt9.db;
 -
 -import android.content.Context;
@@ -47005,10 +47005,13 @@ index 0048925c495aa3e80fa1cc63df8e75147f7a1e17..5520cef615a6afe78b2361abed621fb4
 +import androidx.annotation.Nullable;
 +
 +import java.util.ArrayList;
++import java.util.concurrent.CancellationException;
++import java.util.concurrent.ExecutionException;
 +import java.util.concurrent.ExecutorService;
 +import java.util.concurrent.Future;
 +import java.util.concurrent.RejectedExecutionException;
 +import java.util.concurrent.TimeUnit;
++import java.util.concurrent.TimeoutException;
 +import java.util.function.Consumer;
 +
 +import io.github.sspanak.tt9.db.entities.AddWordResult;
@@ -47101,37 +47104,45 @@ index 0048925c495aa3e80fa1cc63df8e75147f7a1e17..5520cef615a6afe78b2361abed621fb4
 +	}
 +
 +
-+	public static void getWords(Consumer<ArrayList<String>> dataHandler, Language language, String sequence, boolean onlyExactSequence, String filter, boolean orderByLength, int minWords, int maxWords) {
++	public static synchronized void getWords(Consumer<ArrayList<String>> dataHandler, Language language, String sequence, boolean onlyExactSequence, String filter, boolean orderByLength, int minWords, int maxWords) {
 +		if (getWordsTask != null && !getWordsTask.isDone()) {
 +			getWordsCancellationSignal.cancel();
 +		}
 +
-+		getWordsCancellationSignal = new CancellationSignal();
-+		getWordsTask = runInThread(() -> getWordsSync(dataHandler, language, sequence, onlyExactSequence, filter, orderByLength, minWords, maxWords));
-+		runInThread(DataStore::setGetWordsTimeout);
-+	}
-+
-+
-+	private static void getWordsSync(Consumer<ArrayList<String>> dataHandler, Language language, String sequence, boolean onlyExactSequence, String filter, boolean orderByLength, int minWords, int maxWords) {
-+		try {
-+			ArrayList<String> data = words.getMany(getWordsCancellationSignal, language, sequence, onlyExactSequence, filter, orderByLength, minWords, maxWords);
-+			dataHandler.accept(data);
-+		} catch (Exception e) {
-+			Logger.e(LOG_TAG, "Error fetching words: " + e.getMessage());
++		// A queued lookup and its watchdog must keep their own request, not the next keystroke's.
++		CancellationSignal signal = new CancellationSignal();
++		getWordsCancellationSignal = signal;
++		Future<?> task = runInThread(() -> getWordsSync(signal, dataHandler, language, sequence, onlyExactSequence, filter, orderByLength, minWords, maxWords));
++		getWordsTask = task;
++		if (task != null) {
++			runInThread(() -> setGetWordsTimeout(task, signal));
 +		}
 +	}
 +
 +
-+	private static void setGetWordsTimeout() {
-+		if (getWordsTask == null) {
-+			return;
-+		}
-+
++	private static void getWordsSync(CancellationSignal signal, Consumer<ArrayList<String>> dataHandler, Language language, String sequence, boolean onlyExactSequence, String filter, boolean orderByLength, int minWords, int maxWords) {
++		if (signal.isCanceled()) return;
 +		try {
-+			getWordsTask.get(SettingsStore.SLOW_QUERY_TIMEOUT, TimeUnit.MILLISECONDS);
++			ArrayList<String> data = words.getMany(signal, language, sequence, onlyExactSequence, filter, orderByLength, minWords, maxWords);
++			if (!signal.isCanceled()) dataHandler.accept(data);
 +		} catch (Exception e) {
-+			getWordsCancellationSignal.cancel();
-+			Logger.e(LOG_TAG, "Word loading timed out after " + SettingsStore.SLOW_QUERY_TIMEOUT + " ms.");
++			if (!signal.isCanceled()) Logger.e(LOG_TAG, "Error fetching words: " + e.getMessage());
++		}
++	}
++
++
++	private static void setGetWordsTimeout(Future<?> task, CancellationSignal signal) {
++		try {
++			task.get(SettingsStore.SLOW_QUERY_TIMEOUT, TimeUnit.MILLISECONDS);
++		} catch (TimeoutException e) {
++			if (!signal.isCanceled()) {
++				signal.cancel();
++				Logger.e(LOG_TAG, "Word loading timed out after " + SettingsStore.SLOW_QUERY_TIMEOUT + " ms.");
++			}
++		} catch (InterruptedException e) {
++			Thread.currentThread().interrupt();
++		} catch (ExecutionException | CancellationException ignored) {
++			// The lookup already finished unsuccessfully; there is no live query to cancel.
 +		}
 +	}
 +
