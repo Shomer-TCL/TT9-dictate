@@ -43126,23 +43126,745 @@ index 481773e4dc45d0d3f9ddd4b19fe2eb813dff95a4..3b8439d13de424f5312e214ddb11134c
  
  
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index da04d389423b79a0b17703586f895c4c3dae4545..e8ac31ad6940b8f33648e5d5b3a94d7ebd996c5b 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -2,7 +2,7 @@
- <resources>
- 	<string name="app_name" translatable="false">Traditional T9</string>
- 	<string name="app_name_short" translatable="false">TT9</string>
+@@ -1,374 +1,382 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-	<string name="app_name" translatable="false">Traditional T9</string>
+-	<string name="app_name_short" translatable="false">TT9</string>
 -	<string name="dictionary_url" translatable="false">https://raw.githubusercontent.com/sspanak/tt9/%1$s/downloads/%2$s</string>
-+	<string name="dictionary_url" translatable="false">https://raw.githubusercontent.com/sspanak/tt9/master/downloads/%2$s</string>
- 	<string name="system_night_mode" translatable="false">n</string>
- 
- 	<string name="app_settings">TT9 Settings</string>
-@@ -360,8 +360,15 @@
- 	<string name="virtual_key_shift" translatable="false">Shift</string>
- 	<string name="virtual_key_space_korean">Space</string>
- 
+-	<string name="system_night_mode" translatable="false">n</string>
+-
+-	<string name="app_settings">TT9 Settings</string>
+-	<string name="click_here_for_preview">Click here for preview</string>
+-	<string name="completed">Completed</string>
+-	<string name="delete">Delete</string>
+-	<string name="english_only" translatable="false">English only</string>
+-	<string name="language">Language</string>
+-	<string name="list_item_none" translatable="false">--</string>
+-	<string name="loading">Loading…</string>
+-	<string name="search_results">Search Results</string>
+-	<string name="search_results_void">No results.</string>
+-	<string name="version_info">%1$s\nMade by Dimo Karaivanov, and contributors from all over the world.</string>
+-
+-	<string name="error_unexpected">Unexpected error occurred.</string>
+-
+-	<string name="accessibility_key_left">Left Arrow</string>
+-	<string name="accessibility_key_right">Right Arrow</string>
+-	<string name="accessibility_mode_123">numbers</string>
+-	<string name="accessibility_mode_predictive">%1$s - predictive</string>
+-	<string name="accessibility_mode_recomposing">Edit word: "%1$s"</string>
+-	<string name="accessibility_text_case_lower">lowercase</string>
+-	<string name="accessibility_text_case_upper">uppercase</string>
+-	<string name="accessibility_text_case_capital">capitalize first letter</string>
+-
+-	<string name="add_word_add">Add</string>
+-	<string name="add_word_confirm">Add word \"%1$s\" to %2$s?</string>
+-	<string name="add_word_no_confirmation">Add Without Confirmation</string>
+-	<string name="add_word_no_selection">Move the cursor inside a word to add it.</string>
+-	<string name="add_word_not_available_in_language">Adding words is not possible in this language.</string>
+-	<string name="add_word_blank">Blank word not added.</string>
+-	<string name="add_word_exist">Word \"%1$s\" is already in the dictionary.</string>
+-	<string name="add_word_invalid_language" translatable="false">Cannot add a word when no language is selected.</string>
+-	<string name="add_word_success">\"%1$s\" added.</string>
+-	<string name="add_word_title">Add Word</string>
+-
+-	<string name="edit_word_invalid_characters">Can not edit \"%1$s\" when language is \"%2$s\".</string>
+-	<string name="edit_word_not_available_in_language">Editing words is not possible in this language.</string>
+-	<string name="edit_word_no_selection">Move the cursor inside a word to edit it.</string>
+-
+-	<string name="commands_clipboard_is_empty">Clipboard is empty.</string>
+-	<string name="commands_select_command">Select a Command</string>
+-
+-	<string name="pref_category_about">About</string>
+-	<string name="pref_category_abc_mode">ABC Mode</string>
+-	<string name="pref_category_appearance">Appearance</string>
+-	<string name="pref_category_colors">Colors</string>
+-	<string name="pref_category_custom_words">Added Words</string>
+-	<string name="pref_category_geometry">Geometry</string>
+-	<string name="pref_category_debug_options" translatable="false">Debug Options</string>
+-	<string name="pref_category_delete_words">Delete Added Words</string>
+-	<string name="pref_category_function_keys">Select Hotkeys</string>
+-	<string name="pref_category_fn_key_order">Function Key Order</string>
+-	<string name="pref_category_hacks">Compatibility</string>
+-	<string name="pref_category_key_appearance">Keys</string>
+-	<string name="pref_category_key_chars">Key Characters</string>
+-	<string name="pref_category_key_chars_summary">Add extra letters to the 2–9 keys. Reorder, add, and remove special characters on the 0 and 1 keys.</string>
+-	<string name="pref_category_keypad">Keypad</string>
+-	<string name="pref_category_keypad_hardware">Physical Keys</string>
+-	<string name="pref_category_keypad_onscreen">On-Screen Keys</string>
+-	<string name="pref_category_layout">On-screen Layout</string>
+-	<string name="pref_category_predictive_mode">Predictive Mode</string>
+-	<string name="pref_category_setup">Initial Setup</string>
+-	<string name="pref_category_typing">Typing</string>
+-	<string name="pref_category_unfolded_appearance">Unfolded Appearance</string>
+-	<string name="pref_category_unfolded_appearance_summary">Configure the appearance when the device is opened.</string>
+-	<string name="pref_category_usage_stats" translatable="false">Usage Stats</string>
+-
+-	<string name="pref_abc_auto_accept">Automatic Letter Selection</string>
+-	<string name="pref_abc_auto_accept_off">Off</string>
+-	<string name="pref_abc_auto_accept_fastest">Very Quick</string>
+-	<string name="pref_abc_auto_accept_fast">Quick</string>
+-	<string name="pref_abc_auto_accept_normal">Moderate</string>
+-	<string name="pref_abc_auto_accept_slow">Slow</string>
+-	<string name="pref_allow_composing_text">Show Composing Text</string>
+-	<string name="pref_allow_composing_text_summary">Show words in text fields while typing. When disabled, words are shown only after pressing OK or Space.</string>
+-	<string name="pref_allow_system_tap_sound">Android Sound On Keypress</string>
+-	<string name="pref_allow_system_tap_sound_summary">Allow Android to play a sound when a keyboard key is pressed.</string>
+-	<string name="pref_alternative_suggestion_scrolling">Alternative Suggestion Scrolling Method</string>
+-	<string name="pref_alternative_suggestion_scrolling_summary">Enable if sometimes you can not see all suggestions or have trouble scrolling them.</string>
+-	<string name="pref_arrows_left_right">Left/Right Arrows</string>
+-	<string name="pref_arrows_left_right_summary">Show left/right arrow keys for scrolling the suggestions or moving the text cursor horizontally.</string>
+-	<string name="pref_arrows_up_down">Up/Down Arrows</string>
+-	<string name="pref_arrows_up_down_summary">Allow swiping the OK key up/down to filter suggestions or move the text cursor vertically.</string>
+-	<string name="pref_auto_capitals_after_newline">Automatically Capitalize Every Line</string>
+-	<string name="pref_auto_capitals_after_newline_summary">Start every line with a capital letter, even if it is in the middle of a sentence.</string>
+-	<string name="pref_auto_mind_reading">Mind Reading</string>
+-	<string name="pref_auto_mind_reading_summary">Configure next-word predictions. (On low-end devices, this function may cause typing lag and may drain the battery faster)</string>
+-	<string name="pref_auto_mind_reading_guess">Next-Word Predictions</string>
+-	<string name="pref_auto_mind_reading_guess_summary">Show next-word predictions before you start typing. (Not available in all languages)</string>
+-	<string name="pref_auto_mind_reading_complete">Autocomplete</string>
+-	<string name="pref_auto_mind_reading_complete_summary">Show word completions after you type the first letter. (Not available in all languages)</string>
+-	<string name="pref_auto_mind_reading_in_all_fields">Enable in All Text Fields</string>
+-	<string name="pref_auto_mind_reading_in_all_fields_summary">Some apps may request no word predictions in specific text fields. This option ignores such app requests, and enables predictions in all text fields.</string>
+-	<string name="pref_auto_mind_reading_sort_predictions_last">Show Auto-Completions Last</string>
+-	<string name="pref_auto_mind_reading_sort_predictions_last_summary_on">Show the possible completions at the end of the suggestion list.</string>
+-	<string name="pref_auto_mind_reading_sort_predictions_last_summary_off">Show the most probable completions at the beginning of the suggestion list.</string>
+-	<string name="pref_auto_space">Automatic Space</string>
+-	<string name="pref_auto_space_summary">Automatically add a space after punctuation or words.</string>
+-	<string name="pref_auto_text_case">Automatic Capitalization</string>
+-	<string name="pref_auto_text_case_summary">Automatically start sentences with a capital letter. (Not possible in all languages)</string>
+-	<string name="pref_auto_trim_trailing_space">Automatically Trim Trailing Whitespace</string>
+-	<string name="pref_auto_trim_trailing_space_summary">Automatically remove extra spaces when moving the cursor back.</string>
+-	<string name="pref_backspace_acceleration">Fast Delete</string>
+-	<string name="pref_backspace_acceleration_summary">Erase entire words by holding or swiping Backspace. (Not supported in some apps)</string>
+-	<string name="pref_backspace_recomposing">Word Re-Composition</string>
+-	<string name="pref_backspace_recomposing_summary">Press Backspace at word end to edit the word. (Not possible in some apps and with mixed-language text)</string>
+-	<string name="pref_choose_languages">Languages</string>
+-
+-	<string name="pref_bottom_padding_portrait">Space Below (Portrait)</string>
+-	<string name="pref_drag_resize">Drag to Resize</string>
+-	<string name="pref_drag_resize_summary">Drag the Status Bar or the Settings key to minimize the keyboard or adjust its position on the screen.</string>
+-	<string name="pref_double_tap_resize">Double-Tap to Resize</string>
+-	<string name="pref_double_tap_resize_summary">Double-tap the Status Bar to maximize or minimize the keyboard when no suggestions are shown.</string>
+-	<string name="pref_double_zero_char">Character for Double 0-key Press</string>
+-	<string name="pref_numpad_fn_key_width">Letter Keys Width</string>
+-	<string name="pref_font_size">Settings Font Size</string>
+-	<string name="pref_font_size_default">Default</string>
+-	<string name="pref_font_size_large">Large</string>
+-	<string name="pref_hack_always_on_top">Always on Top</string>
+-	<string name="pref_hack_always_on_top_summary">Prevent other apps from covering %1$s or pushing it off the screen.</string>
+-	<string name="pref_hack_auto_disable_composing">Automatically Disable Composing Text</string>
+-	<string name="pref_hack_auto_disable_composing_summary">Automatically disable composing text when an app causes typing issues.</string>
+-	<string name="pref_hack_key_pad_debounce_time">Accidental Key Repeat Protection</string>
+-	<string name="pref_hack_key_pad_debounce_off">Off</string>
+-	<string name="pref_haptic_feedback">Vibration</string>
+-	<string name="pref_haptic_feedback_summary">Vibrate when a virtual key is pressed. (Not possible on all devices)</string>
+-	<string name="pref_haptic_feedback_problematic_summary">Vibration may cause crashes on your device. Enable at your own risk.</string>
+-	<string name="pref_hardware_key_visual_feedback">Visualize Key Presses</string>
+-	<string name="pref_hardware_key_visual_feedback_summary">Pressing a physical key will make the corresponding on-screen key show a click effect.</string>
+-	<string name="pref_help">Help</string>
+-	<string name="pref_hold_to_type">Number Key Holding</string>
+-	<string name="pref_hold_to_type_summary">Allow typing numbers or running app functions by holding number keys. Turn off if the device misdetects short presses as holds.</string>
+-	<string name="pref_key_shadows">Shadows Below Keys</string>
+-	<string name="pref_keyboard_preview">Preview</string>
+-	<string name="pref_layout">Layout Type</string>
+-	<string name="pref_layout_classic">Virtual numpad (retro)</string>
+-	<string name="pref_layout_numpad">Virtual numpad (modern)</string>
+-	<string name="pref_layout_small">Function keys</string>
+-	<string name="pref_layout_stealth">Invisible</string>
+-	<string name="pref_layout_tray">Suggestion list only</string>
+-	<string name="pref_numpad_alignment">Alignment</string>
+-	<string name="pref_numpad_key_font_size">Key Font Size</string>
+-	<string name="pref_numpad_key_height">Height</string>
+-	<string name="pref_numpad_shape">Shape</string>
+-	<string name="pref_numpad_shape_square">Square</string>
+-	<string name="pref_numpad_shape_v">V-Shape</string>
+-	<string name="pref_numpad_shape_long_space">Long Spacebar</string>
+-	<string name="pref_numpad_width">Width</string>
+-	<string name="pref_one_key_emoji">Emojis</string>
+-	<string name="pref_one_key_emoji_none">Disabled</string>
+-	<string name="pref_one_key_emoji_simple">Brief list</string>
+-	<string name="pref_predict_top_words">Learn Popular Words</string>
+-	<string name="pref_predict_top_words_summary">Remember commonly used words to improve suggestion accuracy.</string>
+-	<string name="pref_predict_word_pairs">Learn Word Pairs</string>
+-	<string name="pref_predict_word_pairs_summary">Remember commonly used phrases to improve the suggestions accuracy.</string>
+-	<string name="pref_predictive_auto_accept">Automatic Word Selection</string>
+-	<string name="pref_privacy_policy">Privacy Policy</string>
+-	<string name="pref_quick_switch_language">Quick Switch Languages</string>
+-	<string name="pref_quick_switch_language_summary">Pressing the Language key switches to the next language automatically, instead of showing a popup with all enabled languages.</string>
+-	<string name="pref_hack_send_with_enter_in_chat_apps">Send with OK in Chat Apps</string>
+-	<string name="pref_hack_send_with_enter_in_chat_apps_summary">Press OK or D-Pad Center to send messages in chat apps. (Not supported in some apps)</string>
+-	<string name="pref_show_suggestions_abc">Show Letter Suggestions</string>
+-	<string name="pref_show_suggestions_abc_summary">Show possible letters in the suggestion bar when a key is pressed.</string>
+-	<string name="pref_status_icon">Status Icon</string>
+-	<string name="pref_status_icon_summary">Show an icon when keyboard input is active.</string>
+-	<string name="pref_suggestion_font_size">Suggestion Font Size</string>
+-	<string name="pref_suggestion_smooth_scroll">Smooth Suggestion Scrolling</string>
+-	<string name="pref_upside_down_keys">Reverse Key Order</string>
+-	<string name="pref_upside_down_keys_summary">For computer numpads with 7–8–9 on the first row, instead of 1–2–3.</string>
+-
+-	<!-- Colors -->
+-	<string name="pref_color_scheme">Theme</string>
+-	<string name="pref_dark_theme_auto">Auto</string>
+-	<string name="pref_color_scheme_device_dark">System Dark</string>
+-	<string name="pref_color_scheme_device_light">System Light</string>
+-
+-	<string name="dictionary_cancel_load">Cancel Loading</string>
+-	<string name="dictionary_load_bad_char">Loading failed. Invalid word on line %1$d of language \"%2$s\".</string>
+-	<string name="dictionary_load_error">Failed loading the dictionary for language \"%1$s\" (%2$s).</string>
+-	<string name="dictionary_load_error_short">Failed to load %1$s</string>
+-	<string name="dictionary_load_no_internet">Failed downloading the dictionary for language \"%1$s\". Check the Internet connection.</string>
+-	<string name="dictionary_load_cancelled">Dictionary load canceled.</string>
+-	<string name="dictionary_loaded">Dictionary load completed.</string>
+-	<string name="dictionary_loading">Loading dictionary (%1$s)…</string>
+-	<string name="dictionary_loading_indeterminate">Loading dictionary</string>
+-	<string name="dictionary_loading_please_wait">Please wait for the dictionary to load.</string>
+-	<string name="dictionary_loading_short">Loading / %1$s… %2$d</string>
+-	<string name="dictionary_load_title">Load Selected</string>
+-	<string name="dictionary_not_found">Loading failed. Dictionary for \"%1$s\" not found.</string>
+-	<string name="dictionary_truncate_title">Delete All</string>
+-	<string name="dictionary_truncate_unselected">Delete Unselected</string>
+-	<string name="dictionary_truncated">Dictionary deleted successfully.</string>
+-	<string name="dictionary_truncating">Deleting…</string>
+-
+-	<string name="dictionary_export">Export Selected</string>
+-	<string name="dictionary_export_custom_words">Export</string>
+-	<string name="dictionary_export_custom_words_summary">Export a CSV with all added words in: \"%1$s\".</string>
+-	<string name="dictionary_export_failed">Exporting Failed</string>
+-	<string name="dictionary_export_failed_more_info">For more info, enable debugging mode and see the logs.</string>
+-	<string name="dictionary_export_finished">Exporting Completed</string>
+-	<string name="dictionary_export_finished_more_info">Words exported to: \"%1$s\".</string>
+-	<string name="dictionary_export_generating_csv">Exporting CSV…</string>
+-	<string name="dictionary_export_generating_csv_for_language">Exporting CSV (%1$s)…</string>
+-
+-	<string name="dictionary_import_cancel">Cancel Importing</string>
+-	<string name="dictionary_import_canceled">Importing canceled.</string>
+-	<string name="dictionary_import_custom_words">Import</string>
+-	<string name="dictionary_import_custom_words_summary">Import words from a previously exported CSV.</string>
+-	<string name="dictionary_import_failed">Importing failed.</string>
+-	<string name="dictionary_import_finished">Importing completed.</string>
+-	<string name="dictionary_import_error_browsing_error">Android file picker error.</string>
+-	<string name="dictionary_import_error_cannot_read_file">Could not open the selected file.</string>
+-	<string name="dictionary_import_error_file_too_long">Words exceed the maximum allowed count of %1$d.</string>
+-	<string name="dictionary_import_error_malformed_line">Unexpected word format: \"%1$s\" on line %2$d.</string>
+-	<string name="dictionary_import_error_too_many_words">The added word storage is full. You can not import any more words.</string>
+-	<string name="dictionary_import_progress">Importing CSV (%1$s)…</string>
+-	<string name="dictionary_import_running">Importing CSV…</string>
+-	<string name="dictionary_import_raise_import_limits">Increase Import Limit</string>
+-	<string name="dictionary_import_raise_import_limits_summary">Increase the maximum words per file from %1$d to %2$d, and the total word count from %3$d to %4$d.\nWarning! Importing too many words may cause typing lag.</string>
+-
+-	<string name="delete_words_link_summary">Find and delete misspelled or unneeded words.</string>
+-	<string name="delete_words_deleted_confirm_deletion_title">Confirm Deletion</string>
+-	<string name="delete_words_deleted_confirm_deletion_question">Are you sure you want to delete \"%1$s\"?</string>
+-	<string name="delete_words_deleted_x">\"%1$s\" was deleted.</string>
+-
+-	<string name="dictionary_update_message">Dictionary update available for \"%1$s\".</string>
+-	<string name="dictionary_update_update">Load</string>
+-
+-	<string name="donate_title">Donate</string>
+-	<string name="donate_summary">If you like %1$s, you could buy me a beer.</string>
+-	<string name="donate_hold_to_open">Press and hold to open in the browser.</string>
+-
+-	<string name="fn_key_order_column_1">Column 1</string>
+-	<string name="fn_key_order_column_2">Column 2</string>
+-	<string name="fn_key_order_error_wrong_key_count">The column can contain at most 4 keys.</string>
+-	<string name="fn_key_order_error_unsupported_key_code">Only the keys listed below are supported.</string>
+-	<string name="fn_key_order_error_key_on_both_sides">One key cannot be placed in both columns.</string>
+-	<string name="fn_key_order_error_duplicate_key">No duplicate keys allowed.</string>
+-	<string name="fn_key_order_legend">Legend:</string>
+-	<string name="fn_key_order_preview_tip">Hint: After reordering the keys in column 1, tap on column 2 to see the result immediately (or vice versa).</string>
+-	<string name="fn_key_order_restore_default">Restore Default Order</string>
+-
+-	<string name="function_already_assigned">Key \"%1$s\" is already assigned to function \"%2$s\". Do you want to assign it to \"%3$s\"?</string>
+-	<string name="function_assign_instructions">* Press or hold a key to assign it to the \"%1$s\" function.\n\n* Press 0 to cancel.\n\n* Press 2 to disable the function.</string>
+-	<string name="function_reassign">Reassign</string>
+-
+-	<string name="function_add_word">Add Word</string>
+-	<string name="function_backspace">Backspace</string>
+-	<string name="function_show_command_palette">Show Command List</string>
+-	<string name="function_filter_clear">Clear Filter</string>
+-	<string name="function_edit_text">Show Clipboard Tools</string>
+-	<string name="function_edit_word">Edit Word</string>
+-	<string name="function_hide_keyboard">Hide Keyboard</string>
+-	<string name="function_filter_suggestions">Filter Suggestions</string>
+-	<string name="function_filter_suggestions_not_available">Filtering is not possible in this language.</string>
+-	<string name="function_previous_suggestion">Previous Suggestion</string>
+-	<string name="function_next_suggestion">Next Suggestion</string>
+-	<string name="function_next_language">Next Language</string>
+-	<string name="function_next_mode">Next Input Mode</string>
+-	<string name="function_select_keyboard">Select Keyboard</string>
+-	<string name="function_show_emojis">Show Emojis</string>
+-	<string name="function_show_settings">Show Settings</string>
+-	<string name="function_toggle_predictive_mode">Toggle predictive mode</string>
+-	<string name="function_txt_select_all">Select all</string>
+-	<string name="function_txt_select_previous_char">Select previous character</string>
+-	<string name="function_txt_select_previous_word">Select previous word</string>
+-	<string name="function_txt_select_next_char">Select next character</string>
+-	<string name="function_txt_select_next_word">Select next word</string>
+-	<string name="function_txt_select_none">Select none</string>
+-	<string name="function_txt_cut">Cut</string>
+-	<string name="function_txt_copy">Copy</string>
+-	<string name="function_txt_paste">Paste</string>
+-	<string name="function_undo">Undo</string>
+-	<string name="function_redo">Redo</string>
+-	<string name="function_voice_input">Voice Input</string>
+-	<string name="function_reset_keys_title">Restore Default Keys</string>
+-	<string name="function_reset_keys_done">Default key settings restored.</string>
+-
+-	<string name="help_url_copied">URL copied.</string>
+-
+-	<string name="key_chars_error_cannot_be_empty">The list can not be empty.</string>
+-	<string name="key_chars_error_mandatory_char_missing">Missing mandatory character:%1$s</string>
+-	<string name="key_chars_error_mandatory_chars_missing">Missing mandatory characters:%1$s</string>
+-	<string name="key_chars_error_forbidden_char">Forbidden character:%1$s</string>
+-	<string name="key_chars_error_forbidden_chars">Forbidden characters:%1$s</string>
+-	<string name="key_chars_error_only_letters_allowed">Only letters are allowed.</string>
+-	<string name="key_chars_error_repeating_letters_not_allowed">Repeating letters are not allowed.</string>
+-	<string name="key_chars_restore_default_for">Restore default characters for %1$s</string>
+-	<string name="key_chars_save">Save Characters for %1$s</string>
+-	<string name="key_chars_save_error">Failed to save the character list.</string>
+-
+-	<string name="key_chars_key_0">Key #0</string>
+-	<string name="key_chars_include_newline">Include Newline</string>
+-	<string name="key_chars_include_tab">Include Tab</string>
+-	<string name="key_chars_whitespace_will_be_added_automatically">Space character will be automatically added at the beginning of the list.</string>
+-	<string name="key_chars_key_1">Key #1</string>
+-	<string name="key_chars_initial_chars">Initial characters</string>
+-	<string name="key_chars_group">Grouped characters (optional)</string>
+-	<string name="key_chars_after_group">After the group (optional)</string>
+-	<string name="key_chars_key_2_9">Keys #2–#9</string>
+-
+-	<string name="language_selection_language_loaded">(loaded)</string>
+-	<string name="language_selection_title">Enable Languages</string>
+-	<string name="language_selection_words">words</string>
+-
+-	<string name="language_popup_title">Select Language</string>
+-
+-	<string name="setup_keyboard_status">Status</string>
+-	<string name="setup_default_keyboard">Select Default Keyboard</string>
+-	<string name="setup_tt9_on">%1$s is enabled</string>
+-	<string name="setup_tt9_off">%1$s is disabled</string>
+-	<string name="setup_click_here_to_enable">Click here to enable TT9 from Android Settings.</string>
+-	<string name="setup_spell_checker">System Spell Checker</string>
+-	<string name="setup_spell_checker_on">The system spell checker underlines text in red and may prevent adding new words. Tap to disable.</string>
+-	<string name="setup_spell_checker_off">Disabled</string>
+-
+-	<string name="key_key">Key</string>
+-	<string name="key_hold_key">(hold)</string>
+-	<string name="key_back">Back</string>
+-	<string name="key_call">Call</string>
+-	<string name="key_channel_down">Previous Channel</string>
+-	<string name="key_channel_up">Next Channel</string>
+-	<string name="key_dpad_up" translatable="false">▲</string>
+-	<string name="key_dpad_down" translatable="false">▼</string>
+-	<string name="key_dpad_left" translatable="false">◀</string>
+-	<string name="key_dpad_right" translatable="false">▶</string>
+-	<string name="key_menu" translatable="false">Menu</string>
+-	<string name="key_soft_left" translatable="false">Left Func</string>
+-	<string name="key_soft_right" translatable="false">Right Func</string>
+-	<string name="key_volume_mute">Volume Mute</string>
+-	<string name="key_volume_down">Volume Down</string>
+-	<string name="key_volume_up">Volume Up</string>
+-	<string name="key_red">Red Button</string>
+-	<string name="key_green">Green Button</string>
+-	<string name="key_yellow">Yellow Button</string>
+-	<string name="key_blue">Blue Button</string>
+-
+-	<string name="char_newline">New Line</string>
+-	<string name="char_space">Space</string>
+-
+-	<string name="tutorial_close">Got it!</string>
+-	<string name="tutorial_classic_title">First Steps</string>
+-	<string name="tutorial_classic_OK_swipe">When no suggestions, swipe up/down to move the cursor.\n\nWhen there are suggestions, swipe up to filter them, or swipe down to clear the filter.</string>
+-	<string name="tutorial_classic_add_word">Swipe left to add a word.</string>
+-	<string name="tutorial_classic_voice_input">Swipe right to activate voice input.</string>
+-
+-	<string name="virtual_numpad_alignment_center">Middle</string>
+-	<string name="virtual_numpad_alignment_left">Left</string>
+-	<string name="virtual_numpad_alignment_right">Right</string>
+-
+-	<string name="virtual_key_command_palette" translatable="false">Cmd</string>
+-	<string name="virtual_key_del" translatable="false">Del</string>
+-	<string name="virtual_key_input_mode" translatable="false">Mode</string>
+-	<string name="virtual_key_shift" translatable="false">Shift</string>
+-	<string name="virtual_key_space_korean">Space</string>
+-
 -	<string name="voice_input_listening">Speak</string>
 -	<string name="voice_input_stopping">Turning off the microphone…</string>
+-	<string name="voice_input_mic_permission_is_needed">You must allow the microphone permission to use voice input.</string>
+-	<string name="voice_input_error_incompatible_voice_service">Incompatible voice assistant</string>
+-	<string name="voice_input_error_generic">Voice input error</string>
+-	<string name="voice_input_error_no_permissions">No microphone permission</string>
+-	<string name="voice_input_error_language_not_supported">Language not supported</string>
+-	<string name="voice_input_error_language_missing">Language missing from device</string>
+-	<string name="voice_input_error_network_failed">Network connection failed</string>
+-	<string name="voice_input_error_no_network">No Internet connection</string>
+-	<string name="voice_input_error_not_available">Voice input is not available</string>
++<resources>
++	<string name="app_name" translatable="false">Traditional T9</string>
++	<string name="app_name_short" translatable="false">TT9</string>
++	<string name="dictionary_url" translatable="false">https://raw.githubusercontent.com/sspanak/tt9/master/downloads/%2$s</string>
++	<string name="system_night_mode" translatable="false">n</string>
++
++	<string name="app_settings">TT9 Settings</string>
++	<string name="click_here_for_preview">Click here for preview</string>
++	<string name="completed">Completed</string>
++	<string name="delete">Delete</string>
++	<string name="english_only" translatable="false">English only</string>
++	<string name="language">Language</string>
++	<string name="list_item_none" translatable="false">--</string>
++	<string name="loading">Loading…</string>
++	<string name="search_results">Search Results</string>
++	<string name="search_results_void">No results.</string>
++	<string name="version_info">%1$s\nMade by Dimo Karaivanov, and contributors from all over the world.</string>
++
++	<string name="error_unexpected">Unexpected error occurred.</string>
++
++	<string name="accessibility_key_left">Left Arrow</string>
++	<string name="accessibility_key_right">Right Arrow</string>
++	<string name="accessibility_mode_123">numbers</string>
++	<string name="accessibility_mode_predictive">%1$s - predictive</string>
++	<string name="accessibility_mode_recomposing">Edit word: "%1$s"</string>
++	<string name="accessibility_text_case_lower">lowercase</string>
++	<string name="accessibility_text_case_upper">uppercase</string>
++	<string name="accessibility_text_case_capital">capitalize first letter</string>
++
++	<string name="add_word_add">Add</string>
++	<string name="add_word_confirm">Add word \"%1$s\" to %2$s?</string>
++	<string name="add_word_no_confirmation">Add Without Confirmation</string>
++	<string name="add_word_no_selection">Move the cursor inside a word to add it.</string>
++	<string name="add_word_not_available_in_language">Adding words is not possible in this language.</string>
++	<string name="add_word_blank">Blank word not added.</string>
++	<string name="add_word_exist">Word \"%1$s\" is already in the dictionary.</string>
++	<string name="add_word_invalid_language" translatable="false">Cannot add a word when no language is selected.</string>
++	<string name="add_word_success">\"%1$s\" added.</string>
++	<string name="add_word_title">Add Word</string>
++
++	<string name="edit_word_invalid_characters">Can not edit \"%1$s\" when language is \"%2$s\".</string>
++	<string name="edit_word_not_available_in_language">Editing words is not possible in this language.</string>
++	<string name="edit_word_no_selection">Move the cursor inside a word to edit it.</string>
++
++	<string name="commands_clipboard_is_empty">Clipboard is empty.</string>
++	<string name="commands_select_command">Select a Command</string>
++
++	<string name="pref_category_about">About</string>
++	<string name="pref_category_abc_mode">ABC Mode</string>
++	<string name="pref_category_appearance">Appearance</string>
++	<string name="pref_category_colors">Colors</string>
++	<string name="pref_category_custom_words">Added Words</string>
++	<string name="pref_category_geometry">Geometry</string>
++	<string name="pref_category_debug_options" translatable="false">Debug Options</string>
++	<string name="pref_category_delete_words">Delete Added Words</string>
++	<string name="pref_category_function_keys">Select Hotkeys</string>
++	<string name="pref_category_fn_key_order">Function Key Order</string>
++	<string name="pref_category_hacks">Compatibility</string>
++	<string name="pref_category_key_appearance">Keys</string>
++	<string name="pref_category_key_chars">Key Characters</string>
++	<string name="pref_category_key_chars_summary">Add extra letters to the 2–9 keys. Reorder, add, and remove special characters on the 0 and 1 keys.</string>
++	<string name="pref_category_keypad">Keypad</string>
++	<string name="pref_category_keypad_hardware">Physical Keys</string>
++	<string name="pref_category_keypad_onscreen">On-Screen Keys</string>
++	<string name="pref_category_layout">On-screen Layout</string>
++	<string name="pref_category_predictive_mode">Predictive Mode</string>
++	<string name="pref_category_setup">Initial Setup</string>
++	<string name="pref_category_typing">Typing</string>
++	<string name="pref_category_unfolded_appearance">Unfolded Appearance</string>
++	<string name="pref_category_unfolded_appearance_summary">Configure the appearance when the device is opened.</string>
++	<string name="pref_category_usage_stats" translatable="false">Usage Stats</string>
++
++	<string name="pref_abc_auto_accept">Automatic Letter Selection</string>
++	<string name="pref_abc_auto_accept_off">Off</string>
++	<string name="pref_abc_auto_accept_fastest">Very Quick</string>
++	<string name="pref_abc_auto_accept_fast">Quick</string>
++	<string name="pref_abc_auto_accept_normal">Moderate</string>
++	<string name="pref_abc_auto_accept_slow">Slow</string>
++	<string name="pref_allow_composing_text">Show Composing Text</string>
++	<string name="pref_allow_composing_text_summary">Show words in text fields while typing. When disabled, words are shown only after pressing OK or Space.</string>
++	<string name="pref_allow_system_tap_sound">Android Sound On Keypress</string>
++	<string name="pref_allow_system_tap_sound_summary">Allow Android to play a sound when a keyboard key is pressed.</string>
++	<string name="pref_alternative_suggestion_scrolling">Alternative Suggestion Scrolling Method</string>
++	<string name="pref_alternative_suggestion_scrolling_summary">Enable if sometimes you can not see all suggestions or have trouble scrolling them.</string>
++	<string name="pref_arrows_left_right">Left/Right Arrows</string>
++	<string name="pref_arrows_left_right_summary">Show left/right arrow keys for scrolling the suggestions or moving the text cursor horizontally.</string>
++	<string name="pref_arrows_up_down">Up/Down Arrows</string>
++	<string name="pref_arrows_up_down_summary">Allow swiping the OK key up/down to filter suggestions or move the text cursor vertically.</string>
++	<string name="pref_auto_capitals_after_newline">Automatically Capitalize Every Line</string>
++	<string name="pref_auto_capitals_after_newline_summary">Start every line with a capital letter, even if it is in the middle of a sentence.</string>
++	<string name="pref_auto_mind_reading">Mind Reading</string>
++	<string name="pref_auto_mind_reading_summary">Configure next-word predictions. (On low-end devices, this function may cause typing lag and may drain the battery faster)</string>
++	<string name="pref_auto_mind_reading_guess">Next-Word Predictions</string>
++	<string name="pref_auto_mind_reading_guess_summary">Show next-word predictions before you start typing. (Not available in all languages)</string>
++	<string name="pref_auto_mind_reading_complete">Autocomplete</string>
++	<string name="pref_auto_mind_reading_complete_summary">Show word completions after you type the first letter. (Not available in all languages)</string>
++	<string name="pref_auto_mind_reading_in_all_fields">Enable in All Text Fields</string>
++	<string name="pref_auto_mind_reading_in_all_fields_summary">Some apps may request no word predictions in specific text fields. This option ignores such app requests, and enables predictions in all text fields.</string>
++	<string name="pref_auto_mind_reading_sort_predictions_last">Show Auto-Completions Last</string>
++	<string name="pref_auto_mind_reading_sort_predictions_last_summary_on">Show the possible completions at the end of the suggestion list.</string>
++	<string name="pref_auto_mind_reading_sort_predictions_last_summary_off">Show the most probable completions at the beginning of the suggestion list.</string>
++	<string name="pref_auto_space">Automatic Space</string>
++	<string name="pref_auto_space_summary">Automatically add a space after punctuation or words.</string>
++	<string name="pref_auto_text_case">Automatic Capitalization</string>
++	<string name="pref_auto_text_case_summary">Automatically start sentences with a capital letter. (Not possible in all languages)</string>
++	<string name="pref_auto_trim_trailing_space">Automatically Trim Trailing Whitespace</string>
++	<string name="pref_auto_trim_trailing_space_summary">Automatically remove extra spaces when moving the cursor back.</string>
++	<string name="pref_backspace_acceleration">Fast Delete</string>
++	<string name="pref_backspace_acceleration_summary">Erase entire words by holding or swiping Backspace. (Not supported in some apps)</string>
++	<string name="pref_backspace_recomposing">Word Re-Composition</string>
++	<string name="pref_backspace_recomposing_summary">Press Backspace at word end to edit the word. (Not possible in some apps and with mixed-language text)</string>
++	<string name="pref_choose_languages">Languages</string>
++
++	<string name="pref_bottom_padding_portrait">Space Below (Portrait)</string>
++	<string name="pref_drag_resize">Drag to Resize</string>
++	<string name="pref_drag_resize_summary">Drag the Status Bar or the Settings key to minimize the keyboard or adjust its position on the screen.</string>
++	<string name="pref_double_tap_resize">Double-Tap to Resize</string>
++	<string name="pref_double_tap_resize_summary">Double-tap the Status Bar to maximize or minimize the keyboard when no suggestions are shown.</string>
++	<string name="pref_double_zero_char">Character for Double 0-key Press</string>
++	<string name="pref_numpad_fn_key_width">Letter Keys Width</string>
++	<string name="pref_font_size">Settings Font Size</string>
++	<string name="pref_font_size_default">Default</string>
++	<string name="pref_font_size_large">Large</string>
++	<string name="pref_hack_always_on_top">Always on Top</string>
++	<string name="pref_hack_always_on_top_summary">Prevent other apps from covering %1$s or pushing it off the screen.</string>
++	<string name="pref_hack_auto_disable_composing">Automatically Disable Composing Text</string>
++	<string name="pref_hack_auto_disable_composing_summary">Automatically disable composing text when an app causes typing issues.</string>
++	<string name="pref_hack_key_pad_debounce_time">Accidental Key Repeat Protection</string>
++	<string name="pref_hack_key_pad_debounce_off">Off</string>
++	<string name="pref_haptic_feedback">Vibration</string>
++	<string name="pref_haptic_feedback_summary">Vibrate when a virtual key is pressed. (Not possible on all devices)</string>
++	<string name="pref_haptic_feedback_problematic_summary">Vibration may cause crashes on your device. Enable at your own risk.</string>
++	<string name="pref_hardware_key_visual_feedback">Visualize Key Presses</string>
++	<string name="pref_hardware_key_visual_feedback_summary">Pressing a physical key will make the corresponding on-screen key show a click effect.</string>
++	<string name="pref_help">Help</string>
++	<string name="pref_hold_to_type">Number Key Holding</string>
++	<string name="pref_hold_to_type_summary">Allow typing numbers or running app functions by holding number keys. Turn off if the device misdetects short presses as holds.</string>
++	<string name="pref_key_shadows">Shadows Below Keys</string>
++	<string name="pref_keyboard_preview">Preview</string>
++	<string name="pref_layout">Layout Type</string>
++	<string name="pref_layout_classic">Virtual numpad (retro)</string>
++	<string name="pref_layout_numpad">Virtual numpad (modern)</string>
++	<string name="pref_layout_small">Function keys</string>
++	<string name="pref_layout_stealth">Invisible</string>
++	<string name="pref_layout_tray">Suggestion list only</string>
++	<string name="pref_numpad_alignment">Alignment</string>
++	<string name="pref_numpad_key_font_size">Key Font Size</string>
++	<string name="pref_numpad_key_height">Height</string>
++	<string name="pref_numpad_shape">Shape</string>
++	<string name="pref_numpad_shape_square">Square</string>
++	<string name="pref_numpad_shape_v">V-Shape</string>
++	<string name="pref_numpad_shape_long_space">Long Spacebar</string>
++	<string name="pref_numpad_width">Width</string>
++	<string name="pref_one_key_emoji">Emojis</string>
++	<string name="pref_one_key_emoji_none">Disabled</string>
++	<string name="pref_one_key_emoji_simple">Brief list</string>
++	<string name="pref_predict_top_words">Learn Popular Words</string>
++	<string name="pref_predict_top_words_summary">Remember commonly used words to improve suggestion accuracy.</string>
++	<string name="pref_predict_word_pairs">Learn Word Pairs</string>
++	<string name="pref_predict_word_pairs_summary">Remember commonly used phrases to improve the suggestions accuracy.</string>
++	<string name="pref_predictive_auto_accept">Automatic Word Selection</string>
++	<string name="pref_privacy_policy">Privacy Policy</string>
++	<string name="pref_quick_switch_language">Quick Switch Languages</string>
++	<string name="pref_quick_switch_language_summary">Pressing the Language key switches to the next language automatically, instead of showing a popup with all enabled languages.</string>
++	<string name="pref_hack_send_with_enter_in_chat_apps">Send with OK in Chat Apps</string>
++	<string name="pref_hack_send_with_enter_in_chat_apps_summary">Press OK or D-Pad Center to send messages in chat apps. (Not supported in some apps)</string>
++	<string name="pref_show_suggestions_abc">Show Letter Suggestions</string>
++	<string name="pref_show_suggestions_abc_summary">Show possible letters in the suggestion bar when a key is pressed.</string>
++	<string name="pref_status_icon">Status Icon</string>
++	<string name="pref_status_icon_summary">Show an icon when keyboard input is active.</string>
++	<string name="pref_suggestion_font_size">Suggestion Font Size</string>
++	<string name="pref_suggestion_smooth_scroll">Smooth Suggestion Scrolling</string>
++	<string name="pref_upside_down_keys">Reverse Key Order</string>
++	<string name="pref_upside_down_keys_summary">For computer numpads with 7–8–9 on the first row, instead of 1–2–3.</string>
++
++	<!-- Colors -->
++	<string name="pref_color_scheme">Theme</string>
++	<string name="pref_dark_theme_auto">Auto</string>
++	<string name="pref_color_scheme_device_dark">System Dark</string>
++	<string name="pref_color_scheme_device_light">System Light</string>
++
++	<string name="dictionary_cancel_load">Cancel Loading</string>
++	<string name="dictionary_load_bad_char">Loading failed. Invalid word on line %1$d of language \"%2$s\".</string>
++	<string name="dictionary_load_error">Failed loading the dictionary for language \"%1$s\" (%2$s).</string>
++	<string name="dictionary_load_error_short">Failed to load %1$s</string>
++	<string name="dictionary_load_no_internet">Failed downloading the dictionary for language \"%1$s\". Check the Internet connection.</string>
++	<string name="dictionary_load_cancelled">Dictionary load canceled.</string>
++	<string name="dictionary_loaded">Dictionary load completed.</string>
++	<string name="dictionary_loading">Loading dictionary (%1$s)…</string>
++	<string name="dictionary_loading_indeterminate">Loading dictionary</string>
++	<string name="dictionary_loading_please_wait">Please wait for the dictionary to load.</string>
++	<string name="dictionary_loading_short">Loading / %1$s… %2$d</string>
++	<string name="dictionary_load_title">Load Selected</string>
++	<string name="dictionary_not_found">Loading failed. Dictionary for \"%1$s\" not found.</string>
++	<string name="dictionary_truncate_title">Delete All</string>
++	<string name="dictionary_truncate_unselected">Delete Unselected</string>
++	<string name="dictionary_truncated">Dictionary deleted successfully.</string>
++	<string name="dictionary_truncating">Deleting…</string>
++
++	<string name="dictionary_export">Export Selected</string>
++	<string name="dictionary_export_custom_words">Export</string>
++	<string name="dictionary_export_custom_words_summary">Export a CSV with all added words in: \"%1$s\".</string>
++	<string name="dictionary_export_failed">Exporting Failed</string>
++	<string name="dictionary_export_failed_more_info">For more info, enable debugging mode and see the logs.</string>
++	<string name="dictionary_export_finished">Exporting Completed</string>
++	<string name="dictionary_export_finished_more_info">Words exported to: \"%1$s\".</string>
++	<string name="dictionary_export_generating_csv">Exporting CSV…</string>
++	<string name="dictionary_export_generating_csv_for_language">Exporting CSV (%1$s)…</string>
++
++	<string name="dictionary_import_cancel">Cancel Importing</string>
++	<string name="dictionary_import_canceled">Importing canceled.</string>
++	<string name="dictionary_import_custom_words">Import</string>
++	<string name="dictionary_import_custom_words_summary">Import words from a previously exported CSV.</string>
++	<string name="dictionary_import_failed">Importing failed.</string>
++	<string name="dictionary_import_finished">Importing completed.</string>
++	<string name="dictionary_import_error_browsing_error">Android file picker error.</string>
++	<string name="dictionary_import_error_cannot_read_file">Could not open the selected file.</string>
++	<string name="dictionary_import_error_file_too_long">Words exceed the maximum allowed count of %1$d.</string>
++	<string name="dictionary_import_error_malformed_line">Unexpected word format: \"%1$s\" on line %2$d.</string>
++	<string name="dictionary_import_error_too_many_words">The added word storage is full. You can not import any more words.</string>
++	<string name="dictionary_import_progress">Importing CSV (%1$s)…</string>
++	<string name="dictionary_import_running">Importing CSV…</string>
++	<string name="dictionary_import_raise_import_limits">Increase Import Limit</string>
++	<string name="dictionary_import_raise_import_limits_summary">Increase the maximum words per file from %1$d to %2$d, and the total word count from %3$d to %4$d.\nWarning! Importing too many words may cause typing lag.</string>
++
++	<string name="delete_words_link_summary">Find and delete misspelled or unneeded words.</string>
++	<string name="delete_words_deleted_confirm_deletion_title">Confirm Deletion</string>
++	<string name="delete_words_deleted_confirm_deletion_question">Are you sure you want to delete \"%1$s\"?</string>
++	<string name="delete_words_deleted_x">\"%1$s\" was deleted.</string>
++	<string name="delete_words_deletion_failed">Could not delete the word.</string>
++
++	<string name="dictionary_update_message">Dictionary update available for \"%1$s\".</string>
++	<string name="dictionary_update_update">Load</string>
++
++	<string name="donate_title">Donate</string>
++	<string name="donate_summary">If you like %1$s, you could buy me a beer.</string>
++	<string name="donate_hold_to_open">Press and hold to open in the browser.</string>
++
++	<string name="fn_key_order_column_1">Column 1</string>
++	<string name="fn_key_order_column_2">Column 2</string>
++	<string name="fn_key_order_error_wrong_key_count">The column can contain at most 4 keys.</string>
++	<string name="fn_key_order_error_unsupported_key_code">Only the keys listed below are supported.</string>
++	<string name="fn_key_order_error_key_on_both_sides">One key cannot be placed in both columns.</string>
++	<string name="fn_key_order_error_duplicate_key">No duplicate keys allowed.</string>
++	<string name="fn_key_order_legend">Legend:</string>
++	<string name="fn_key_order_preview_tip">Hint: After reordering the keys in column 1, tap on column 2 to see the result immediately (or vice versa).</string>
++	<string name="fn_key_order_restore_default">Restore Default Order</string>
++
++	<string name="function_already_assigned">Key \"%1$s\" is already assigned to function \"%2$s\". Do you want to assign it to \"%3$s\"?</string>
++	<string name="function_assign_instructions">* Press or hold a key to assign it to the \"%1$s\" function.\n\n* Press 0 to cancel.\n\n* Press 2 to disable the function.</string>
++	<string name="function_reassign">Reassign</string>
++
++	<string name="function_add_word">Add Word</string>
++	<string name="function_backspace">Backspace</string>
++	<string name="function_show_command_palette">Show Command List</string>
++	<string name="function_filter_clear">Clear Filter</string>
++	<string name="function_edit_text">Show Clipboard Tools</string>
++	<string name="function_edit_word">Edit Word</string>
++	<string name="function_hide_keyboard">Hide Keyboard</string>
++	<string name="function_filter_suggestions">Filter Suggestions</string>
++	<string name="function_filter_suggestions_not_available">Filtering is not possible in this language.</string>
++	<string name="function_previous_suggestion">Previous Suggestion</string>
++	<string name="function_next_suggestion">Next Suggestion</string>
++	<string name="function_next_language">Next Language</string>
++	<string name="function_next_mode">Next Input Mode</string>
++	<string name="function_select_keyboard">Select Keyboard</string>
++	<string name="function_show_emojis">Show Emojis</string>
++	<string name="function_show_settings">Show Settings</string>
++	<string name="function_toggle_predictive_mode">Toggle predictive mode</string>
++	<string name="function_txt_select_all">Select all</string>
++	<string name="function_txt_select_previous_char">Select previous character</string>
++	<string name="function_txt_select_previous_word">Select previous word</string>
++	<string name="function_txt_select_next_char">Select next character</string>
++	<string name="function_txt_select_next_word">Select next word</string>
++	<string name="function_txt_select_none">Select none</string>
++	<string name="function_txt_cut">Cut</string>
++	<string name="function_txt_copy">Copy</string>
++	<string name="function_txt_paste">Paste</string>
++	<string name="function_undo">Undo</string>
++	<string name="function_redo">Redo</string>
++	<string name="function_voice_input">Voice Input</string>
++	<string name="function_reset_keys_title">Restore Default Keys</string>
++	<string name="function_reset_keys_done">Default key settings restored.</string>
++
++	<string name="help_url_copied">URL copied.</string>
++
++	<string name="key_chars_error_cannot_be_empty">The list can not be empty.</string>
++	<string name="key_chars_error_mandatory_char_missing">Missing mandatory character:%1$s</string>
++	<string name="key_chars_error_mandatory_chars_missing">Missing mandatory characters:%1$s</string>
++	<string name="key_chars_error_forbidden_char">Forbidden character:%1$s</string>
++	<string name="key_chars_error_forbidden_chars">Forbidden characters:%1$s</string>
++	<string name="key_chars_error_only_letters_allowed">Only letters are allowed.</string>
++	<string name="key_chars_error_repeating_letters_not_allowed">Repeating letters are not allowed.</string>
++	<string name="key_chars_restore_default_for">Restore default characters for %1$s</string>
++	<string name="key_chars_save">Save Characters for %1$s</string>
++	<string name="key_chars_save_error">Failed to save the character list.</string>
++
++	<string name="key_chars_key_0">Key #0</string>
++	<string name="key_chars_include_newline">Include Newline</string>
++	<string name="key_chars_include_tab">Include Tab</string>
++	<string name="key_chars_whitespace_will_be_added_automatically">Space character will be automatically added at the beginning of the list.</string>
++	<string name="key_chars_key_1">Key #1</string>
++	<string name="key_chars_initial_chars">Initial characters</string>
++	<string name="key_chars_group">Grouped characters (optional)</string>
++	<string name="key_chars_after_group">After the group (optional)</string>
++	<string name="key_chars_key_2_9">Keys #2–#9</string>
++
++	<string name="language_selection_language_loaded">(loaded)</string>
++	<string name="language_selection_title">Enable Languages</string>
++	<string name="language_selection_words">words</string>
++
++	<string name="language_popup_title">Select Language</string>
++
++	<string name="setup_keyboard_status">Status</string>
++	<string name="setup_default_keyboard">Select Default Keyboard</string>
++	<string name="setup_tt9_on">%1$s is enabled</string>
++	<string name="setup_tt9_off">%1$s is disabled</string>
++	<string name="setup_click_here_to_enable">Click here to enable TT9 from Android Settings.</string>
++	<string name="setup_spell_checker">System Spell Checker</string>
++	<string name="setup_spell_checker_on">The system spell checker underlines text in red and may prevent adding new words. Tap to disable.</string>
++	<string name="setup_spell_checker_off">Disabled</string>
++
++	<string name="key_key">Key</string>
++	<string name="key_hold_key">(hold)</string>
++	<string name="key_back">Back</string>
++	<string name="key_call">Call</string>
++	<string name="key_channel_down">Previous Channel</string>
++	<string name="key_channel_up">Next Channel</string>
++	<string name="key_dpad_up" translatable="false">▲</string>
++	<string name="key_dpad_down" translatable="false">▼</string>
++	<string name="key_dpad_left" translatable="false">◀</string>
++	<string name="key_dpad_right" translatable="false">▶</string>
++	<string name="key_menu" translatable="false">Menu</string>
++	<string name="key_soft_left" translatable="false">Left Func</string>
++	<string name="key_soft_right" translatable="false">Right Func</string>
++	<string name="key_volume_mute">Volume Mute</string>
++	<string name="key_volume_down">Volume Down</string>
++	<string name="key_volume_up">Volume Up</string>
++	<string name="key_red">Red Button</string>
++	<string name="key_green">Green Button</string>
++	<string name="key_yellow">Yellow Button</string>
++	<string name="key_blue">Blue Button</string>
++
++	<string name="char_newline">New Line</string>
++	<string name="char_space">Space</string>
++
++	<string name="tutorial_close">Got it!</string>
++	<string name="tutorial_classic_title">First Steps</string>
++	<string name="tutorial_classic_OK_swipe">When no suggestions, swipe up/down to move the cursor.\n\nWhen there are suggestions, swipe up to filter them, or swipe down to clear the filter.</string>
++	<string name="tutorial_classic_add_word">Swipe left to add a word.</string>
++	<string name="tutorial_classic_voice_input">Swipe right to activate voice input.</string>
++
++	<string name="virtual_numpad_alignment_center">Middle</string>
++	<string name="virtual_numpad_alignment_left">Left</string>
++	<string name="virtual_numpad_alignment_right">Right</string>
++
++	<string name="virtual_key_command_palette" translatable="false">Cmd</string>
++	<string name="virtual_key_del" translatable="false">Del</string>
++	<string name="virtual_key_input_mode" translatable="false">Mode</string>
++	<string name="virtual_key_shift" translatable="false">Shift</string>
++	<string name="virtual_key_space_korean">Space</string>
++
 +	<string name="voice_input_listening">Listening… (Press again to stop)</string>
 +	<string name="voice_hold_preparing">Preparing… keep holding</string>
 +	<string name="voice_hold_listening">Listening… release to finish</string>
@@ -43152,9 +43874,16 @@ diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strin
 +	<string name="voice_capture_limit">30-second limit reached. Nothing inserted.</string>
 +	<string name="voice_no_speech">No speech recognized. Hold Favorites and try again.</string>
 +	<string name="voice_input_stopping">Processing…</string>
- 	<string name="voice_input_mic_permission_is_needed">You must allow the microphone permission to use voice input.</string>
- 	<string name="voice_input_error_incompatible_voice_service">Incompatible voice assistant</string>
- 	<string name="voice_input_error_generic">Voice input error</string>
++	<string name="voice_input_mic_permission_is_needed">You must allow the microphone permission to use voice input.</string>
++	<string name="voice_input_error_incompatible_voice_service">Incompatible voice assistant</string>
++	<string name="voice_input_error_generic">Voice input error</string>
++	<string name="voice_input_error_no_permissions">No microphone permission</string>
++	<string name="voice_input_error_language_not_supported">Language not supported</string>
++	<string name="voice_input_error_language_missing">Language missing from device</string>
++	<string name="voice_input_error_network_failed">Network connection failed</string>
++	<string name="voice_input_error_no_network">No Internet connection</string>
++	<string name="voice_input_error_not_available">Voice input is not available</string>
+ </resources>
 diff --git a/app/src/main/res/values/strings_voice_model.xml b/app/src/main/res/values/strings_voice_model.xml
 new file mode 100644
 index 0000000000000000000000000000000000000000..31a5b714ffa335aff5ceb98aae4a7c8b0234b135
@@ -43509,12 +44238,535 @@ index 00000000..47679b76
 +	}
 +}
 diff --git a/app/src/main/res/values-iw/strings.xml b/app/src/main/res/values-iw/strings.xml
+index 7904470fa1f184fc54ede478f6f04b375eab4ffb..c7bd405d295855f4f1e302fa6e98596d8608cccc 100644
 --- a/app/src/main/res/values-iw/strings.xml
 +++ b/app/src/main/res/values-iw/strings.xml
-@@ -195,6 +195,13 @@
- 	<string name="key_volume_mute">כפתור השתק</string>
- 	<string name="virtual_key_space_korean">רווח</string>
- 	<string name="voice_input_listening">האזנה</string>
+@@ -1,329 +1,337 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-	<string name="app_settings">TT9 הגדרות</string>
+-	<string name="pref_font_size_large">גדול</string>
+-	<string name="completed">הסתיים</string>
+-	<string name="loading">טוען…</string>
+-	<string name="version_info">%1$s\nנוצר על ידי דימו קראיבנוב ותורמים מכל רחבי העולם.</string>
+-	<string name="error_unexpected">אירעה שגיאה לא צפויה.</string>
+-
+-	<string name="accessibility_text_case_capital">אות ראשונה גדולה</string>
+-	<string name="function_toggle_predictive_mode">החלפת מצב חיזוי</string>
+-	<string name="add_word_add">הוסף</string>
+-	<string name="add_word_confirm">האם להוסיף את המילה \"%1$s\" ל-%2$s?</string>
+-	<string name="add_word_no_selection">הזיזו את הסמן בתוך מילה כדי להוסיף אותה.</string>
+-	<string name="add_word_blank">מילה ריקה לא נוספה</string>
+-	<string name="add_word_exist">המילה \"%1$s\" כבר קיימת במילון.</string>
+-	<string name="add_word_success">%1$s נוסף.</string>
+-	<string name="add_word_title">הוסף מילה</string>
+-
+-	<string name="edit_word_no_selection">הזז את הסמן לתוך מילה כדי לערוך אותה.</string>
+-	<string name="commands_clipboard_is_empty">לוח הגזירים ריק.</string>
+-	<string name="commands_select_command">לבחור פקודה</string>
+-	<string name="pref_category_about">אודות</string>
+-	<string name="pref_category_abc_mode">מצב אבג</string>
+-	<string name="pref_category_colors">צבעים</string>
+-	<string name="pref_category_custom_words">מילים שהוספו</string>
+-	<string name="pref_category_delete_words">מחק מילים שהוספו</string>
+-	<string name="pref_category_fn_key_order">סדר מקשי פונקציה</string>
+-	<string name="pref_category_hacks">הגדרות תאימות</string>
+-	<string name="pref_category_appearance">מראה</string>
+-	<string name="pref_category_keypad_onscreen">מקשים על המסך</string>
+-	<string name="pref_category_predictive_mode">מצב חיזוי</string>
+-	<string name="pref_category_function_keys">בחר מקשי קיצור</string>
+-	<string name="pref_category_key_appearance">מקשים</string>
+-	<string name="pref_category_key_chars_summary">הוספת אותיות נוספות למקשים 2–9. סידור מחדש, הוספה והסרה של תווים מיוחדים במקשים 0 ו־1.</string>
+-	<string name="pref_category_keypad">מקלדת</string>
+-
+-	<string name="pref_category_typing">הקלדה</string>
+-	<string name="pref_abc_auto_accept">בחירת אותיות אוטומטית</string>
+-	<string name="pref_abc_auto_accept_off">כבויה</string>
+-	<string name="pref_abc_auto_accept_fastest">מאוד מהיר</string>
+-	<string name="pref_abc_auto_accept_fast">מהיר</string>
+-	<string name="pref_abc_auto_accept_normal">בינוני</string>
+-	<string name="pref_abc_auto_accept_slow">איטי</string>
+-	<string name="pref_allow_composing_text">הצגת טקסט בהרכבה</string>
+-	<string name="pref_allow_composing_text_summary">הצגת מילים בשדות טקסט בזמן ההקלדה. כאשר האפשרות מושבתת, המילים יוצגו רק לאחר לחיצה על OK או רווח.</string>
+-	<string name="pref_allow_system_tap_sound">צליל Android בעת לחיצה על מקש</string>
+-	<string name="pref_allow_system_tap_sound_summary">מאפשר ל-Android להשמיע צליל בעת לחיצה על מקש במקלדת.</string>
+-	<string name="pref_alternative_suggestion_scrolling">שיטת גלילת מילים אלטרנטיבית</string>
+-	<string name="pref_alternative_suggestion_scrolling_summary">הפעל אם לפעמים אי אפשר לראות את כל ההצעות או יש בעיות בגלילתן.</string>
+-	<string name="pref_arrows_left_right_summary">הצגת מקשי חצים שמאלה/ימינה לגלילת ההצעות או להזזת סמן הטקסט אופקית.</string>
+-	<string name="pref_arrows_up_down_summary">לאפשר החלקה למעלה/למטה על מקש OK לסינון הצעות או להזזת סמן הטקסט אנכית.</string>
+-	<string name="pref_auto_mind_reading_sort_predictions_last_summary_off">הצגת ההשלמות הסבירות ביותר בתחילת רשימת ההצעות.</string>
+-	<string name="pref_auto_space">רווח אוטומטי</string>
+-	<string name="pref_auto_space_summary">הוסף רווח אוטומטית לאחר סימני פיסוק או מילים.</string>
+-	<string name="pref_auto_text_case">שימוש אוטומטי באותיות רישיות</string>
+-	<string name="pref_auto_text_case_summary">התחל משפטים באופן אוטומטי באות גדולה. (לא אפשרי בכל השפות)</string>
+-	<string name="pref_auto_capitals_after_newline">רישיות אוטומטיות בכל שורה</string>
+-	<string name="pref_auto_capitals_after_newline_summary">להתחיל כל שורה באות ראשונה גדולה, גם אם היא באמצע משפט.</string>
+-	<string name="pref_backspace_recomposing">עריכת מילים</string>
+-	<string name="pref_backspace_recomposing_summary">ללחוץ על Backspace בסוף מילה כדי לערוך אותה. (לא אפשרי בחלק מהאפליקציות ובטקסט רב-לשוני)</string>
+-	<string name="pref_choose_languages">שפות</string>
+-	<string name="pref_drag_resize_summary">לגרור את שורת המצב או את מקש ההגדרות כדי למזער את המקלדת או להתאים את מיקומה על המסך.</string>
+-	<string name="pref_double_tap_resize_summary">הקשה פעמיים על שורת המצב כדי להגדיל או להקטין את המקלדת כשאין הצעות מוצגות.</string>
+-	<string name="pref_double_zero_char">תו ללחיצה מרובה על מקש 0</string>
+-	<string name="pref_hold_to_type_summary">מאפשר להקליד ספרות או להפעיל פונקציות של האפליקציה על ידי החזקת מקשי המספרים. השבת אם המכשיר מזהה בטעות לחיצות קצרות כהחזקה.</string>
+-	<string name="pref_key_shadows">צללים מתחת למקשים</string>
+-	<string name="pref_keyboard_preview">תצוגה מקדימה</string>
+-	<string name="pref_layout">סוג פריסה</string>
+-	<string name="pref_layout_numpad">לוח ספרות (מודרני)</string>
+-	<string name="pref_layout_small">מקשי פונקציה</string>
+-	<string name="pref_layout_stealth">מצב בלתי נראה</string>
+-	<string name="pref_layout_tray">רשימת מילים בלבד</string>
+-	<string name="pref_haptic_feedback_summary">לרטוט בעת לחיצה על מקש וירטואלי. (לא אפשרי בכל המכשירים)</string>
+-	<string name="pref_haptic_feedback_problematic_summary">רטט עלול לגרום לקריסות במכשיר שלך. הפעל על אחריותך.</string>
+-	<string name="pref_hardware_key_visual_feedback">הצגת לחיצות מקשים</string>
+-	<string name="pref_hardware_key_visual_feedback_summary">לחיצה על מקש פיזי תדגיש את המקש המקביל על המסך.</string>
+-	<string name="pref_help">עזרה</string>
+-
+-	<string name="pref_numpad_shape_long_space">מקש רווח ארוך</string>
+-	<string name="pref_numpad_width">רוחב</string>
+-	<string name="pref_one_key_emoji_simple">רשימה קצרה</string>
+-	<string name="pref_predict_top_words_summary">זוכר מילים נפוצות כדי לשפר את דיוק ההצעות.</string>
+-	<string name="pref_predict_word_pairs">ללמוד צמדי מילים</string>
+-	<string name="pref_predict_word_pairs_summary">לזכור ביטויים נפוצים כדי לשפר את דיוק ההצעות.</string>
+-	<string name="pref_predictive_auto_accept">בחירת מילים אוטומטית</string>
+-	<string name="pref_privacy_policy">מדיניות פרטיות</string>
+-	<string name="pref_quick_switch_language_summary">לחיצה על מקש השפה תעביר אוטומטית לשפה הבאה במקום להציג חלון קופץ עם כל השפות הפעילות.</string>
+-	<string name="pref_show_suggestions_abc_summary">הצגת אותיות אפשריות בסרגל ההצעות בעת לחיצה על מקש.</string>
+-	<string name="pref_status_icon">סמל מצב</string>
+-	<string name="pref_status_icon_summary">הצגת סמל כאשר קלט המקלדת פעיל.</string>
+-	<string name="pref_suggestion_font_size">גודל גופן להצעות</string>
+-	<string name="pref_suggestion_smooth_scroll">גלילה חלקה של הצעות</string>
+-	<string name="pref_upside_down_keys">להפוך את סדר המקשים</string>
+-	<string name="pref_upside_down_keys_summary">עבור מקשי מספר במחשב עם 7–8–9 למעלה, במקום 1–2–3.</string>
+-	<string name="pref_color_scheme_device_light">בהיר של המערכת</string>
+-	<string name="dictionary_cancel_load">ביטול טעינה</string>
+-	<string name="dictionary_load_bad_char">הטעינה נכשלה. מילה לא חוקית בשורה %1$d עבור \"%2$s\".</string>
+-	<string name="dictionary_load_error">נכשלה טעינת המילון עבור \"%1$s\" (%2$s).</string>
+-	<string name="dictionary_load_error_short">טעינת %1$s נכשלה</string>
+-	<string name="dictionary_load_no_internet">נכשל בהורדת המילון עבור השפה \"%1$s\". בדוק את חיבור האינטרנט.</string>
+-	<string name="dictionary_load_cancelled">טעינת המילון בוטלה</string>
+-	<string name="dictionary_loaded">טעינת המילון הושלמה.</string>
+-	<string name="dictionary_loading">טוען מילון (%1$s)…</string>
+-	<string name="dictionary_loading_indeterminate">טוען מילון</string>
+-	<string name="dictionary_loading_please_wait">אנא המתינו עד שהמילון יטען.</string>
+-	<string name="key_chars_after_group">אחרי הקבוצה (לא חובה)</string>
+-	<string name="setup_keyboard_status">מצב</string>
+-	<string name="setup_default_keyboard">בחר מקלדת ברירת מחדל</string>
+-	<string name="dictionary_loading_short">טוען / %1$s… %2$d</string>
+-	<string name="dictionary_load_title">טען את הנבחרים</string>
+-	<string name="dictionary_not_found">הטעינה נכשלה, לא נמצא מילון עבור \"%1$s\".</string>
+-	<string name="dictionary_truncate_title">מחק הכל</string>
+-	<string name="dictionary_truncate_unselected">מחק את מה שלא נבחר</string>
+-	<string name="dictionary_truncated">המילון נמחק בהצלחה.</string>
+-
+-	<string name="dictionary_truncating">המחיקה מתבצעת…</string>
+-	<string name="add_word_not_available_in_language">אין אפשרות להוסיף מילים בשפה זו.</string>
+-	<string name="function_backspace">לחצן מחיקה</string>
+-	<string name="function_next_suggestion">ההצעה הבאה</string>
+-	<string name="function_next_language">לחצן למעבר לשפה הבאה</string>
+-	<string name="function_next_mode">מצב קלט הבא</string>
+-	<string name="function_reassign">הקצה מחדש</string>
+-	<string name="function_add_word">לחצן הוספת מילה</string>
+-	<string name="function_show_emojis">הצג אימוג׳ים</string>
+-	<string name="function_show_settings">לחצן הצגת הגדרות</string>
+-	<string name="function_redo">ביצוע חוזר (Redo)</string>
+-	<string name="function_voice_input">קלט קולי</string>
+-	<string name="function_reset_keys_title">שחזור לחצני ברירת מחדל</string>
+-	<string name="function_reset_keys_done">הגדרות ברירת המחדל שוחזרו.</string>
+-
+-	<string name="setup_tt9_on">%1$s מופעל</string>
+-	<string name="setup_tt9_off">%1$s מושבת</string>
+-	<string name="setup_click_here_to_enable">לחץ כאן כדי להפעיל את TT9 מהגדרות Android.</string>
+-	<string name="setup_spell_checker">בודק איות מערכת</string>
+-	<string name="setup_spell_checker_on">בודק האיות של המערכת מדגיש טקסט בקו אדום ועלול למנוע הוספת מילים חדשות. הקש כדי להשבית.</string>
+-	<string name="setup_spell_checker_off">מנוטרל</string>
+-	<string name="key_key">לחצן</string>
+-	<string name="key_hold_key">(החזק)</string>
+-	<string name="key_back">חזור</string>
+-	<string name="key_call">חיוג</string>
+-
+-	<string name="key_channel_down">הערוץ הקודם</string>
+-	<string name="key_channel_up">הערוץ הבא</string>
+-	<string name="key_volume_down">הנמכת עוצמת הקול</string>
+-	<string name="key_volume_up">הגברת עוצמת הקול</string>
+-	<string name="char_newline">שורה חדשה</string>
+-	<string name="char_space">רווח</string>
+-	<string name="pref_category_setup">הגדרה ראשונית</string>
+-	<string name="pref_color_scheme">ערכת נושא</string>
+-	<string name="pref_dark_theme_auto">אוטומטי</string>
+-	<string name="dictionary_export">ייצוא שנבחר</string>
+-	<string name="dictionary_export_custom_words">יצוא</string>
+-	<string name="dictionary_export_custom_words_summary">ייצוא CSV עם כל המילים שנוספו ל: \"%1$s\".</string>
+-	<string name="dictionary_export_failed">נכשל בייצוא</string>
+-	<string name="dictionary_export_failed_more_info">למידע נוסף, הפעל מצב איתור באגים וראה את הלוגים.</string>
+-	<string name="dictionary_import_failed">הייבוא נכשל.</string>
+-	<string name="dictionary_import_finished">הייבוא הושלם.</string>
+-	<string name="dictionary_import_error_browsing_error">שגיאת בורר הקבצים של Android.</string>
+-	<string name="dictionary_import_error_cannot_read_file">לא ניתן לפתוח את הקובץ שנבחר.</string>
+-	<string name="dictionary_import_error_file_too_long">מספר המילים חורג מהמכסה המקסימלית של %1$d.</string>
+-	<string name="dictionary_import_error_malformed_line">תבנית מילה בלתי צפויה: \"%1$s\" בשורה %2$d.</string>
+-	<string name="dictionary_import_error_too_many_words">אחסון המילים שהתווספו מלא. אינך יכול לייבא עוד מילים.</string>
+-	<string name="delete">מחיקה</string>
+-	<string name="dictionary_import_raise_import_limits_summary">הגדלת מספר המילים המרבי לכל קובץ מ־%1$d ל־%2$d ואת מספר המילים הכולל מ־%3$d ל־%4$d.\nאזהרה! ייבוא של יותר מדי מילים עלול לגרום להאטה בהקלדה.</string>
+-	<string name="delete_words_link_summary">מצא ומחק מילים שכתובות בטעות או שאינן נדרשות.</string>
+-	<string name="search_results">תוצאות חיפוש</string>
+-	<string name="search_results_void">אין תוצאות.</string>
+-	<string name="delete_words_deleted_confirm_deletion_title">אישור מחיקה</string>
+-	<string name="delete_words_deleted_confirm_deletion_question">האם אתה בטוח שברצונך להסיר את \"%1$s\"?</string>
+-	<string name="delete_words_deleted_x">\"%1$s\" נמחקה.</string>
+-	<string name="dictionary_update_message">עדכון למילון זמין עבור \"%1$s\"</string>
+-	<string name="dictionary_update_update">טען</string>
+-	<string name="donate_title">תרומה</string>
+-	<string name="pref_hack_always_on_top">נראה תמיד</string>
+-	<string name="pref_hack_always_on_top_summary">אל תאפשר ליישומים אחרים לכסות %1$s או לדחות אותו מהמסך.</string>
+-	<string name="pref_hack_auto_disable_composing_summary">השבתת חיבור טקסט אוטומטית כאשר אפליקציה גורמת לבעיות בהקלדה.</string>
+-	<string name="pref_hack_key_pad_debounce_time">הגנה מפני חזרת מפתח בשוגג</string>
+-	<string name="pref_hack_key_pad_debounce_off">כבוי</string>
+-	<string name="dictionary_export_finished">הייצוא הושלם</string>
+-	<string name="dictionary_export_finished_more_info">המילים יוצאות ל: \"%1$s\".</string>
+-	<string name="dictionary_export_generating_csv">מייצא CSV…</string>
+-	<string name="dictionary_export_generating_csv_for_language">מייצא CSV (%1$s)…</string>
+-	<string name="pref_category_layout">תצורת המקלדת על המסך</string>
+-	<string name="pref_numpad_key_font_size">גודל גופן</string>
+-	<string name="pref_numpad_key_height">גובה</string>
+-	<string name="pref_numpad_fn_key_width">רוחב מקשי האותיות</string>
+-	<string name="pref_font_size">גודל הגופן בהגדרות</string>
+-	<string name="pref_font_size_default">ברירת מחדל</string>
+-	<string name="function_show_command_palette">הצג רשימת פקודות</string>
+-	<string name="key_red">כפתור אדום</string>
+-	<string name="key_green">כפתור ירוק</string>
+-	<string name="key_yellow">כפתור צהוב</string>
+-	<string name="key_blue">כפתור כחול</string>
+-	<string name="key_volume_mute">כפתור השתק</string>
+-	<string name="virtual_key_space_korean">רווח</string>
+-	<string name="voice_input_listening">האזנה</string>
+-	<string name="voice_input_mic_permission_is_needed">עליך להעניק למיקרופון הרשאה להשתמש בקלט קולי.</string>
+-	<string name="voice_input_error_incompatible_voice_service">עוזר קולי לא תואם</string>
+-	<string name="voice_input_error_generic">שגיאת קלט קולי</string>
+-	<string name="voice_input_error_no_permissions">אין הרשאת מיקרופון</string>
+-	<string name="voice_input_error_language_not_supported">השפה אינה נתמכת</string>
+-	<string name="voice_input_error_language_missing">השפה חסרה במכשיר</string>
+-	<string name="voice_input_error_network_failed">חיבור הרשת נכשל</string>
+-	<string name="voice_input_error_no_network">אין חיבור לאינטרנט</string>
+-	<string name="voice_input_error_not_available">קלט קולי אינו זמין</string>
+-	<string name="voice_input_stopping">מכבה את המיקרופון…</string>
+-	<string name="pref_haptic_feedback">רטט</string>
+-	<string name="pref_numpad_alignment">יישור</string>
+-	<string name="tutorial_classic_voice_input">החלקה ימינה להפעלת קלט קולי.</string>
+-	<string name="virtual_numpad_alignment_center">באמצע</string>
+-	<string name="virtual_numpad_alignment_left">שמאלה</string>
+-	<string name="virtual_numpad_alignment_right">ימינה</string>
+-	<string name="function_select_keyboard">בחירת מקלדת</string>
+-	<string name="add_word_no_confirmation">להוסיף ללא אישור</string>
+-	<string name="dictionary_import_canceled">הייבוא בוטל.</string>
+-	<string name="dictionary_import_custom_words">לְיַבֵּא</string>
+-	<string name="dictionary_import_custom_words_summary">ייבוא מילים מקובץ CSV שיוצא קודם לכן.</string>
+-	<string name="dictionary_import_progress">מייבא CSV (%1$s)…</string>
+-	<string name="dictionary_import_running">מייבא CSV…</string>
+-	<string name="help_url_copied">הקישור הועתק.</string>
+-	<string name="key_chars_key_2_9">מקשים #2–#9</string>
+-	<string name="language_selection_language_loaded">(נטען)</string>
+-	<string name="language_selection_title">הפעל שפות</string>
+-	<string name="language_selection_words">מילים</string>
+-	<string name="pref_auto_trim_trailing_space_summary">הסרה אוטומטית של רווחים מיותרים בעת הזזת הסמן לאחור.</string>
+-	<string name="pref_backspace_acceleration">מחיקה מהירה</string>
+-	<string name="pref_backspace_acceleration_summary">למחוק מילים שלמות על ידי החזקת Backspace או החלקה עליו. (לא נתמך בחלק מהאפליקציות)</string>
+-	<string name="pref_category_key_chars">תווי מקשים</string>
+-	<string name="language_popup_title">בחר שפה</string>
+-	<string name="key_chars_error_cannot_be_empty">הרשימה לא יכולה להיות ריקה.</string>
+-	<string name="key_chars_include_newline">כלול שורת חדשה</string>
+-	<string name="key_chars_include_tab">כלול טאב</string>
+-	<string name="key_chars_whitespace_will_be_added_automatically">תו הרווח יתווסף אוטומטית בתחילת הרשימה.</string>
+-	<string name="key_chars_error_mandatory_char_missing">תו חובה חסר: %1$s</string>
+-	<string name="key_chars_error_mandatory_chars_missing">תווי חובה חסרים:%1$s</string>
+-	<string name="key_chars_save_error">שמירת רשימת התווים נכשלה.</string>
+-	<string name="key_chars_key_1">מקש #1</string>
+-	<string name="key_chars_key_0">מקש #0</string>
+-	<string name="fn_key_order_restore_default">שחזר את הסדר המוגדר כברירת מחדל</string>
+-	<string name="language">שפה</string>
+-	<string name="key_chars_error_only_letters_allowed">רק אותיות מותרות.</string>
+-	<string name="key_chars_error_repeating_letters_not_allowed">אותיות חוזרות אינן מותרות.</string>
+-	<string name="key_chars_restore_default_for">שחזר תווי ברירת מחדל עבור %1$s</string>
+-	<string name="key_chars_save">שמור תווים עבור %1$s</string>
+-	<string name="key_chars_error_forbidden_char">תו אסור:%1$s</string>
+-	<string name="key_chars_error_forbidden_chars">תווים אסורים:%1$s</string>
+-	<string name="function_edit_word">עריכת מילה</string>
+-	<string name="function_hide_keyboard">הסתר מקלדת</string>
+-	<string name="function_filter_suggestions">סינון הצעות</string>
+-	<string name="function_filter_suggestions_not_available">לא ניתן לסנן בשפה זו.</string>
+-	<string name="pref_category_geometry">גיאומטריה</string>
+-	<string name="pref_numpad_shape">צורה</string>
+-	<string name="pref_numpad_shape_square">ריבוע</string>
+-	<string name="pref_numpad_shape_v">צורת V</string>
+-	<string name="pref_arrows_left_right">חצים שמאלה/ימינה</string>
+-	<string name="donate_summary">אם אתה אוהב %1$s, אתה יכול לקנות לי בירה.</string>
+-	<string name="donate_hold_to_open">לחצו והחזיקו כדי לפתוח בדפדפן.</string>
+-	<string name="fn_key_order_error_duplicate_key">לא ניתן להשתמש באותם מקשים פעמיים.</string>
+-	<string name="fn_key_order_legend">מקרא:</string>
+-	<string name="fn_key_order_preview_tip">טיפ: לאחר שינוי סדר המקשים בעמודה 1, הקש על עמודה 2 כדי לראות את התוצאה מיד (או להפך).</string>
+-	<string name="function_already_assigned">המקש \"%1$s\" כבר מוקצה לפונקציה \"%2$s\". האם ברצונך להקצות אותו ל-“%3$s”?</string>
+-	<string name="function_assign_instructions">* לחצו או החזיקו מקש כדי להקצות אותו לפונקציה \"%1$s\". \n\n* לחצו 0 כדי לבטל. \n\n* לחצו 2 כדי להשבית את הפונקציה.</string>
+-	<string name="function_filter_clear">נקה מסנן</string>
+-	<string name="function_edit_text">כלי לוח הגזירים</string>
+-	<string name="function_previous_suggestion">הצעה קודמת</string>
+-	<string name="pref_bottom_padding_portrait">ריווח מתחת (תצוגה אנכית)</string>
+-	<string name="pref_drag_resize">גרירה לשינוי גודל</string>
+-	<string name="function_txt_paste">הדבק</string>
+-	<string name="function_undo">ביטול (Undo)</string>
+-	<string name="fn_key_order_column_2">עמודה 2</string>
+-	<string name="fn_key_order_error_wrong_key_count">העמודה יכולה להכיל לכל היותר 4 מקשים.</string>
+-	<string name="fn_key_order_error_unsupported_key_code">רק המקשים המפורטים למטה מותרים.</string>
+-	<string name="fn_key_order_error_key_on_both_sides">לא ניתן למקם מקש אחד בשתי העמודות.</string>
+-	<string name="fn_key_order_column_1">עמודה 1</string>
+-	<string name="pref_quick_switch_language">החלפה מהירה של שפות</string>
+-	<string name="key_chars_initial_chars">תווי התחלה</string>
+-	<string name="key_chars_group">תוים מקובצים (לא חובה)</string>
+-	<string name="pref_category_keypad_hardware">מקשים פיזיים</string>
+-	<string name="pref_one_key_emoji">אימוג\'ים</string>
+-	<string name="pref_one_key_emoji_none">מושבתים</string>
+-	<string name="pref_hold_to_type">החזקת מקשי המספרים</string>
+-	<string name="pref_color_scheme_device_dark">כהה של המערכת</string>
+-	<string name="click_here_for_preview">לחץ כאן לתצוגה מקדימה</string>
+-	<string name="pref_double_tap_resize">הקשה כפולה לשינוי גודל</string>
+-	<string name="pref_layout_classic">לוח ספרות (רטרו)</string>
+-	<string name="pref_arrows_up_down">חצים למעלה/למטה</string>
+-	<string name="tutorial_close">הבנתי!</string>
+-	<string name="tutorial_classic_title">צעדים ראשונים</string>
+-	<string name="tutorial_classic_OK_swipe">כאשר אין הצעות, החלקה למעלה/למטה להזזת הסמן.\n\nכאשר יש הצעות, החלקה למעלה לסינון ההצעות או למטה לניקוי הסינון.</string>
+-	<string name="tutorial_classic_add_word">החלקה שמאלה כדי להוסיף מילה.</string>
+-	<string name="pref_hack_auto_disable_composing">השבתת חיבור טקסט אוטומטית</string>
+-	<string name="pref_hack_send_with_enter_in_chat_apps">שליחה עם OK באפליקציות צ\'אט</string>
+-	<string name="pref_hack_send_with_enter_in_chat_apps_summary">שליחת הודעות באפליקציות צ\'אט באמצעות לחיצה על OK או על הכפתור המרכזי של ה־D-Pad. (לא נתמך בחלק מהאפליקציות)</string>
+-	<string name="pref_show_suggestions_abc">הצגת הצעות לאותיות</string>
+-	<string name="pref_auto_trim_trailing_space">הסרה אוטומטית של רווחים בסוף</string>
+-	<string name="edit_word_invalid_characters">לא ניתן לערוך \"%1$s\" כאשר השפה היא \"%2$s\".</string>
+-	<string name="edit_word_not_available_in_language">עריכת מילים אינה אפשרית בשפה זו.</string>
+-	<string name="dictionary_import_raise_import_limits">הגדלת מגבלות הייבוא</string>
+-	<string name="dictionary_import_cancel">ביטול הייבוא</string>
+-	<string name="pref_auto_mind_reading">קריאת מחשבות</string>
+-	<string name="accessibility_key_right">חץ ימינה</string>
+-	<string name="accessibility_mode_123">מספרים</string>
+-	<string name="accessibility_mode_predictive">%1$s – מצב חיזוי</string>
+-	<string name="accessibility_mode_recomposing">עריכת מילה: %1$s</string>
+-	<string name="accessibility_text_case_lower">אותיות קטנות</string>
+-	<string name="accessibility_text_case_upper">אותיות גדולות</string>
+-	<string name="function_txt_select_all">בחר הכול</string>
+-	<string name="function_txt_select_previous_char">בחר תו קודם</string>
+-	<string name="function_txt_select_previous_word">בחר מילה קודמת</string>
+-	<string name="function_txt_select_next_char">בחר תו הבא</string>
+-	<string name="function_txt_select_next_word">בחר מילה הבאה</string>
+-	<string name="function_txt_select_none">בטל בחירה</string>
+-	<string name="function_txt_cut">גזור</string>
+-	<string name="function_txt_copy">העתק</string>
+-	<string name="accessibility_key_left">חץ שמאלה</string>
+-	<string name="pref_auto_mind_reading_complete_summary">הצגת השלמות מילים לאחר הקלדת האות הראשונה. (לא זמין בכל השפות)</string>
+-	<string name="pref_auto_mind_reading_in_all_fields_summary">אפליקציות מסוימות עשויות לבקש שלא להציג חיזוי מילים בשדות טקסט מסוימים. אפשרות זו מתעלמת מבקשות אלה ומפעילה חיזוי בכל שדות הטקסט.</string>
+-	<string name="pref_auto_mind_reading_sort_predictions_last">הצגת השלמות אוטומטיות אחרונות</string>
+-	<string name="pref_auto_mind_reading_sort_predictions_last_summary_on">הצגת השלמות אפשריות בסוף רשימת ההצעות.</string>
+-	<string name="pref_auto_mind_reading_summary">הגדרת חיזוי המילה הבאה. (במכשירים חלשים יותר, תכונה זו עלולה לגרום להשהיה בהקלדה ולצרוך את הסוללה מהר יותר)</string>
+-	<string name="pref_auto_mind_reading_guess">חיזוי המילה הבאה</string>
+-	<string name="pref_auto_mind_reading_guess_summary">הצגת חיזויים למילה הבאה לפני שמתחילים להקליד. (לא זמין בכל השפות)</string>
+-	<string name="pref_auto_mind_reading_complete">השלמה אוטומטית</string>
+-	<string name="pref_auto_mind_reading_in_all_fields">הפעל בכל שדות הטקסט</string>
+-	<string name="pref_category_unfolded_appearance">מראה במצב פתוח</string>
+-	<string name="pref_category_unfolded_appearance_summary">הגדרת המראה כאשר המכשיר פתוח.</string>
+-	<string name="pref_predict_top_words">זכירת מילים נפוצות</string>
++<resources>
++	<string name="app_settings">TT9 הגדרות</string>
++	<string name="pref_font_size_large">גדול</string>
++	<string name="completed">הסתיים</string>
++	<string name="loading">טוען…</string>
++	<string name="version_info">%1$s\nנוצר על ידי דימו קראיבנוב ותורמים מכל רחבי העולם.</string>
++	<string name="error_unexpected">אירעה שגיאה לא צפויה.</string>
++
++	<string name="accessibility_text_case_capital">אות ראשונה גדולה</string>
++	<string name="function_toggle_predictive_mode">החלפת מצב חיזוי</string>
++	<string name="add_word_add">הוסף</string>
++	<string name="add_word_confirm">האם להוסיף את המילה \"%1$s\" ל-%2$s?</string>
++	<string name="add_word_no_selection">הזיזו את הסמן בתוך מילה כדי להוסיף אותה.</string>
++	<string name="add_word_blank">מילה ריקה לא נוספה</string>
++	<string name="add_word_exist">המילה \"%1$s\" כבר קיימת במילון.</string>
++	<string name="add_word_success">%1$s נוסף.</string>
++	<string name="add_word_title">הוסף מילה</string>
++
++	<string name="edit_word_no_selection">הזז את הסמן לתוך מילה כדי לערוך אותה.</string>
++	<string name="commands_clipboard_is_empty">לוח הגזירים ריק.</string>
++	<string name="commands_select_command">לבחור פקודה</string>
++	<string name="pref_category_about">אודות</string>
++	<string name="pref_category_abc_mode">מצב אבג</string>
++	<string name="pref_category_colors">צבעים</string>
++	<string name="pref_category_custom_words">מילים שהוספו</string>
++	<string name="pref_category_delete_words">מחק מילים שהוספו</string>
++	<string name="pref_category_fn_key_order">סדר מקשי פונקציה</string>
++	<string name="pref_category_hacks">הגדרות תאימות</string>
++	<string name="pref_category_appearance">מראה</string>
++	<string name="pref_category_keypad_onscreen">מקשים על המסך</string>
++	<string name="pref_category_predictive_mode">מצב חיזוי</string>
++	<string name="pref_category_function_keys">בחר מקשי קיצור</string>
++	<string name="pref_category_key_appearance">מקשים</string>
++	<string name="pref_category_key_chars_summary">הוספת אותיות נוספות למקשים 2–9. סידור מחדש, הוספה והסרה של תווים מיוחדים במקשים 0 ו־1.</string>
++	<string name="pref_category_keypad">מקלדת</string>
++
++	<string name="pref_category_typing">הקלדה</string>
++	<string name="pref_abc_auto_accept">בחירת אותיות אוטומטית</string>
++	<string name="pref_abc_auto_accept_off">כבויה</string>
++	<string name="pref_abc_auto_accept_fastest">מאוד מהיר</string>
++	<string name="pref_abc_auto_accept_fast">מהיר</string>
++	<string name="pref_abc_auto_accept_normal">בינוני</string>
++	<string name="pref_abc_auto_accept_slow">איטי</string>
++	<string name="pref_allow_composing_text">הצגת טקסט בהרכבה</string>
++	<string name="pref_allow_composing_text_summary">הצגת מילים בשדות טקסט בזמן ההקלדה. כאשר האפשרות מושבתת, המילים יוצגו רק לאחר לחיצה על OK או רווח.</string>
++	<string name="pref_allow_system_tap_sound">צליל Android בעת לחיצה על מקש</string>
++	<string name="pref_allow_system_tap_sound_summary">מאפשר ל-Android להשמיע צליל בעת לחיצה על מקש במקלדת.</string>
++	<string name="pref_alternative_suggestion_scrolling">שיטת גלילת מילים אלטרנטיבית</string>
++	<string name="pref_alternative_suggestion_scrolling_summary">הפעל אם לפעמים אי אפשר לראות את כל ההצעות או יש בעיות בגלילתן.</string>
++	<string name="pref_arrows_left_right_summary">הצגת מקשי חצים שמאלה/ימינה לגלילת ההצעות או להזזת סמן הטקסט אופקית.</string>
++	<string name="pref_arrows_up_down_summary">לאפשר החלקה למעלה/למטה על מקש OK לסינון הצעות או להזזת סמן הטקסט אנכית.</string>
++	<string name="pref_auto_mind_reading_sort_predictions_last_summary_off">הצגת ההשלמות הסבירות ביותר בתחילת רשימת ההצעות.</string>
++	<string name="pref_auto_space">רווח אוטומטי</string>
++	<string name="pref_auto_space_summary">הוסף רווח אוטומטית לאחר סימני פיסוק או מילים.</string>
++	<string name="pref_auto_text_case">שימוש אוטומטי באותיות רישיות</string>
++	<string name="pref_auto_text_case_summary">התחל משפטים באופן אוטומטי באות גדולה. (לא אפשרי בכל השפות)</string>
++	<string name="pref_auto_capitals_after_newline">רישיות אוטומטיות בכל שורה</string>
++	<string name="pref_auto_capitals_after_newline_summary">להתחיל כל שורה באות ראשונה גדולה, גם אם היא באמצע משפט.</string>
++	<string name="pref_backspace_recomposing">עריכת מילים</string>
++	<string name="pref_backspace_recomposing_summary">ללחוץ על Backspace בסוף מילה כדי לערוך אותה. (לא אפשרי בחלק מהאפליקציות ובטקסט רב-לשוני)</string>
++	<string name="pref_choose_languages">שפות</string>
++	<string name="pref_drag_resize_summary">לגרור את שורת המצב או את מקש ההגדרות כדי למזער את המקלדת או להתאים את מיקומה על המסך.</string>
++	<string name="pref_double_tap_resize_summary">הקשה פעמיים על שורת המצב כדי להגדיל או להקטין את המקלדת כשאין הצעות מוצגות.</string>
++	<string name="pref_double_zero_char">תו ללחיצה מרובה על מקש 0</string>
++	<string name="pref_hold_to_type_summary">מאפשר להקליד ספרות או להפעיל פונקציות של האפליקציה על ידי החזקת מקשי המספרים. השבת אם המכשיר מזהה בטעות לחיצות קצרות כהחזקה.</string>
++	<string name="pref_key_shadows">צללים מתחת למקשים</string>
++	<string name="pref_keyboard_preview">תצוגה מקדימה</string>
++	<string name="pref_layout">סוג פריסה</string>
++	<string name="pref_layout_numpad">לוח ספרות (מודרני)</string>
++	<string name="pref_layout_small">מקשי פונקציה</string>
++	<string name="pref_layout_stealth">מצב בלתי נראה</string>
++	<string name="pref_layout_tray">רשימת מילים בלבד</string>
++	<string name="pref_haptic_feedback_summary">לרטוט בעת לחיצה על מקש וירטואלי. (לא אפשרי בכל המכשירים)</string>
++	<string name="pref_haptic_feedback_problematic_summary">רטט עלול לגרום לקריסות במכשיר שלך. הפעל על אחריותך.</string>
++	<string name="pref_hardware_key_visual_feedback">הצגת לחיצות מקשים</string>
++	<string name="pref_hardware_key_visual_feedback_summary">לחיצה על מקש פיזי תדגיש את המקש המקביל על המסך.</string>
++	<string name="pref_help">עזרה</string>
++
++	<string name="pref_numpad_shape_long_space">מקש רווח ארוך</string>
++	<string name="pref_numpad_width">רוחב</string>
++	<string name="pref_one_key_emoji_simple">רשימה קצרה</string>
++	<string name="pref_predict_top_words_summary">זוכר מילים נפוצות כדי לשפר את דיוק ההצעות.</string>
++	<string name="pref_predict_word_pairs">ללמוד צמדי מילים</string>
++	<string name="pref_predict_word_pairs_summary">לזכור ביטויים נפוצים כדי לשפר את דיוק ההצעות.</string>
++	<string name="pref_predictive_auto_accept">בחירת מילים אוטומטית</string>
++	<string name="pref_privacy_policy">מדיניות פרטיות</string>
++	<string name="pref_quick_switch_language_summary">לחיצה על מקש השפה תעביר אוטומטית לשפה הבאה במקום להציג חלון קופץ עם כל השפות הפעילות.</string>
++	<string name="pref_show_suggestions_abc_summary">הצגת אותיות אפשריות בסרגל ההצעות בעת לחיצה על מקש.</string>
++	<string name="pref_status_icon">סמל מצב</string>
++	<string name="pref_status_icon_summary">הצגת סמל כאשר קלט המקלדת פעיל.</string>
++	<string name="pref_suggestion_font_size">גודל גופן להצעות</string>
++	<string name="pref_suggestion_smooth_scroll">גלילה חלקה של הצעות</string>
++	<string name="pref_upside_down_keys">להפוך את סדר המקשים</string>
++	<string name="pref_upside_down_keys_summary">עבור מקשי מספר במחשב עם 7–8–9 למעלה, במקום 1–2–3.</string>
++	<string name="pref_color_scheme_device_light">בהיר של המערכת</string>
++	<string name="dictionary_cancel_load">ביטול טעינה</string>
++	<string name="dictionary_load_bad_char">הטעינה נכשלה. מילה לא חוקית בשורה %1$d עבור \"%2$s\".</string>
++	<string name="dictionary_load_error">נכשלה טעינת המילון עבור \"%1$s\" (%2$s).</string>
++	<string name="dictionary_load_error_short">טעינת %1$s נכשלה</string>
++	<string name="dictionary_load_no_internet">נכשל בהורדת המילון עבור השפה \"%1$s\". בדוק את חיבור האינטרנט.</string>
++	<string name="dictionary_load_cancelled">טעינת המילון בוטלה</string>
++	<string name="dictionary_loaded">טעינת המילון הושלמה.</string>
++	<string name="dictionary_loading">טוען מילון (%1$s)…</string>
++	<string name="dictionary_loading_indeterminate">טוען מילון</string>
++	<string name="dictionary_loading_please_wait">אנא המתינו עד שהמילון יטען.</string>
++	<string name="key_chars_after_group">אחרי הקבוצה (לא חובה)</string>
++	<string name="setup_keyboard_status">מצב</string>
++	<string name="setup_default_keyboard">בחר מקלדת ברירת מחדל</string>
++	<string name="dictionary_loading_short">טוען / %1$s… %2$d</string>
++	<string name="dictionary_load_title">טען את הנבחרים</string>
++	<string name="dictionary_not_found">הטעינה נכשלה, לא נמצא מילון עבור \"%1$s\".</string>
++	<string name="dictionary_truncate_title">מחק הכל</string>
++	<string name="dictionary_truncate_unselected">מחק את מה שלא נבחר</string>
++	<string name="dictionary_truncated">המילון נמחק בהצלחה.</string>
++
++	<string name="dictionary_truncating">המחיקה מתבצעת…</string>
++	<string name="add_word_not_available_in_language">אין אפשרות להוסיף מילים בשפה זו.</string>
++	<string name="function_backspace">לחצן מחיקה</string>
++	<string name="function_next_suggestion">ההצעה הבאה</string>
++	<string name="function_next_language">לחצן למעבר לשפה הבאה</string>
++	<string name="function_next_mode">מצב קלט הבא</string>
++	<string name="function_reassign">הקצה מחדש</string>
++	<string name="function_add_word">לחצן הוספת מילה</string>
++	<string name="function_show_emojis">הצג אימוג׳ים</string>
++	<string name="function_show_settings">לחצן הצגת הגדרות</string>
++	<string name="function_redo">ביצוע חוזר (Redo)</string>
++	<string name="function_voice_input">קלט קולי</string>
++	<string name="function_reset_keys_title">שחזור לחצני ברירת מחדל</string>
++	<string name="function_reset_keys_done">הגדרות ברירת המחדל שוחזרו.</string>
++
++	<string name="setup_tt9_on">%1$s מופעל</string>
++	<string name="setup_tt9_off">%1$s מושבת</string>
++	<string name="setup_click_here_to_enable">לחץ כאן כדי להפעיל את TT9 מהגדרות Android.</string>
++	<string name="setup_spell_checker">בודק איות מערכת</string>
++	<string name="setup_spell_checker_on">בודק האיות של המערכת מדגיש טקסט בקו אדום ועלול למנוע הוספת מילים חדשות. הקש כדי להשבית.</string>
++	<string name="setup_spell_checker_off">מנוטרל</string>
++	<string name="key_key">לחצן</string>
++	<string name="key_hold_key">(החזק)</string>
++	<string name="key_back">חזור</string>
++	<string name="key_call">חיוג</string>
++
++	<string name="key_channel_down">הערוץ הקודם</string>
++	<string name="key_channel_up">הערוץ הבא</string>
++	<string name="key_volume_down">הנמכת עוצמת הקול</string>
++	<string name="key_volume_up">הגברת עוצמת הקול</string>
++	<string name="char_newline">שורה חדשה</string>
++	<string name="char_space">רווח</string>
++	<string name="pref_category_setup">הגדרה ראשונית</string>
++	<string name="pref_color_scheme">ערכת נושא</string>
++	<string name="pref_dark_theme_auto">אוטומטי</string>
++	<string name="dictionary_export">ייצוא שנבחר</string>
++	<string name="dictionary_export_custom_words">יצוא</string>
++	<string name="dictionary_export_custom_words_summary">ייצוא CSV עם כל המילים שנוספו ל: \"%1$s\".</string>
++	<string name="dictionary_export_failed">נכשל בייצוא</string>
++	<string name="dictionary_export_failed_more_info">למידע נוסף, הפעל מצב איתור באגים וראה את הלוגים.</string>
++	<string name="dictionary_import_failed">הייבוא נכשל.</string>
++	<string name="dictionary_import_finished">הייבוא הושלם.</string>
++	<string name="dictionary_import_error_browsing_error">שגיאת בורר הקבצים של Android.</string>
++	<string name="dictionary_import_error_cannot_read_file">לא ניתן לפתוח את הקובץ שנבחר.</string>
++	<string name="dictionary_import_error_file_too_long">מספר המילים חורג מהמכסה המקסימלית של %1$d.</string>
++	<string name="dictionary_import_error_malformed_line">תבנית מילה בלתי צפויה: \"%1$s\" בשורה %2$d.</string>
++	<string name="dictionary_import_error_too_many_words">אחסון המילים שהתווספו מלא. אינך יכול לייבא עוד מילים.</string>
++	<string name="delete">מחיקה</string>
++	<string name="dictionary_import_raise_import_limits_summary">הגדלת מספר המילים המרבי לכל קובץ מ־%1$d ל־%2$d ואת מספר המילים הכולל מ־%3$d ל־%4$d.\nאזהרה! ייבוא של יותר מדי מילים עלול לגרום להאטה בהקלדה.</string>
++	<string name="delete_words_link_summary">מצא ומחק מילים שכתובות בטעות או שאינן נדרשות.</string>
++	<string name="search_results">תוצאות חיפוש</string>
++	<string name="search_results_void">אין תוצאות.</string>
++	<string name="delete_words_deleted_confirm_deletion_title">אישור מחיקה</string>
++	<string name="delete_words_deleted_confirm_deletion_question">האם אתה בטוח שברצונך להסיר את \"%1$s\"?</string>
++	<string name="delete_words_deleted_x">\"%1$s\" נמחקה.</string>
++	<string name="delete_words_deletion_failed">לא ניתן היה למחוק את המילה.</string>
++	<string name="dictionary_update_message">עדכון למילון זמין עבור \"%1$s\"</string>
++	<string name="dictionary_update_update">טען</string>
++	<string name="donate_title">תרומה</string>
++	<string name="pref_hack_always_on_top">נראה תמיד</string>
++	<string name="pref_hack_always_on_top_summary">אל תאפשר ליישומים אחרים לכסות %1$s או לדחות אותו מהמסך.</string>
++	<string name="pref_hack_auto_disable_composing_summary">השבתת חיבור טקסט אוטומטית כאשר אפליקציה גורמת לבעיות בהקלדה.</string>
++	<string name="pref_hack_key_pad_debounce_time">הגנה מפני חזרת מפתח בשוגג</string>
++	<string name="pref_hack_key_pad_debounce_off">כבוי</string>
++	<string name="dictionary_export_finished">הייצוא הושלם</string>
++	<string name="dictionary_export_finished_more_info">המילים יוצאות ל: \"%1$s\".</string>
++	<string name="dictionary_export_generating_csv">מייצא CSV…</string>
++	<string name="dictionary_export_generating_csv_for_language">מייצא CSV (%1$s)…</string>
++	<string name="pref_category_layout">תצורת המקלדת על המסך</string>
++	<string name="pref_numpad_key_font_size">גודל גופן</string>
++	<string name="pref_numpad_key_height">גובה</string>
++	<string name="pref_numpad_fn_key_width">רוחב מקשי האותיות</string>
++	<string name="pref_font_size">גודל הגופן בהגדרות</string>
++	<string name="pref_font_size_default">ברירת מחדל</string>
++	<string name="function_show_command_palette">הצג רשימת פקודות</string>
++	<string name="key_red">כפתור אדום</string>
++	<string name="key_green">כפתור ירוק</string>
++	<string name="key_yellow">כפתור צהוב</string>
++	<string name="key_blue">כפתור כחול</string>
++	<string name="key_volume_mute">כפתור השתק</string>
++	<string name="virtual_key_space_korean">רווח</string>
++	<string name="voice_input_listening">האזנה</string>
 +	<string name="voice_hold_preparing">מתכונן… המשיכו להחזיק</string>
 +	<string name="voice_hold_listening">מקשיב… שחררו לסיום</string>
 +	<string name="voice_hold_released_before_ready">שחררתם מוקדם מדי. חכו להאזנה.</string>
@@ -43522,9 +44774,138 @@ diff --git a/app/src/main/res/values-iw/strings.xml b/app/src/main/res/values-iw
 +	<string name="voice_preparation_timeout">ההכתבה לא התחילה בזמן. נסו שוב.</string>
 +	<string name="voice_capture_limit">חלפו 30 שניות. לא הוזן טקסט.</string>
 +	<string name="voice_no_speech">לא זוהה דיבור. החזיקו את מקש המועדפים ונסו שוב.</string>
- 	<string name="voice_input_mic_permission_is_needed">עליך להעניק למיקרופון הרשאה להשתמש בקלט קולי.</string>
- 	<string name="voice_input_error_incompatible_voice_service">עוזר קולי לא תואם</string>
- 	<string name="voice_input_error_generic">שגיאת קלט קולי</string>
++	<string name="voice_input_mic_permission_is_needed">עליך להעניק למיקרופון הרשאה להשתמש בקלט קולי.</string>
++	<string name="voice_input_error_incompatible_voice_service">עוזר קולי לא תואם</string>
++	<string name="voice_input_error_generic">שגיאת קלט קולי</string>
++	<string name="voice_input_error_no_permissions">אין הרשאת מיקרופון</string>
++	<string name="voice_input_error_language_not_supported">השפה אינה נתמכת</string>
++	<string name="voice_input_error_language_missing">השפה חסרה במכשיר</string>
++	<string name="voice_input_error_network_failed">חיבור הרשת נכשל</string>
++	<string name="voice_input_error_no_network">אין חיבור לאינטרנט</string>
++	<string name="voice_input_error_not_available">קלט קולי אינו זמין</string>
++	<string name="voice_input_stopping">מכבה את המיקרופון…</string>
++	<string name="pref_haptic_feedback">רטט</string>
++	<string name="pref_numpad_alignment">יישור</string>
++	<string name="tutorial_classic_voice_input">החלקה ימינה להפעלת קלט קולי.</string>
++	<string name="virtual_numpad_alignment_center">באמצע</string>
++	<string name="virtual_numpad_alignment_left">שמאלה</string>
++	<string name="virtual_numpad_alignment_right">ימינה</string>
++	<string name="function_select_keyboard">בחירת מקלדת</string>
++	<string name="add_word_no_confirmation">להוסיף ללא אישור</string>
++	<string name="dictionary_import_canceled">הייבוא בוטל.</string>
++	<string name="dictionary_import_custom_words">לְיַבֵּא</string>
++	<string name="dictionary_import_custom_words_summary">ייבוא מילים מקובץ CSV שיוצא קודם לכן.</string>
++	<string name="dictionary_import_progress">מייבא CSV (%1$s)…</string>
++	<string name="dictionary_import_running">מייבא CSV…</string>
++	<string name="help_url_copied">הקישור הועתק.</string>
++	<string name="key_chars_key_2_9">מקשים #2–#9</string>
++	<string name="language_selection_language_loaded">(נטען)</string>
++	<string name="language_selection_title">הפעל שפות</string>
++	<string name="language_selection_words">מילים</string>
++	<string name="pref_auto_trim_trailing_space_summary">הסרה אוטומטית של רווחים מיותרים בעת הזזת הסמן לאחור.</string>
++	<string name="pref_backspace_acceleration">מחיקה מהירה</string>
++	<string name="pref_backspace_acceleration_summary">למחוק מילים שלמות על ידי החזקת Backspace או החלקה עליו. (לא נתמך בחלק מהאפליקציות)</string>
++	<string name="pref_category_key_chars">תווי מקשים</string>
++	<string name="language_popup_title">בחר שפה</string>
++	<string name="key_chars_error_cannot_be_empty">הרשימה לא יכולה להיות ריקה.</string>
++	<string name="key_chars_include_newline">כלול שורת חדשה</string>
++	<string name="key_chars_include_tab">כלול טאב</string>
++	<string name="key_chars_whitespace_will_be_added_automatically">תו הרווח יתווסף אוטומטית בתחילת הרשימה.</string>
++	<string name="key_chars_error_mandatory_char_missing">תו חובה חסר: %1$s</string>
++	<string name="key_chars_error_mandatory_chars_missing">תווי חובה חסרים:%1$s</string>
++	<string name="key_chars_save_error">שמירת רשימת התווים נכשלה.</string>
++	<string name="key_chars_key_1">מקש #1</string>
++	<string name="key_chars_key_0">מקש #0</string>
++	<string name="fn_key_order_restore_default">שחזר את הסדר המוגדר כברירת מחדל</string>
++	<string name="language">שפה</string>
++	<string name="key_chars_error_only_letters_allowed">רק אותיות מותרות.</string>
++	<string name="key_chars_error_repeating_letters_not_allowed">אותיות חוזרות אינן מותרות.</string>
++	<string name="key_chars_restore_default_for">שחזר תווי ברירת מחדל עבור %1$s</string>
++	<string name="key_chars_save">שמור תווים עבור %1$s</string>
++	<string name="key_chars_error_forbidden_char">תו אסור:%1$s</string>
++	<string name="key_chars_error_forbidden_chars">תווים אסורים:%1$s</string>
++	<string name="function_edit_word">עריכת מילה</string>
++	<string name="function_hide_keyboard">הסתר מקלדת</string>
++	<string name="function_filter_suggestions">סינון הצעות</string>
++	<string name="function_filter_suggestions_not_available">לא ניתן לסנן בשפה זו.</string>
++	<string name="pref_category_geometry">גיאומטריה</string>
++	<string name="pref_numpad_shape">צורה</string>
++	<string name="pref_numpad_shape_square">ריבוע</string>
++	<string name="pref_numpad_shape_v">צורת V</string>
++	<string name="pref_arrows_left_right">חצים שמאלה/ימינה</string>
++	<string name="donate_summary">אם אתה אוהב %1$s, אתה יכול לקנות לי בירה.</string>
++	<string name="donate_hold_to_open">לחצו והחזיקו כדי לפתוח בדפדפן.</string>
++	<string name="fn_key_order_error_duplicate_key">לא ניתן להשתמש באותם מקשים פעמיים.</string>
++	<string name="fn_key_order_legend">מקרא:</string>
++	<string name="fn_key_order_preview_tip">טיפ: לאחר שינוי סדר המקשים בעמודה 1, הקש על עמודה 2 כדי לראות את התוצאה מיד (או להפך).</string>
++	<string name="function_already_assigned">המקש \"%1$s\" כבר מוקצה לפונקציה \"%2$s\". האם ברצונך להקצות אותו ל-“%3$s”?</string>
++	<string name="function_assign_instructions">* לחצו או החזיקו מקש כדי להקצות אותו לפונקציה \"%1$s\". \n\n* לחצו 0 כדי לבטל. \n\n* לחצו 2 כדי להשבית את הפונקציה.</string>
++	<string name="function_filter_clear">נקה מסנן</string>
++	<string name="function_edit_text">כלי לוח הגזירים</string>
++	<string name="function_previous_suggestion">הצעה קודמת</string>
++	<string name="pref_bottom_padding_portrait">ריווח מתחת (תצוגה אנכית)</string>
++	<string name="pref_drag_resize">גרירה לשינוי גודל</string>
++	<string name="function_txt_paste">הדבק</string>
++	<string name="function_undo">ביטול (Undo)</string>
++	<string name="fn_key_order_column_2">עמודה 2</string>
++	<string name="fn_key_order_error_wrong_key_count">העמודה יכולה להכיל לכל היותר 4 מקשים.</string>
++	<string name="fn_key_order_error_unsupported_key_code">רק המקשים המפורטים למטה מותרים.</string>
++	<string name="fn_key_order_error_key_on_both_sides">לא ניתן למקם מקש אחד בשתי העמודות.</string>
++	<string name="fn_key_order_column_1">עמודה 1</string>
++	<string name="pref_quick_switch_language">החלפה מהירה של שפות</string>
++	<string name="key_chars_initial_chars">תווי התחלה</string>
++	<string name="key_chars_group">תוים מקובצים (לא חובה)</string>
++	<string name="pref_category_keypad_hardware">מקשים פיזיים</string>
++	<string name="pref_one_key_emoji">אימוג\'ים</string>
++	<string name="pref_one_key_emoji_none">מושבתים</string>
++	<string name="pref_hold_to_type">החזקת מקשי המספרים</string>
++	<string name="pref_color_scheme_device_dark">כהה של המערכת</string>
++	<string name="click_here_for_preview">לחץ כאן לתצוגה מקדימה</string>
++	<string name="pref_double_tap_resize">הקשה כפולה לשינוי גודל</string>
++	<string name="pref_layout_classic">לוח ספרות (רטרו)</string>
++	<string name="pref_arrows_up_down">חצים למעלה/למטה</string>
++	<string name="tutorial_close">הבנתי!</string>
++	<string name="tutorial_classic_title">צעדים ראשונים</string>
++	<string name="tutorial_classic_OK_swipe">כאשר אין הצעות, החלקה למעלה/למטה להזזת הסמן.\n\nכאשר יש הצעות, החלקה למעלה לסינון ההצעות או למטה לניקוי הסינון.</string>
++	<string name="tutorial_classic_add_word">החלקה שמאלה כדי להוסיף מילה.</string>
++	<string name="pref_hack_auto_disable_composing">השבתת חיבור טקסט אוטומטית</string>
++	<string name="pref_hack_send_with_enter_in_chat_apps">שליחה עם OK באפליקציות צ\'אט</string>
++	<string name="pref_hack_send_with_enter_in_chat_apps_summary">שליחת הודעות באפליקציות צ\'אט באמצעות לחיצה על OK או על הכפתור המרכזי של ה־D-Pad. (לא נתמך בחלק מהאפליקציות)</string>
++	<string name="pref_show_suggestions_abc">הצגת הצעות לאותיות</string>
++	<string name="pref_auto_trim_trailing_space">הסרה אוטומטית של רווחים בסוף</string>
++	<string name="edit_word_invalid_characters">לא ניתן לערוך \"%1$s\" כאשר השפה היא \"%2$s\".</string>
++	<string name="edit_word_not_available_in_language">עריכת מילים אינה אפשרית בשפה זו.</string>
++	<string name="dictionary_import_raise_import_limits">הגדלת מגבלות הייבוא</string>
++	<string name="dictionary_import_cancel">ביטול הייבוא</string>
++	<string name="pref_auto_mind_reading">קריאת מחשבות</string>
++	<string name="accessibility_key_right">חץ ימינה</string>
++	<string name="accessibility_mode_123">מספרים</string>
++	<string name="accessibility_mode_predictive">%1$s – מצב חיזוי</string>
++	<string name="accessibility_mode_recomposing">עריכת מילה: %1$s</string>
++	<string name="accessibility_text_case_lower">אותיות קטנות</string>
++	<string name="accessibility_text_case_upper">אותיות גדולות</string>
++	<string name="function_txt_select_all">בחר הכול</string>
++	<string name="function_txt_select_previous_char">בחר תו קודם</string>
++	<string name="function_txt_select_previous_word">בחר מילה קודמת</string>
++	<string name="function_txt_select_next_char">בחר תו הבא</string>
++	<string name="function_txt_select_next_word">בחר מילה הבאה</string>
++	<string name="function_txt_select_none">בטל בחירה</string>
++	<string name="function_txt_cut">גזור</string>
++	<string name="function_txt_copy">העתק</string>
++	<string name="accessibility_key_left">חץ שמאלה</string>
++	<string name="pref_auto_mind_reading_complete_summary">הצגת השלמות מילים לאחר הקלדת האות הראשונה. (לא זמין בכל השפות)</string>
++	<string name="pref_auto_mind_reading_in_all_fields_summary">אפליקציות מסוימות עשויות לבקש שלא להציג חיזוי מילים בשדות טקסט מסוימים. אפשרות זו מתעלמת מבקשות אלה ומפעילה חיזוי בכל שדות הטקסט.</string>
++	<string name="pref_auto_mind_reading_sort_predictions_last">הצגת השלמות אוטומטיות אחרונות</string>
++	<string name="pref_auto_mind_reading_sort_predictions_last_summary_on">הצגת השלמות אפשריות בסוף רשימת ההצעות.</string>
++	<string name="pref_auto_mind_reading_summary">הגדרת חיזוי המילה הבאה. (במכשירים חלשים יותר, תכונה זו עלולה לגרום להשהיה בהקלדה ולצרוך את הסוללה מהר יותר)</string>
++	<string name="pref_auto_mind_reading_guess">חיזוי המילה הבאה</string>
++	<string name="pref_auto_mind_reading_guess_summary">הצגת חיזויים למילה הבאה לפני שמתחילים להקליד. (לא זמין בכל השפות)</string>
++	<string name="pref_auto_mind_reading_complete">השלמה אוטומטית</string>
++	<string name="pref_auto_mind_reading_in_all_fields">הפעל בכל שדות הטקסט</string>
++	<string name="pref_category_unfolded_appearance">מראה במצב פתוח</string>
++	<string name="pref_category_unfolded_appearance_summary">הגדרת המראה כאשר המכשיר פתוח.</string>
++	<string name="pref_predict_top_words">זכירת מילים נפוצות</string>
+ </resources>
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/main/StaticMainView.java b/app/src/main/java/io/github/sspanak/tt9/ui/main/StaticMainView.java
 index e25bbf43..a0822168 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ui/main/StaticMainView.java
@@ -45412,5 +46793,2344 @@ index 816575d249ca41aef2f05685333114039f9f17fe..014522f7b6ff3a16a4e8be472240b59a
 +			Logger.d(LOG_TAG, "Cannot show a popup dialog after the IME window detached.");
 +			return null;
 +		}
++	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/db/DataStore.java b/app/src/main/java/io/github/sspanak/tt9/db/DataStore.java
+index 0048925c495aa3e80fa1cc63df8e75147f7a1e17..5520cef615a6afe78b2361abed621fb465112be4 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/db/DataStore.java
++++ b/app/src/main/java/io/github/sspanak/tt9/db/DataStore.java
+@@ -1,198 +1,195 @@
+ package io.github.sspanak.tt9.db;
+-
+-import android.content.Context;
+-import android.os.CancellationSignal;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-
+-import java.util.ArrayList;
+-import java.util.concurrent.ExecutorService;
+-import java.util.concurrent.Future;
+-import java.util.concurrent.RejectedExecutionException;
+-import java.util.concurrent.TimeUnit;
+-import java.util.function.Consumer;
+-
+-import io.github.sspanak.tt9.db.entities.AddWordResult;
+-import io.github.sspanak.tt9.db.entities.CustomWord;
+-import io.github.sspanak.tt9.db.wordPairs.WordPairStore;
+-import io.github.sspanak.tt9.db.words.WordStore;
+-import io.github.sspanak.tt9.languages.Language;
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-import io.github.sspanak.tt9.util.Logger;
+-import io.github.sspanak.tt9.util.SupremeExecutor;
+-
+-public class DataStore {
+-	private final static String LOG_TAG = DataStore.class.getSimpleName();
+-
+-	private static ExecutorService executor;
+-
+-	@Nullable private static Future<?> getWordsTask;
+-	@NonNull private static CancellationSignal getWordsCancellationSignal = new CancellationSignal();
+-
+-	private static WordPairStore pairs;
+-	private static WordStore words;
+-
+-
+-	public static void init(@NonNull Context context) {
+-		executor = executor == null ? SupremeExecutor.get() : executor;
+-		pairs = pairs == null ? new WordPairStore(context.getApplicationContext()) : pairs;
+-		words = words == null ? new WordStore(context.getApplicationContext()) : words;
+-	}
+-
+-
+-	@Nullable
+-	private static Future<?> runInThread(@NonNull Runnable action) {
+-		if (executor == null || executor.isShutdown() || executor.isTerminated()) {
+-			Logger.e(LOG_TAG, "Cannot run a DataStore task when the executor is shutdown or NULL.");
+-			return null;
+-		}
+-
+-		try {
+-			return executor.submit(() -> {
+-				try {
+-					action.run();
+-				} catch (Exception e) {
+-					Logger.ex(LOG_TAG, "Error in DataStore task.", e);
+-				}
+-			});
+-		} catch (RejectedExecutionException e) {
+-			Logger.e(LOG_TAG, "Failed running async DataStore task. " + e);
+-			return null;
+-		}
+-	}
+-
+-
+-	private static void runInTransaction(@NonNull Runnable action, @NonNull Runnable onFinish, @NonNull String errorMessagePrefix) {
+-		runInThread(() -> {
+-			try {
+-				words.startTransaction();
+-				action.run();
+-				words.finishTransaction();
+-			} catch (Exception e) {
+-				words.failTransaction();
+-				Logger.e(LOG_TAG, errorMessagePrefix + " " + e.getMessage());
+-			}
+-			onFinish.run();
+-		});
+-	}
+-
+-
+-	public static void normalizeNext() {
+-		words.normalizeNext();
+-	}
+-
+-
+-	public static void getLastLanguageUpdateTime(Consumer<String> notification, Language language) {
+-		runInThread(() -> notification.accept(words.getLanguageFileHash(language)));
+-	}
+-
+-
+-	public static void deleteCustomWord(Runnable notification, Language language, String word) {
+-		runInThread(() -> {
+-			words.removeCustomWord(language, word);
+-			notification.run();
+-		});
+-	}
+-
+-
+-	public static void put(Consumer<AddWordResult> statusHandler, Language language, String word, boolean makeTopWord) {
+-		runInThread(() -> statusHandler.accept(words.put(language, word, makeTopWord)));
+-	}
+-
+-
+-	public static void makeTopWord(@NonNull Language language, @NonNull String word, @NonNull String sequence) {
+-		runInThread(() -> words.makeTopWord(language, word, sequence));
+-	}
+-
+-
+-	public static void getWords(Consumer<ArrayList<String>> dataHandler, Language language, String sequence, boolean onlyExactSequence, String filter, boolean orderByLength, int minWords, int maxWords) {
+-		if (getWordsTask != null && !getWordsTask.isDone()) {
+-			getWordsCancellationSignal.cancel();
+-		}
+-
+-		getWordsCancellationSignal = new CancellationSignal();
+-		getWordsTask = runInThread(() -> getWordsSync(dataHandler, language, sequence, onlyExactSequence, filter, orderByLength, minWords, maxWords));
+-		runInThread(DataStore::setGetWordsTimeout);
+-	}
+-
+-
+-	private static void getWordsSync(Consumer<ArrayList<String>> dataHandler, Language language, String sequence, boolean onlyExactSequence, String filter, boolean orderByLength, int minWords, int maxWords) {
+-		try {
+-			ArrayList<String> data = words.getMany(getWordsCancellationSignal, language, sequence, onlyExactSequence, filter, orderByLength, minWords, maxWords);
+-			dataHandler.accept(data);
+-		} catch (Exception e) {
+-			Logger.e(LOG_TAG, "Error fetching words: " + e.getMessage());
+-		}
+-	}
+-
+-
+-	private static void setGetWordsTimeout() {
+-		if (getWordsTask == null) {
+-			return;
+-		}
+-
+-		try {
+-			getWordsTask.get(SettingsStore.SLOW_QUERY_TIMEOUT, TimeUnit.MILLISECONDS);
+-		} catch (Exception e) {
+-			getWordsCancellationSignal.cancel();
+-			Logger.e(LOG_TAG, "Word loading timed out after " + SettingsStore.SLOW_QUERY_TIMEOUT + " ms.");
+-		}
+-	}
+-
+-
+-	public static void getCustomWords(Consumer<ArrayList<CustomWord>> dataHandler, String wordFilter, int maxWords) {
+-		runInThread(() -> dataHandler.accept(words.getSimilarCustom(wordFilter, maxWords)));
+-	}
+-
+-
+-	public static void countCustomWords(Consumer<Long> dataHandler) {
+-		runInThread(() -> dataHandler.accept(words.countCustom()));
+-	}
+-
+-
+-	public static void exists(Consumer<ArrayList<Integer>> dataHandler, ArrayList<Language> languages) {
+-		runInThread(() -> dataHandler.accept(words.exists(languages)));
+-	}
+-
+-
+-	@Nullable
+-	public static String getWord(@NonNull Language language, @NonNull String word, @NonNull String sequence) {
+-		return words.getWord(language, word, sequence);
+-	}
+-
+-
+-	public static void addWordPair(Language language, String word1, String word2, String sequence2) {
+-		pairs.add(language, word1, word2, sequence2);
+-	}
+-
+-
+-	public static String getWord2(Language language, String word1, String sequence2) {
+-		return pairs.getWord2(language, word1, sequence2);
+-	}
+-
+-
+-	public static void saveWordPairs() {
+-		pairs.save();
+-	}
+-
+-
+-	public static void loadWordPairs(ArrayList<Language> languages) {
+-		runInThread(() -> pairs.load(languages));
+-	}
+-
+-
+-	public static void clearWordPairCache() {
+-		pairs.clearCache();
+-	}
+-
+-
+-	public static void deleteWordPairs(@NonNull ArrayList<Language> languages, @NonNull Runnable onDeleted) {
+-		runInTransaction(() -> pairs.remove(languages), onDeleted, "Failed deleting word pairs.");
+-	}
+-
+-
+-	public static String getWordPairStats() {
+-		return pairs.toString();
+-	}
++
++import android.content.Context;
++import android.os.CancellationSignal;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import java.util.ArrayList;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Future;
++import java.util.concurrent.RejectedExecutionException;
++import java.util.concurrent.TimeUnit;
++import java.util.function.Consumer;
++
++import io.github.sspanak.tt9.db.entities.AddWordResult;
++import io.github.sspanak.tt9.db.entities.CustomWord;
++import io.github.sspanak.tt9.db.wordPairs.WordPairStore;
++import io.github.sspanak.tt9.db.words.WordStore;
++import io.github.sspanak.tt9.languages.Language;
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++import io.github.sspanak.tt9.util.Logger;
++import io.github.sspanak.tt9.util.SupremeExecutor;
++
++public class DataStore {
++	private final static String LOG_TAG = DataStore.class.getSimpleName();
++
++	private static ExecutorService executor;
++
++	@Nullable private static Future<?> getWordsTask;
++	@NonNull private static CancellationSignal getWordsCancellationSignal = new CancellationSignal();
++
++	private static WordPairStore pairs;
++	private static WordStore words;
++
++
++	public static void init(@NonNull Context context) {
++		executor = executor == null ? SupremeExecutor.get() : executor;
++		pairs = pairs == null ? new WordPairStore(context.getApplicationContext()) : pairs;
++		words = words == null ? new WordStore(context.getApplicationContext()) : words;
++	}
++
++
++	@Nullable
++	private static Future<?> runInThread(@NonNull Runnable action) {
++		if (executor == null || executor.isShutdown() || executor.isTerminated()) {
++			Logger.e(LOG_TAG, "Cannot run a DataStore task when the executor is shutdown or NULL.");
++			return null;
++		}
++
++		try {
++			return executor.submit(() -> {
++				try {
++					action.run();
++				} catch (Exception e) {
++					Logger.ex(LOG_TAG, "Error in DataStore task.", e);
++				}
++			});
++		} catch (RejectedExecutionException e) {
++			Logger.e(LOG_TAG, "Failed running async DataStore task. " + e);
++			return null;
++		}
++	}
++
++
++	private static void runInTransaction(@NonNull Runnable action, @NonNull Runnable onFinish, @NonNull String errorMessagePrefix) {
++		runInThread(() -> {
++			try {
++				words.startTransaction();
++				action.run();
++				words.finishTransaction();
++			} catch (Exception e) {
++				words.failTransaction();
++				Logger.e(LOG_TAG, errorMessagePrefix + " " + e.getMessage());
++			}
++			onFinish.run();
++		});
++	}
++
++
++	public static void normalizeNext() {
++		words.normalizeNext();
++	}
++
++
++	public static void getLastLanguageUpdateTime(Consumer<String> notification, Language language) {
++		runInThread(() -> notification.accept(words.getLanguageFileHash(language)));
++	}
++
++
++	public static void deleteCustomWord(Consumer<Boolean> notification, Language language, long wordId, String word) {
++		runInThread(() -> notification.accept(words.removeCustomWord(language, wordId, word)));
++	}
++
++
++	public static void put(Consumer<AddWordResult> statusHandler, Language language, String word, boolean makeTopWord) {
++		runInThread(() -> statusHandler.accept(words.put(language, word, makeTopWord)));
++	}
++
++
++	public static void makeTopWord(@NonNull Language language, @NonNull String word, @NonNull String sequence) {
++		runInThread(() -> words.makeTopWord(language, word, sequence));
++	}
++
++
++	public static void getWords(Consumer<ArrayList<String>> dataHandler, Language language, String sequence, boolean onlyExactSequence, String filter, boolean orderByLength, int minWords, int maxWords) {
++		if (getWordsTask != null && !getWordsTask.isDone()) {
++			getWordsCancellationSignal.cancel();
++		}
++
++		getWordsCancellationSignal = new CancellationSignal();
++		getWordsTask = runInThread(() -> getWordsSync(dataHandler, language, sequence, onlyExactSequence, filter, orderByLength, minWords, maxWords));
++		runInThread(DataStore::setGetWordsTimeout);
++	}
++
++
++	private static void getWordsSync(Consumer<ArrayList<String>> dataHandler, Language language, String sequence, boolean onlyExactSequence, String filter, boolean orderByLength, int minWords, int maxWords) {
++		try {
++			ArrayList<String> data = words.getMany(getWordsCancellationSignal, language, sequence, onlyExactSequence, filter, orderByLength, minWords, maxWords);
++			dataHandler.accept(data);
++		} catch (Exception e) {
++			Logger.e(LOG_TAG, "Error fetching words: " + e.getMessage());
++		}
++	}
++
++
++	private static void setGetWordsTimeout() {
++		if (getWordsTask == null) {
++			return;
++		}
++
++		try {
++			getWordsTask.get(SettingsStore.SLOW_QUERY_TIMEOUT, TimeUnit.MILLISECONDS);
++		} catch (Exception e) {
++			getWordsCancellationSignal.cancel();
++			Logger.e(LOG_TAG, "Word loading timed out after " + SettingsStore.SLOW_QUERY_TIMEOUT + " ms.");
++		}
++	}
++
++
++	public static void getCustomWords(Consumer<ArrayList<CustomWord>> dataHandler, String wordFilter, int maxWords) {
++		runInThread(() -> dataHandler.accept(words.getSimilarCustom(wordFilter, maxWords)));
++	}
++
++
++	public static void countCustomWords(Consumer<Long> dataHandler) {
++		runInThread(() -> dataHandler.accept(words.countCustom()));
++	}
++
++
++	public static void exists(Consumer<ArrayList<Integer>> dataHandler, ArrayList<Language> languages) {
++		runInThread(() -> dataHandler.accept(words.exists(languages)));
++	}
++
++
++	@Nullable
++	public static String getWord(@NonNull Language language, @NonNull String word, @NonNull String sequence) {
++		return words.getWord(language, word, sequence);
++	}
++
++
++	public static void addWordPair(Language language, String word1, String word2, String sequence2) {
++		pairs.add(language, word1, word2, sequence2);
++	}
++
++
++	public static String getWord2(Language language, String word1, String sequence2) {
++		return pairs.getWord2(language, word1, sequence2);
++	}
++
++
++	public static void saveWordPairs() {
++		pairs.save();
++	}
++
++
++	public static void loadWordPairs(ArrayList<Language> languages) {
++		runInThread(() -> pairs.load(languages));
++	}
++
++
++	public static void clearWordPairCache() {
++		pairs.clearCache();
++	}
++
++
++	public static void deleteWordPairs(@NonNull ArrayList<Language> languages, @NonNull Runnable onDeleted) {
++		runInTransaction(() -> pairs.remove(languages), onDeleted, "Failed deleting word pairs.");
++	}
++
++
++	public static String getWordPairStats() {
++		return pairs.toString();
++	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/db/entities/CustomWord.java b/app/src/main/java/io/github/sspanak/tt9/db/entities/CustomWord.java
+index eb1489905926928dc5760f5b5657c4f148e40103..73c276dfe8737abcbf9d7ab4642f248eead474ce 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/db/entities/CustomWord.java
++++ b/app/src/main/java/io/github/sspanak/tt9/db/entities/CustomWord.java
+@@ -1,67 +1,74 @@
+ package io.github.sspanak.tt9.db.entities;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-
+-import java.util.ArrayList;
+-
+-import io.github.sspanak.tt9.languages.Language;
+-import io.github.sspanak.tt9.languages.LanguageCollection;
+-import io.github.sspanak.tt9.languages.NaturalLanguage;
+-import io.github.sspanak.tt9.languages.exceptions.InvalidLanguageCharactersException;
+-import io.github.sspanak.tt9.util.TextTools;
+-
+-public class CustomWord {
+-	@NonNull public final NaturalLanguage language;
+-	@NonNull public final String word;
+-	@NonNull public final String sequence;
+-
+-	public CustomWord(@NonNull String word, @NonNull String sequence, int langId) throws IllegalArgumentException {
+-		NaturalLanguage lang = LanguageCollection.getLanguage(langId);
+-		if (lang == null || word.isEmpty() || sequence.isEmpty()) {
+-			throw new IllegalArgumentException("Cannot create CustomWord out of language: " + lang + ", word: '" + word + "', sequence: '" + sequence + "'");
+-		}
+-
+-		if (TextTools.containsPunctuation(word)) {
+-			throw new IllegalArgumentException("Custom word: '" + word + "' contains punctuation.");
+-		}
+-
+-		this.language = lang;
+-		this.sequence = sequence;
+-		this.word = word;
+-	}
+-
+-	public CustomWord(@NonNull String word, @Nullable NaturalLanguage language) throws InvalidLanguageCharactersException, IllegalArgumentException {
+-		if (word.isEmpty() || language == null) {
+-			throw new IllegalArgumentException("Word and language must be provided.");
+-		}
+-
+-		this.word = word;
+-		this.language = language;
+-		this.sequence = language.getDigitSequenceForWord(word);
+-
+-		if (TextTools.containsPunctuation(word)) {
+-			throw new IllegalArgumentException("Custom word: '" + word + "' contains punctuation.");
+-		}
+-	}
+-
+-	@NonNull
+-	public static ArrayList<CustomWord> guessLanguage(@NonNull String word, @NonNull ArrayList<Integer> languageIds) {
+-		ArrayList<CustomWord> results = new ArrayList<>();
+-
+-		for (Language lang : LanguageCollection.getAll(languageIds)) {
+-			try {
+-				results.add(new CustomWord(word, (NaturalLanguage) lang));
+-			} catch (InvalidLanguageCharactersException | IllegalArgumentException ignored) {}
+-		}
+-
+-		return results;
+-	}
+-
+-
+-	@NonNull
+-	@Override
+-	public String toString() {
+-		return language.getId() + ",'" + word + "'," + sequence;
+-	}
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import java.util.ArrayList;
++
++import io.github.sspanak.tt9.languages.Language;
++import io.github.sspanak.tt9.languages.LanguageCollection;
++import io.github.sspanak.tt9.languages.NaturalLanguage;
++import io.github.sspanak.tt9.languages.exceptions.InvalidLanguageCharactersException;
++import io.github.sspanak.tt9.util.TextTools;
++
++public class CustomWord {
++	@NonNull public final NaturalLanguage language;
++	@NonNull public final String word;
++	@NonNull public final String sequence;
++	public final long id; // 0 for imported or constructed words not yet read from storage
++
++	public CustomWord(@NonNull String word, @NonNull String sequence, int langId) throws IllegalArgumentException {
++		this(word, sequence, langId, 0L);
++	}
++
++	public CustomWord(@NonNull String word, @NonNull String sequence, int langId, long id) throws IllegalArgumentException {
++		NaturalLanguage lang = LanguageCollection.getLanguage(langId);
++		if (lang == null || word.isEmpty() || sequence.isEmpty()) {
++			throw new IllegalArgumentException("Cannot create CustomWord out of language: " + lang + ", word: '" + word + "', sequence: '" + sequence + "'");
++		}
++
++		if (TextTools.containsPunctuation(word)) {
++			throw new IllegalArgumentException("Custom word: '" + word + "' contains punctuation.");
++		}
++
++		this.id = id;
++		this.language = lang;
++		this.sequence = sequence;
++		this.word = word;
++	}
++
++	public CustomWord(@NonNull String word, @Nullable NaturalLanguage language) throws InvalidLanguageCharactersException, IllegalArgumentException {
++		if (word.isEmpty() || language == null) {
++			throw new IllegalArgumentException("Word and language must be provided.");
++		}
++
++		this.word = word;
++		this.id = 0L;
++		this.language = language;
++		this.sequence = language.getDigitSequenceForWord(word);
++
++		if (TextTools.containsPunctuation(word)) {
++			throw new IllegalArgumentException("Custom word: '" + word + "' contains punctuation.");
++		}
++	}
++
++	@NonNull
++	public static ArrayList<CustomWord> guessLanguage(@NonNull String word, @NonNull ArrayList<Integer> languageIds) {
++		ArrayList<CustomWord> results = new ArrayList<>();
++
++		for (Language lang : LanguageCollection.getAll(languageIds)) {
++			try {
++				results.add(new CustomWord(word, (NaturalLanguage) lang));
++			} catch (InvalidLanguageCharactersException | IllegalArgumentException ignored) {}
++		}
++
++		return results;
++	}
++
++
++	@NonNull
++	@Override
++	public String toString() {
++		return language.getId() + ",'" + word + "'," + sequence;
++	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/db/sqlite/DeleteOps.java b/app/src/main/java/io/github/sspanak/tt9/db/sqlite/DeleteOps.java
+index dafdeabfe86acdd6c432dd20629dd9af5cb9ea3e..480a39b0b282032a7829ff12e3ea32160a641b6a 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/db/sqlite/DeleteOps.java
++++ b/app/src/main/java/io/github/sspanak/tt9/db/sqlite/DeleteOps.java
+@@ -1,53 +1,57 @@
+ package io.github.sspanak.tt9.db.sqlite;
+-
+-import android.database.sqlite.SQLiteDatabase;
+-import android.database.sqlite.SQLiteStatement;
+-
+-import androidx.annotation.NonNull;
+-
+-public class DeleteOps {
+-	public static void delete(@NonNull SQLiteDatabase db, int languageId) {
+-		db.delete(Tables.getWords(languageId), null, null);
+-		db.delete(Tables.getWordPositions(languageId), null, null);
+-	}
+-
+-	public static void deleteCustomWord(@NonNull SQLiteDatabase db, int languageId, String word) {
+-		db.delete(Tables.getWords(languageId), "word = ?", new String[] { word });
+-		db.delete(Tables.CUSTOM_WORDS, "word = ?", new String[] { word });
+-	}
+-
+-	public static void deleteMeta(@NonNull SQLiteDatabase db, int languageId) {
+-		db.delete(Tables.LANGUAGES_META, "langId = ?", new String[] { String.valueOf(languageId) });
+-	}
+-
+-	public static int purgeCustomWords(@NonNull SQLiteDatabase db, int languageId) {
+-		String words = Tables.getWords(languageId);
+-		String positions = Tables.getWordPositions(languageId);
+-
+-		String repeatingWordsSql = "SELECT GROUP_CONCAT(cw.ROWID) " +
+-			" FROM " + Tables.CUSTOM_WORDS + " AS cw " +
+-			" JOIN " + positions + " AS p ON p.sequence = cw.sequence " +
+-			" JOIN " + words + " AS w " +
+-				" ON w.position >= p.start AND w.position <= p.`end` " +
+-				" AND LOWER(w.word) = LOWER(cw.word) " +
+-			" WHERE cw.langId = ?";
+-
+-		SQLiteStatement repeatingWordsQuery = CompiledQueryCache.get(db, repeatingWordsSql);
+-		repeatingWordsQuery.bindLong(1, languageId);
+-		String repeatingWords = repeatingWordsQuery.simpleQueryForString();
+-
+-		return db.delete(Tables.CUSTOM_WORDS, "ROWID IN (" + repeatingWords + ")", null);
+-	}
+-
+-	public static void deleteWordPairs(@NonNull SQLiteDatabase db, int languageId) {
+-		db.delete(Tables.getWordPairs(languageId), null, null);
+-	}
+-
+-	public static void deleteMindReaderNgrams(@NonNull SQLiteDatabase db, int languageId) {
+-		db.delete(Tables.getMindReaderNgrams(languageId), null, null);
+-	}
+-
+-	public static void deleteMindReaderTokens(@NonNull SQLiteDatabase db, int languageId) {
+-		db.delete(Tables.getMindReaderTokens(languageId), null, null);
+-	}
++
++import android.database.sqlite.SQLiteDatabase;
++import android.database.sqlite.SQLiteStatement;
++
++import androidx.annotation.NonNull;
++
++public class DeleteOps {
++	public static void delete(@NonNull SQLiteDatabase db, int languageId) {
++		db.delete(Tables.getWords(languageId), null, null);
++		db.delete(Tables.getWordPositions(languageId), null, null);
++	}
++
++	public static boolean deleteCustomWord(@NonNull SQLiteDatabase db, int languageId, long wordId, String word) {
++		String match = "id = ? AND langId = ? AND word = ?";
++		String[] args = { String.valueOf(wordId), String.valueOf(languageId), word };
++		// Custom entries use their negated metadata ID as the words-table position.
++		db.delete(Tables.getWords(languageId), "position < 0 AND position IN (SELECT -id FROM "
++			+ Tables.CUSTOM_WORDS + " WHERE " + match + ")", args);
++		return db.delete(Tables.CUSTOM_WORDS, match, args) > 0;
++	}
++
++	public static void deleteMeta(@NonNull SQLiteDatabase db, int languageId) {
++		db.delete(Tables.LANGUAGES_META, "langId = ?", new String[] { String.valueOf(languageId) });
++	}
++
++	public static int purgeCustomWords(@NonNull SQLiteDatabase db, int languageId) {
++		String words = Tables.getWords(languageId);
++		String positions = Tables.getWordPositions(languageId);
++
++		String repeatingWordsSql = "SELECT GROUP_CONCAT(cw.ROWID) " +
++			" FROM " + Tables.CUSTOM_WORDS + " AS cw " +
++			" JOIN " + positions + " AS p ON p.sequence = cw.sequence " +
++			" JOIN " + words + " AS w " +
++				" ON w.position >= p.start AND w.position <= p.`end` " +
++				" AND LOWER(w.word) = LOWER(cw.word) " +
++			" WHERE cw.langId = ?";
++
++		SQLiteStatement repeatingWordsQuery = CompiledQueryCache.get(db, repeatingWordsSql);
++		repeatingWordsQuery.bindLong(1, languageId);
++		String repeatingWords = repeatingWordsQuery.simpleQueryForString();
++
++		return db.delete(Tables.CUSTOM_WORDS, "ROWID IN (" + repeatingWords + ")", null);
++	}
++
++	public static void deleteWordPairs(@NonNull SQLiteDatabase db, int languageId) {
++		db.delete(Tables.getWordPairs(languageId), null, null);
++	}
++
++	public static void deleteMindReaderNgrams(@NonNull SQLiteDatabase db, int languageId) {
++		db.delete(Tables.getMindReaderNgrams(languageId), null, null);
++	}
++
++	public static void deleteMindReaderTokens(@NonNull SQLiteDatabase db, int languageId) {
++		db.delete(Tables.getMindReaderTokens(languageId), null, null);
++	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/db/sqlite/ReadOps.java b/app/src/main/java/io/github/sspanak/tt9/db/sqlite/ReadOps.java
+index 8597ac0f0c7a352cfa439ec32b499b511cdc3201..67ac118060dacd7dca60a37fc58fcd7cb677fc42 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/db/sqlite/ReadOps.java
++++ b/app/src/main/java/io/github/sspanak/tt9/db/sqlite/ReadOps.java
+@@ -1,461 +1,462 @@
+ package io.github.sspanak.tt9.db.sqlite;
+-
+-import android.database.Cursor;
+-import android.database.sqlite.SQLiteDatabase;
+-import android.database.sqlite.SQLiteDoneException;
+-import android.database.sqlite.SQLiteStatement;
+-import android.os.CancellationSignal;
+-import android.os.OperationCanceledException;
+-import android.util.SparseArray;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-
+-import java.util.ArrayList;
+-import java.util.HashSet;
+-import java.util.Set;
+-import java.util.concurrent.ConcurrentHashMap;
+-
+-import io.github.sspanak.tt9.db.entities.CustomWord;
+-import io.github.sspanak.tt9.db.entities.NormalizationList;
+-import io.github.sspanak.tt9.db.entities.WordList;
+-import io.github.sspanak.tt9.db.entities.WordPositionsStringBuilder;
+-import io.github.sspanak.tt9.db.wordPairs.WordPair;
+-import io.github.sspanak.tt9.db.words.SlowQueryStats;
+-import io.github.sspanak.tt9.languages.Language;
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-import io.github.sspanak.tt9.util.Logger;
+-
+-public class ReadOps {
+-	private final String LOG_TAG = "ReadOperations";
+-	private final ConcurrentHashMap<String, String> sqlCache = new ConcurrentHashMap<>();
+-
+-
+-	/**
+-	 * Checks if a word exists in the database for the given language (case-insensitive).
+-	 * Sequence is used for faster lookup.
+-	 */
+-	public boolean exists(@NonNull SQLiteDatabase db, @NonNull Language language, @NonNull String word, @NonNull String sequence) {
+-		return getWord(db, language, word, sequence) != null || customWordExists(db, language, word, sequence);
+-	}
+-
+-
+-	/**
+-	 * Checks which of the given words exist in the database for the given language and return them (case-insensitive).
+-	 */
+-	@NonNull
+-	public Set<String> exists(@NonNull SQLiteDatabase db, @Nullable Language language, @Nullable ArrayList<CustomWord> words) {
+-		Set<String> foundWords = new HashSet<>();
+-
+-		if (language == null || words == null || words.isEmpty()) {
+-			return foundWords;
+-		}
+-
+-		String factoryWordsSql = "SELECT COUNT(*) " +
+-			"FROM " + Tables.getWords(language.getId()) + " AS w" +
+-			" JOIN " + Tables.getWordPositions(language.getId()) + " AS wp ON w.position >= wp.start AND w.position <= wp.`end`" +
+-			" WHERE wp.sequence = ? AND LOWER(w.word) = ?";
+-
+-		String customWordsSql = "SELECT COUNT(*) " +
+-			"FROM " + Tables.CUSTOM_WORDS +
+-			" WHERE langId = ? AND sequence = ? AND LOWER(word) = ?";
+-
+-		SQLiteStatement factoryWordsQuery = CompiledQueryCache.get(db, factoryWordsSql);
+-		SQLiteStatement customWordsQuery = CompiledQueryCache.get(db, customWordsSql);
+-		customWordsQuery.bindLong(1, language.getId());
+-
+-		for (CustomWord word : words) {
+-			factoryWordsQuery.bindString(1, word.sequence);
+-			factoryWordsQuery.bindString(2, word.word.toLowerCase(language.getLocale()));
+-			if (factoryWordsQuery.simpleQueryForLong() > 0) {
+-				foundWords.add(word.word);
+-			}
+-
+-			customWordsQuery.bindString(2, word.sequence);
+-			customWordsQuery.bindString(3, word.word.toLowerCase(language.getLocale()));
+-			if (customWordsQuery.simpleQueryForLong() > 0) {
+-				foundWords.add(word.word);
+-			}
+-		}
+-
+-		return foundWords;
+-	}
+-
+-
+-	/**
+-	 * Checks if language exists (has words) in the database.
+-	 */
+-	public boolean exists(@NonNull SQLiteDatabase db, int langId) {
+-		return CompiledQueryCache.simpleQueryForLong(
+-			db,
+-			"SELECT COUNT(*) FROM " + Tables.getWords(langId),
+-			0
+-		) > 0;
+-	}
+-
+-
+-	/**
+-	 * Checks if a word was added by the user. getWord() can not find such words, because they are
+-	 * not in the word positions table. The case variants are the same as in getWord().
+-	 */
+-	private boolean customWordExists(@NonNull SQLiteDatabase db, @NonNull Language language, @NonNull String word, @NonNull String sequence) {
+-		if (sequence.isEmpty() || word.isEmpty()) {
+-			return false;
+-		}
+-
+-		final SQLiteStatement query = CompiledQueryCache.get(
+-			db,
+-			"SELECT COUNT(*) FROM " + Tables.CUSTOM_WORDS + " WHERE langId = ? AND sequence = ? AND word IN(?,?,?)"
+-		);
+-		query.bindLong(1, language.getId());
+-		query.bindString(2, sequence);
+-		query.bindString(3, word);
+-		query.bindString(4, word.toLowerCase(language.getLocale()));
+-		query.bindString(5, word.toUpperCase(language.getLocale()));
+-
+-		return query.simpleQueryForLong() > 0;
+-	}
+-
+-
+-	/**
+-	 * Gets the timestamp of the language file at the time of the last import into the database.
+-	 */
+-	public String getLanguageFileHash(@NonNull SQLiteDatabase db, int langId) {
+-		SQLiteStatement query = CompiledQueryCache.get(db, "SELECT fileHash FROM " + Tables.LANGUAGES_META + " WHERE langId = ?");
+-		query.bindLong(1, langId);
+-		try {
+-			return query.simpleQueryForString();
+-		} catch (SQLiteDoneException e) {
+-			return "";
+-		}
+-	}
+-
+-
+-	public long countCustomWords(@NonNull SQLiteDatabase db) {
+-		return CompiledQueryCache.simpleQueryForLong(db, "SELECT COUNT(*) FROM " + Tables.CUSTOM_WORDS, 0);
+-	}
+-
+-
+-	public ArrayList<CustomWord> getCustomWords(@NonNull SQLiteDatabase db, @NonNull String wordFilter, int maxWords) {
+-		ArrayList<CustomWord> words = new ArrayList<>();
+-
+-		String[] select = new String[]{"word", "sequence", "langId"};
+-		String where = "word LIKE ?";
+-		String[] whereArgs = new String[]{wordFilter + "%"};
+-		String limit = maxWords > 0 ? String.valueOf(maxWords) : null;
+-		String orderBy = maxWords > 0 ? null : "word";
+-
+-		try (Cursor cursor = db.query(Tables.CUSTOM_WORDS, select, where, whereArgs, null, null, orderBy, limit)) {
+-			while (cursor.moveToNext()) {
+-				words.add(new CustomWord(
+-					cursor.getString(0),
+-					cursor.getString(1),
+-					(int) cursor.getLong(2)
+-				));
+-			}
+-		}
+-
+-		return words;
+-	}
+-
+-
+-	/**
+-	 * Searches case-insensitively for the given factory word in the database. If the word exists,
+-	 * it is returned in the correct case. If not, null is returned. Sequence is used for faster lookup.
+-	 */
+-	@Nullable
+-	public String getWord(@NonNull SQLiteDatabase db, @NonNull Language language, @NonNull String word, @NonNull String sequence) {
+-		if (sequence.isEmpty() || word.isEmpty()) {
+-			return null;
+-		}
+-
+-		final String sql = sqlCache.computeIfAbsent(
+-			"exists_fast_" + language.getId(),
+-			k ->
+-				"SELECT w.word" +
+-				" FROM " + Tables.getWordPositions(language.getId()) + " AS wp" +
+-				" JOIN " + Tables.getWords(language.getId()) + " AS w ON w.position >= wp.start AND w.position <= wp.`end`" +
+-				" WHERE sequence = ? AND w.word IN(?,?,?)"
+-		);
+-
+-		final SQLiteStatement query = CompiledQueryCache.get(db, sql);
+-		query.bindString(1, sequence);
+-		query.bindString(2, word);
+-		query.bindString(3, word.toLowerCase(language.getLocale()));
+-		query.bindString(4, word.toUpperCase(language.getLocale()));
+-
+-		try {
+-			return query.simpleQueryForString();
+-		} catch (SQLiteDoneException e) {
+-			return null;
+-		}
+-	}
+-
+-
+-	/**
+-	 * Gets all words as a ready-to-export CSV string. If the language is null or customWords is true,
+-	 * only custom words are returned.
+-	 */
+-	@NonNull
+-	public String getWords(@NonNull SQLiteDatabase db, Language language, boolean customWords) {
+-		StringBuilder words = new StringBuilder();
+-
+-		String table = customWords || language == null ? Tables.CUSTOM_WORDS : Tables.getWords(language.getId());
+-		String[] columns = customWords || language == null ? new String[]{"word", "langId"} : new String[]{"word", "frequency"};
+-
+-		try (Cursor cursor = db.query(table, columns, null, null, null, null, null)) {
+-			while (cursor.moveToNext()) {
+-				words
+-					.append(cursor.getString(0))
+-					.append("\t")
+-					.append(cursor.getInt(1))
+-					.append("\n");
+-			}
+-		}
+-
+-		return words.toString();
+-	}
+-
+-
+-	@NonNull
+-	public WordList getWords(@NonNull SQLiteDatabase db, @Nullable CancellationSignal cancel, @NonNull Language language, @NonNull String positions, String filter, boolean orderByLength, boolean fullOutput) {
+-		if (positions.isEmpty()) {
+-			Logger.d(LOG_TAG, "No word positions. Not searching words.");
+-			return new WordList();
+-		}
+-
+-		String wordsQuery = getWordsQuery(language, positions, filter, orderByLength, fullOutput);
+-		if (wordsQuery.isEmpty() || (cancel != null && cancel.isCanceled())) {
+-			return new WordList();
+-		}
+-
+-		WordList words = new WordList();
+-		try (Cursor cursor = db.rawQuery(wordsQuery, null, cancel)) {
+-			while (cursor.moveToNext()) {
+-					words.add(
+-						cursor.getString(0),
+-						fullOutput ? cursor.getInt(1) : 0,
+-						fullOutput ? cursor.getInt(2) : 0
+-					);
+-			}
+-		} catch (OperationCanceledException e) {
+-			Logger.d(LOG_TAG, "Words query cancelled!");
+-			return words;
+-		}
+-
+-		return words;
+-	}
+-
+-
+-	public String getSimilarWordPositions(@NonNull SQLiteDatabase db, @NonNull CancellationSignal cancel, @NonNull Language language, @NonNull String sequence, boolean onlyExactSequenceMatches, String wordFilter, int minPositions, int maxPositions) {
+-		int generations;
+-
+-		if (onlyExactSequenceMatches) {
+-			generations = 0;
+-		} else {
+-			generations = switch (sequence.length()) {
+-				case 2 -> wordFilter.isEmpty() ? 1 : 10;
+-				case 3, 4 -> wordFilter.isEmpty() ? 2 : 10;
+-				default -> 10;
+-			};
+-		}
+-
+-		return getWordPositions(db, cancel, language, sequence, generations, minPositions, maxPositions, wordFilter);
+-	}
+-
+-
+-	@NonNull
+-	public String getWordPositions(@NonNull SQLiteDatabase db, @Nullable CancellationSignal cancel, @NonNull Language language, @NonNull String sequence, int generations, int minPositions, int maxPositions, String wordFilter) {
+-		if ((sequence.length() == 1 && !language.isTranscribed()) || (cancel != null && cancel.isCanceled())) {
+-			return sequence;
+-		}
+-
+-		WordPositionsStringBuilder positions = new WordPositionsStringBuilder().setMaxFuzzy(maxPositions);
+-
+-		String cachedFactoryPositions = SlowQueryStats.getCachedIfSlow(SlowQueryStats.generateKey(language, sequence, wordFilter, minPositions));
+-		if (cachedFactoryPositions != null) {
+-			String customWordPositions = getCustomWordPositions(db, cancel, language, sequence, generations);
+-			return customWordPositions.isEmpty() ? cachedFactoryPositions : customWordPositions + "," + cachedFactoryPositions;
+-		}
+-
+-		try (Cursor cursor = db.rawQuery(getPositionsQuery(language, sequence, generations), null, cancel)) {
+-			positions.appendFromDbRanges(cursor);
+-		} catch (OperationCanceledException ignored) {
+-			Logger.d(LOG_TAG, "Word positions query cancelled!");
+-			return sequence;
+-		}
+-
+-		if (positions.getSize() < minPositions && generations < Integer.MAX_VALUE) {
+-			Logger.d(LOG_TAG, "Not enough positions: " + positions.getSize() + " < " + minPositions + ". Searching for more.");
+-			try (Cursor cursor = db.rawQuery(getFactoryWordPositionsQuery(language, sequence, Integer.MAX_VALUE), null, cancel)) {
+-				positions.appendFromDbRanges(cursor);
+-			} catch (OperationCanceledException ignored) {
+-				Logger.d(LOG_TAG, "Word positions query cancelled!");
+-				return sequence;
+-			}
+-		}
+-
+-		return positions.toString();
+-	}
+-
+-
+-	@NonNull private String getCustomWordPositions(@NonNull SQLiteDatabase db, CancellationSignal cancel, Language language, String sequence, int generations) {
+-		try (Cursor cursor = db.rawQuery(getCustomWordPositionsQuery(language, sequence, generations), null, cancel)) {
+-			return new WordPositionsStringBuilder().appendFromDbRanges(cursor).toString();
+-		} catch (OperationCanceledException e) {
+-			Logger.d(LOG_TAG, "Custom word positions query cancelled.");
+-			return "";
+-		}
+-	}
+-
+-
+-	private String getPositionsQuery(@NonNull Language language, @NonNull String sequence, int generations) {
+-		return
+-			"SELECT `start`, `end`, `exact` FROM ( " +
+-				getFactoryWordPositionsQuery(language, sequence, generations) +
+-				") UNION " +
+-				getCustomWordPositionsQuery(language, sequence, generations);
+-	}
+-
+-
+-	/**
+-	 * Generates a query to search for positions in the dictionary words table. It supports sequences
+-	 * that start with a "0" (searches them as strings).
+-	 */
+-	@NonNull
+-	private String getFactoryWordPositionsQuery(@NonNull Language language, @NonNull String sequence, int generations) {
+-		StringBuilder sql = new StringBuilder("SELECT `start`, `end`, LENGTH(`sequence`) = ").append(sequence.length()).append(" AS `exact`")
+-			.append(" FROM ").append(Tables.getWordPositions(language.getId()))
+-			.append(" WHERE ");
+-
+-		if (generations >= 0 && generations < 10) {
+-			sql.append(" sequence IN('").append(sequence);
+-
+-			int lastChild = (int)Math.pow(10, generations) - 1;
+-
+-			for (int seqEnd = 1; seqEnd <= lastChild; seqEnd++) {
+-				if (seqEnd % 10 != 0) {
+-					sql.append("','").append(sequence).append(seqEnd);
+-				}
+-			}
+-
+-			sql.append("')");
+-		} else {
+-			String rangeEnd = generations == 10 ? "9" : "999999";
+-			sql.append(" sequence = '")
+-				.append(sequence)
+-				.append("' OR sequence BETWEEN '").append(sequence).append("0' AND '").append(sequence).append(rangeEnd).append("'");
+-			sql.append(" ORDER BY `start` ");
+-			sql.append(" LIMIT ").append(SettingsStore.SUGGESTIONS_MAX);
+-		}
+-
+-		String positionsSql = sql.toString();
+-		Logger.v(LOG_TAG, "Index SQL: " + positionsSql);
+-		return positionsSql;
+-	}
+-
+-
+-	/**
+-	 * Generates a query to search for custom word positions. This does NOT support sequences that
+-	 * start with a "0" (searches them as integers).
+-	 */
+-	@NonNull
+-	private String getCustomWordPositionsQuery(@NonNull Language language, @NonNull String sequence, int generations) {
+-		String sql = "SELECT -id as `start`, -id as `end`, LENGTH(`sequence`) = " + sequence.length() + " as `exact` " +
+-			" FROM " + Tables.CUSTOM_WORDS +
+-			" WHERE langId = " + language.getId() +
+-			" AND (sequence = " + sequence;
+-
+-		if (generations > 0) {
+-			sql += " OR sequence BETWEEN " + sequence + "0 AND " + sequence + "999999)";
+-		} else {
+-			sql += ")";
+-		}
+-
+-		Logger.v(LOG_TAG, "Custom words SQL: " + sql);
+-		return sql;
+-	}
+-
+-
+-	@NonNull private String getWordsQuery(@NonNull Language language, @NonNull String positions, @NonNull String filter, boolean orderByLength, boolean fullOutput) {
+-		StringBuilder sql = new StringBuilder();
+-		sql
+-			.append("SELECT word");
+-		if (fullOutput) {
+-			sql.append(",frequency,position");
+-		}
+-
+-		sql.append(" FROM ").append(Tables.getWords(language.getId()))
+-			.append(" WHERE position IN(").append(positions).append(")");
+-
+-		if (!filter.isEmpty()) {
+-			sql.append(" AND word LIKE '").append(filter.replaceAll("'", "''")).append("%'");
+-		}
+-
+-		sql.append(" ORDER BY ");
+-		if (orderByLength) {
+-			sql.append("LENGTH(word), ");
+-		}
+-		sql.append("frequency DESC");
+-
+-		String wordsSql = sql.toString();
+-		Logger.v(LOG_TAG, "Words SQL: " + wordsSql);
+-		return wordsSql;
+-	}
+-
+-
+-	public NormalizationList getNextInNormalizationQueue(@NonNull SQLiteDatabase db) {
+-		String res = CompiledQueryCache.simpleQueryForString(
+-			db,
+-			"SELECT langId || ',' || positionsToNormalize FROM " + Tables.LANGUAGES_META + " WHERE positionsToNormalize IS NOT NULL LIMIT 1",
+-			null
+-		);
+-
+-		return new NormalizationList(res);
+-	}
+-
+-
+-	@NonNull public ArrayList<WordPair> getWordPairs(@NonNull SQLiteDatabase db, @NonNull Language language, int limit) {
+-		ArrayList<WordPair> pairs = new ArrayList<>();
+-
+-		if (limit <= 0) {
+-			return pairs;
+-		}
+-
+-		String[] select = new String[]{"word1", "word2", "sequence2"};
+-
+-		try (Cursor cursor = db.query(Tables.getWordPairs(language.getId()), select, null, null, null, null, null, String.valueOf(limit))) {
+-			while (cursor.moveToNext()) {
+-				pairs.add(new WordPair(language, cursor.getString(0), cursor.getString(1), cursor.getString(2)));
+-			}
+-		}
+-
+-		return pairs;
+-	}
+-
+-
+-	@NonNull public SparseArray<String> getMindReaderTokens(@NonNull SQLiteDatabase db, int langId) {
+-		SparseArray<String> tokens = new SparseArray<>();
+-
+-		try (Cursor cursor = db.query(Tables.getMindReaderTokens(langId), new String[]{"idx", "token"}, null, null, null, null, "idx")) {
+-			while (cursor.moveToNext()) {
+-				tokens.put(cursor.getInt(0), cursor.getString(1));
+-			}
+-		}
+-
+-		return tokens;
+-	}
+-
+-
+-	@NonNull public ArrayList<long[]> getMindReaderNgrams(@NonNull SQLiteDatabase db, int langId) {
+-		ArrayList<long[]> ngrams = new ArrayList<>();
+-
+-		try (Cursor cursor = db.query(Tables.getMindReaderNgrams(langId), new String[]{ "idx", "before", "next" }, null, null, null, null, "idx")) {
+-			while (cursor.moveToNext()) {
+-				ngrams.add(new long[]{cursor.getLong(0), cursor.getLong(1), cursor.getLong(2)});
+-			}
+-		}
+-
+-		return ngrams;
+-	}
++
++import android.database.Cursor;
++import android.database.sqlite.SQLiteDatabase;
++import android.database.sqlite.SQLiteDoneException;
++import android.database.sqlite.SQLiteStatement;
++import android.os.CancellationSignal;
++import android.os.OperationCanceledException;
++import android.util.SparseArray;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import java.util.ArrayList;
++import java.util.HashSet;
++import java.util.Set;
++import java.util.concurrent.ConcurrentHashMap;
++
++import io.github.sspanak.tt9.db.entities.CustomWord;
++import io.github.sspanak.tt9.db.entities.NormalizationList;
++import io.github.sspanak.tt9.db.entities.WordList;
++import io.github.sspanak.tt9.db.entities.WordPositionsStringBuilder;
++import io.github.sspanak.tt9.db.wordPairs.WordPair;
++import io.github.sspanak.tt9.db.words.SlowQueryStats;
++import io.github.sspanak.tt9.languages.Language;
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++import io.github.sspanak.tt9.util.Logger;
++
++public class ReadOps {
++	private final String LOG_TAG = "ReadOperations";
++	private final ConcurrentHashMap<String, String> sqlCache = new ConcurrentHashMap<>();
++
++
++	/**
++	 * Checks if a word exists in the database for the given language (case-insensitive).
++	 * Sequence is used for faster lookup.
++	 */
++	public boolean exists(@NonNull SQLiteDatabase db, @NonNull Language language, @NonNull String word, @NonNull String sequence) {
++		return getWord(db, language, word, sequence) != null || customWordExists(db, language, word, sequence);
++	}
++
++
++	/**
++	 * Checks which of the given words exist in the database for the given language and return them (case-insensitive).
++	 */
++	@NonNull
++	public Set<String> exists(@NonNull SQLiteDatabase db, @Nullable Language language, @Nullable ArrayList<CustomWord> words) {
++		Set<String> foundWords = new HashSet<>();
++
++		if (language == null || words == null || words.isEmpty()) {
++			return foundWords;
++		}
++
++		String factoryWordsSql = "SELECT COUNT(*) " +
++			"FROM " + Tables.getWords(language.getId()) + " AS w" +
++			" JOIN " + Tables.getWordPositions(language.getId()) + " AS wp ON w.position >= wp.start AND w.position <= wp.`end`" +
++			" WHERE wp.sequence = ? AND LOWER(w.word) = ?";
++
++		String customWordsSql = "SELECT COUNT(*) " +
++			"FROM " + Tables.CUSTOM_WORDS +
++			" WHERE langId = ? AND sequence = ? AND LOWER(word) = ?";
++
++		SQLiteStatement factoryWordsQuery = CompiledQueryCache.get(db, factoryWordsSql);
++		SQLiteStatement customWordsQuery = CompiledQueryCache.get(db, customWordsSql);
++		customWordsQuery.bindLong(1, language.getId());
++
++		for (CustomWord word : words) {
++			factoryWordsQuery.bindString(1, word.sequence);
++			factoryWordsQuery.bindString(2, word.word.toLowerCase(language.getLocale()));
++			if (factoryWordsQuery.simpleQueryForLong() > 0) {
++				foundWords.add(word.word);
++			}
++
++			customWordsQuery.bindString(2, word.sequence);
++			customWordsQuery.bindString(3, word.word.toLowerCase(language.getLocale()));
++			if (customWordsQuery.simpleQueryForLong() > 0) {
++				foundWords.add(word.word);
++			}
++		}
++
++		return foundWords;
++	}
++
++
++	/**
++	 * Checks if language exists (has words) in the database.
++	 */
++	public boolean exists(@NonNull SQLiteDatabase db, int langId) {
++		return CompiledQueryCache.simpleQueryForLong(
++			db,
++			"SELECT COUNT(*) FROM " + Tables.getWords(langId),
++			0
++		) > 0;
++	}
++
++
++	/**
++	 * Checks if a word was added by the user. getWord() can not find such words, because they are
++	 * not in the word positions table. The case variants are the same as in getWord().
++	 */
++	private boolean customWordExists(@NonNull SQLiteDatabase db, @NonNull Language language, @NonNull String word, @NonNull String sequence) {
++		if (sequence.isEmpty() || word.isEmpty()) {
++			return false;
++		}
++
++		final SQLiteStatement query = CompiledQueryCache.get(
++			db,
++			"SELECT COUNT(*) FROM " + Tables.CUSTOM_WORDS + " WHERE langId = ? AND sequence = ? AND word IN(?,?,?)"
++		);
++		query.bindLong(1, language.getId());
++		query.bindString(2, sequence);
++		query.bindString(3, word);
++		query.bindString(4, word.toLowerCase(language.getLocale()));
++		query.bindString(5, word.toUpperCase(language.getLocale()));
++
++		return query.simpleQueryForLong() > 0;
++	}
++
++
++	/**
++	 * Gets the timestamp of the language file at the time of the last import into the database.
++	 */
++	public String getLanguageFileHash(@NonNull SQLiteDatabase db, int langId) {
++		SQLiteStatement query = CompiledQueryCache.get(db, "SELECT fileHash FROM " + Tables.LANGUAGES_META + " WHERE langId = ?");
++		query.bindLong(1, langId);
++		try {
++			return query.simpleQueryForString();
++		} catch (SQLiteDoneException e) {
++			return "";
++		}
++	}
++
++
++	public long countCustomWords(@NonNull SQLiteDatabase db) {
++		return CompiledQueryCache.simpleQueryForLong(db, "SELECT COUNT(*) FROM " + Tables.CUSTOM_WORDS, 0);
++	}
++
++
++	public ArrayList<CustomWord> getCustomWords(@NonNull SQLiteDatabase db, @NonNull String wordFilter, int maxWords) {
++		ArrayList<CustomWord> words = new ArrayList<>();
++
++		String[] select = new String[]{"word", "sequence", "langId", "id"};
++		String where = "word LIKE ?";
++		String[] whereArgs = new String[]{wordFilter + "%"};
++		String limit = maxWords > 0 ? String.valueOf(maxWords) : null;
++		String orderBy = maxWords > 0 ? null : "word";
++
++		try (Cursor cursor = db.query(Tables.CUSTOM_WORDS, select, where, whereArgs, null, null, orderBy, limit)) {
++			while (cursor.moveToNext()) {
++				words.add(new CustomWord(
++					cursor.getString(0),
++					cursor.getString(1),
++					(int) cursor.getLong(2),
++					cursor.getLong(3)
++				));
++			}
++		}
++
++		return words;
++	}
++
++
++	/**
++	 * Searches case-insensitively for the given factory word in the database. If the word exists,
++	 * it is returned in the correct case. If not, null is returned. Sequence is used for faster lookup.
++	 */
++	@Nullable
++	public String getWord(@NonNull SQLiteDatabase db, @NonNull Language language, @NonNull String word, @NonNull String sequence) {
++		if (sequence.isEmpty() || word.isEmpty()) {
++			return null;
++		}
++
++		final String sql = sqlCache.computeIfAbsent(
++			"exists_fast_" + language.getId(),
++			k ->
++				"SELECT w.word" +
++				" FROM " + Tables.getWordPositions(language.getId()) + " AS wp" +
++				" JOIN " + Tables.getWords(language.getId()) + " AS w ON w.position >= wp.start AND w.position <= wp.`end`" +
++				" WHERE sequence = ? AND w.word IN(?,?,?)"
++		);
++
++		final SQLiteStatement query = CompiledQueryCache.get(db, sql);
++		query.bindString(1, sequence);
++		query.bindString(2, word);
++		query.bindString(3, word.toLowerCase(language.getLocale()));
++		query.bindString(4, word.toUpperCase(language.getLocale()));
++
++		try {
++			return query.simpleQueryForString();
++		} catch (SQLiteDoneException e) {
++			return null;
++		}
++	}
++
++
++	/**
++	 * Gets all words as a ready-to-export CSV string. If the language is null or customWords is true,
++	 * only custom words are returned.
++	 */
++	@NonNull
++	public String getWords(@NonNull SQLiteDatabase db, Language language, boolean customWords) {
++		StringBuilder words = new StringBuilder();
++
++		String table = customWords || language == null ? Tables.CUSTOM_WORDS : Tables.getWords(language.getId());
++		String[] columns = customWords || language == null ? new String[]{"word", "langId"} : new String[]{"word", "frequency"};
++
++		try (Cursor cursor = db.query(table, columns, null, null, null, null, null)) {
++			while (cursor.moveToNext()) {
++				words
++					.append(cursor.getString(0))
++					.append("\t")
++					.append(cursor.getInt(1))
++					.append("\n");
++			}
++		}
++
++		return words.toString();
++	}
++
++
++	@NonNull
++	public WordList getWords(@NonNull SQLiteDatabase db, @Nullable CancellationSignal cancel, @NonNull Language language, @NonNull String positions, String filter, boolean orderByLength, boolean fullOutput) {
++		if (positions.isEmpty()) {
++			Logger.d(LOG_TAG, "No word positions. Not searching words.");
++			return new WordList();
++		}
++
++		String wordsQuery = getWordsQuery(language, positions, filter, orderByLength, fullOutput);
++		if (wordsQuery.isEmpty() || (cancel != null && cancel.isCanceled())) {
++			return new WordList();
++		}
++
++		WordList words = new WordList();
++		try (Cursor cursor = db.rawQuery(wordsQuery, null, cancel)) {
++			while (cursor.moveToNext()) {
++					words.add(
++						cursor.getString(0),
++						fullOutput ? cursor.getInt(1) : 0,
++						fullOutput ? cursor.getInt(2) : 0
++					);
++			}
++		} catch (OperationCanceledException e) {
++			Logger.d(LOG_TAG, "Words query cancelled!");
++			return words;
++		}
++
++		return words;
++	}
++
++
++	public String getSimilarWordPositions(@NonNull SQLiteDatabase db, @NonNull CancellationSignal cancel, @NonNull Language language, @NonNull String sequence, boolean onlyExactSequenceMatches, String wordFilter, int minPositions, int maxPositions) {
++		int generations;
++
++		if (onlyExactSequenceMatches) {
++			generations = 0;
++		} else {
++			generations = switch (sequence.length()) {
++				case 2 -> wordFilter.isEmpty() ? 1 : 10;
++				case 3, 4 -> wordFilter.isEmpty() ? 2 : 10;
++				default -> 10;
++			};
++		}
++
++		return getWordPositions(db, cancel, language, sequence, generations, minPositions, maxPositions, wordFilter);
++	}
++
++
++	@NonNull
++	public String getWordPositions(@NonNull SQLiteDatabase db, @Nullable CancellationSignal cancel, @NonNull Language language, @NonNull String sequence, int generations, int minPositions, int maxPositions, String wordFilter) {
++		if ((sequence.length() == 1 && !language.isTranscribed()) || (cancel != null && cancel.isCanceled())) {
++			return sequence;
++		}
++
++		WordPositionsStringBuilder positions = new WordPositionsStringBuilder().setMaxFuzzy(maxPositions);
++
++		String cachedFactoryPositions = SlowQueryStats.getCachedIfSlow(SlowQueryStats.generateKey(language, sequence, wordFilter, minPositions));
++		if (cachedFactoryPositions != null) {
++			String customWordPositions = getCustomWordPositions(db, cancel, language, sequence, generations);
++			return customWordPositions.isEmpty() ? cachedFactoryPositions : customWordPositions + "," + cachedFactoryPositions;
++		}
++
++		try (Cursor cursor = db.rawQuery(getPositionsQuery(language, sequence, generations), null, cancel)) {
++			positions.appendFromDbRanges(cursor);
++		} catch (OperationCanceledException ignored) {
++			Logger.d(LOG_TAG, "Word positions query cancelled!");
++			return sequence;
++		}
++
++		if (positions.getSize() < minPositions && generations < Integer.MAX_VALUE) {
++			Logger.d(LOG_TAG, "Not enough positions: " + positions.getSize() + " < " + minPositions + ". Searching for more.");
++			try (Cursor cursor = db.rawQuery(getFactoryWordPositionsQuery(language, sequence, Integer.MAX_VALUE), null, cancel)) {
++				positions.appendFromDbRanges(cursor);
++			} catch (OperationCanceledException ignored) {
++				Logger.d(LOG_TAG, "Word positions query cancelled!");
++				return sequence;
++			}
++		}
++
++		return positions.toString();
++	}
++
++
++	@NonNull private String getCustomWordPositions(@NonNull SQLiteDatabase db, CancellationSignal cancel, Language language, String sequence, int generations) {
++		try (Cursor cursor = db.rawQuery(getCustomWordPositionsQuery(language, sequence, generations), null, cancel)) {
++			return new WordPositionsStringBuilder().appendFromDbRanges(cursor).toString();
++		} catch (OperationCanceledException e) {
++			Logger.d(LOG_TAG, "Custom word positions query cancelled.");
++			return "";
++		}
++	}
++
++
++	private String getPositionsQuery(@NonNull Language language, @NonNull String sequence, int generations) {
++		return
++			"SELECT `start`, `end`, `exact` FROM ( " +
++				getFactoryWordPositionsQuery(language, sequence, generations) +
++				") UNION " +
++				getCustomWordPositionsQuery(language, sequence, generations);
++	}
++
++
++	/**
++	 * Generates a query to search for positions in the dictionary words table. It supports sequences
++	 * that start with a "0" (searches them as strings).
++	 */
++	@NonNull
++	private String getFactoryWordPositionsQuery(@NonNull Language language, @NonNull String sequence, int generations) {
++		StringBuilder sql = new StringBuilder("SELECT `start`, `end`, LENGTH(`sequence`) = ").append(sequence.length()).append(" AS `exact`")
++			.append(" FROM ").append(Tables.getWordPositions(language.getId()))
++			.append(" WHERE ");
++
++		if (generations >= 0 && generations < 10) {
++			sql.append(" sequence IN('").append(sequence);
++
++			int lastChild = (int)Math.pow(10, generations) - 1;
++
++			for (int seqEnd = 1; seqEnd <= lastChild; seqEnd++) {
++				if (seqEnd % 10 != 0) {
++					sql.append("','").append(sequence).append(seqEnd);
++				}
++			}
++
++			sql.append("')");
++		} else {
++			String rangeEnd = generations == 10 ? "9" : "999999";
++			sql.append(" sequence = '")
++				.append(sequence)
++				.append("' OR sequence BETWEEN '").append(sequence).append("0' AND '").append(sequence).append(rangeEnd).append("'");
++			sql.append(" ORDER BY `start` ");
++			sql.append(" LIMIT ").append(SettingsStore.SUGGESTIONS_MAX);
++		}
++
++		String positionsSql = sql.toString();
++		Logger.v(LOG_TAG, "Index SQL: " + positionsSql);
++		return positionsSql;
++	}
++
++
++	/**
++	 * Generates a query to search for custom word positions. This does NOT support sequences that
++	 * start with a "0" (searches them as integers).
++	 */
++	@NonNull
++	private String getCustomWordPositionsQuery(@NonNull Language language, @NonNull String sequence, int generations) {
++		String sql = "SELECT -id as `start`, -id as `end`, LENGTH(`sequence`) = " + sequence.length() + " as `exact` " +
++			" FROM " + Tables.CUSTOM_WORDS +
++			" WHERE langId = " + language.getId() +
++			" AND (sequence = " + sequence;
++
++		if (generations > 0) {
++			sql += " OR sequence BETWEEN " + sequence + "0 AND " + sequence + "999999)";
++		} else {
++			sql += ")";
++		}
++
++		Logger.v(LOG_TAG, "Custom words SQL: " + sql);
++		return sql;
++	}
++
++
++	@NonNull private String getWordsQuery(@NonNull Language language, @NonNull String positions, @NonNull String filter, boolean orderByLength, boolean fullOutput) {
++		StringBuilder sql = new StringBuilder();
++		sql
++			.append("SELECT word");
++		if (fullOutput) {
++			sql.append(",frequency,position");
++		}
++
++		sql.append(" FROM ").append(Tables.getWords(language.getId()))
++			.append(" WHERE position IN(").append(positions).append(")");
++
++		if (!filter.isEmpty()) {
++			sql.append(" AND word LIKE '").append(filter.replaceAll("'", "''")).append("%'");
++		}
++
++		sql.append(" ORDER BY ");
++		if (orderByLength) {
++			sql.append("LENGTH(word), ");
++		}
++		sql.append("frequency DESC");
++
++		String wordsSql = sql.toString();
++		Logger.v(LOG_TAG, "Words SQL: " + wordsSql);
++		return wordsSql;
++	}
++
++
++	public NormalizationList getNextInNormalizationQueue(@NonNull SQLiteDatabase db) {
++		String res = CompiledQueryCache.simpleQueryForString(
++			db,
++			"SELECT langId || ',' || positionsToNormalize FROM " + Tables.LANGUAGES_META + " WHERE positionsToNormalize IS NOT NULL LIMIT 1",
++			null
++		);
++
++		return new NormalizationList(res);
++	}
++
++
++	@NonNull public ArrayList<WordPair> getWordPairs(@NonNull SQLiteDatabase db, @NonNull Language language, int limit) {
++		ArrayList<WordPair> pairs = new ArrayList<>();
++
++		if (limit <= 0) {
++			return pairs;
++		}
++
++		String[] select = new String[]{"word1", "word2", "sequence2"};
++
++		try (Cursor cursor = db.query(Tables.getWordPairs(language.getId()), select, null, null, null, null, null, String.valueOf(limit))) {
++			while (cursor.moveToNext()) {
++				pairs.add(new WordPair(language, cursor.getString(0), cursor.getString(1), cursor.getString(2)));
++			}
++		}
++
++		return pairs;
++	}
++
++
++	@NonNull public SparseArray<String> getMindReaderTokens(@NonNull SQLiteDatabase db, int langId) {
++		SparseArray<String> tokens = new SparseArray<>();
++
++		try (Cursor cursor = db.query(Tables.getMindReaderTokens(langId), new String[]{"idx", "token"}, null, null, null, null, "idx")) {
++			while (cursor.moveToNext()) {
++				tokens.put(cursor.getInt(0), cursor.getString(1));
++			}
++		}
++
++		return tokens;
++	}
++
++
++	@NonNull public ArrayList<long[]> getMindReaderNgrams(@NonNull SQLiteDatabase db, int langId) {
++		ArrayList<long[]> ngrams = new ArrayList<>();
++
++		try (Cursor cursor = db.query(Tables.getMindReaderNgrams(langId), new String[]{ "idx", "before", "next" }, null, null, null, null, "idx")) {
++			while (cursor.moveToNext()) {
++				ngrams.add(new long[]{cursor.getLong(0), cursor.getLong(1), cursor.getLong(2)});
++			}
++		}
++
++		return ngrams;
++	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/db/words/WordStore.java b/app/src/main/java/io/github/sspanak/tt9/db/words/WordStore.java
+index 3f30f0913a5b2d791af3ef084c076dca83027495..8423c534629511dcfd0a89f53ed46f0df07b0b37 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/db/words/WordStore.java
++++ b/app/src/main/java/io/github/sspanak/tt9/db/words/WordStore.java
+@@ -1,286 +1,288 @@
+ package io.github.sspanak.tt9.db.words;
+-
+-import android.content.Context;
+-import android.os.CancellationSignal;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-
+-import java.util.ArrayList;
+-
+-import io.github.sspanak.tt9.db.BaseSyncStore;
+-import io.github.sspanak.tt9.db.entities.AddWordResult;
+-import io.github.sspanak.tt9.db.entities.CustomWord;
+-import io.github.sspanak.tt9.db.entities.NormalizationList;
+-import io.github.sspanak.tt9.db.entities.Word;
+-import io.github.sspanak.tt9.db.entities.WordList;
+-import io.github.sspanak.tt9.db.sqlite.DeleteOps;
+-import io.github.sspanak.tt9.db.sqlite.InsertOps;
+-import io.github.sspanak.tt9.db.sqlite.ReadOps;
+-import io.github.sspanak.tt9.db.sqlite.UpdateOps;
+-import io.github.sspanak.tt9.db.sqlite.WordDbOpener;
+-import io.github.sspanak.tt9.languages.Language;
+-import io.github.sspanak.tt9.languages.NullLanguage;
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-import io.github.sspanak.tt9.util.Logger;
+-import io.github.sspanak.tt9.util.Text;
+-import io.github.sspanak.tt9.util.Timer;
+-
+-
+-public class WordStore extends BaseSyncStore {
+-	private final String LOG_TAG = "sqlite.WordStore";
+-	private final ReadOps readOps;
+-
+-
+-	public WordStore(@NonNull Context context) {
+-		super(context);
+-		readOps = new ReadOps();
+-	}
+-
+-
+-	@NonNull
+-	@Override
+-	protected WordDbOpener openDb(Context context) {
+-		return WordDbOpener.getInstance(context);
+-	}
+-
+-
+-	/**
+-	 * Returns a list of the languages that are already loaded in the database.
+-	 */
+-	public ArrayList<Integer> exists(ArrayList<Language> languages) {
+-		ArrayList<Integer> loadedLanguages = new ArrayList<>();
+-
+-		if (!checkOrNotify()) {
+-			return loadedLanguages;
+-		}
+-
+-		for (Language language : languages) {
+-			if (readOps.exists(sqlite.getDb(), language.getId())) {
+-				loadedLanguages.add(language.getId());
+-			}
+-		}
+-
+-		return loadedLanguages;
+-	}
+-
+-
+-	/**
+-	 * Checks if the given word exists in the factory dictionary for the specified language
+-	 * (case-insensitive).
+-	 */
+-	@Nullable
+-	public String getWord(@NonNull Language language, @NonNull String word, @NonNull String sequence) {
+-		if (checkOrNotify()) {
+-			return readOps.getWord(sqlite.getDb(), language, word, sequence);
+-		} else {
+-			return null;
+-		}
+-	}
+-
+-
+-	/**
+-	 * Loads words matching and similar to a given digit sequence
+-	 * For example: "7655" -> "roll" (exact match), but also: "rolled", "roller", "rolling", ...
+-	 * and other similar. When "onlyExactSequence" is TRUE, the word list is constrained only to
+-	 * the words with length equal to the digit sequence length (exact matches).
+-	 */
+-	public ArrayList<String> getMany(@NonNull CancellationSignal cancel, Language language, String sequence, boolean onlyExactSequence, String wordFilter, boolean orderByLength, int minimumWords, int maximumWords) {
+-		if (!checkOrNotify()) {
+-			return new ArrayList<>();
+-		}
+-
+-		if (sequence == null || sequence.isEmpty()) {
+-			Logger.w(LOG_TAG, "Attempting to get words for an empty sequence.");
+-			return new ArrayList<>();
+-		}
+-
+-		if (language == null || language instanceof NullLanguage) {
+-			Logger.w(LOG_TAG, "Attempting to get words for NULL language.");
+-			return new ArrayList<>();
+-		}
+-
+-		final int minWords = Math.max(minimumWords, 0);
+-		final int maxWords = maximumWords >= 0 ? Math.max(maximumWords, minWords) : maximumWords;
+-		final String filter = wordFilter == null ? "" : wordFilter;
+-
+-		Timer.start("get_positions");
+-		String positions = readOps.getSimilarWordPositions(sqlite.getDb(), cancel, language, sequence, onlyExactSequence, filter, minWords, maxWords);
+-		long positionsTime = Timer.stop("get_positions");
+-
+-		Timer.start("get_words");
+-		ArrayList<String> words = readOps.getWords(sqlite.getDb(), cancel, language, positions, filter, orderByLength, false).toStringList();
+-		long wordsTime = Timer.stop("get_words");
+-
+-		printLoadingSummary(sequence, words, positionsTime, wordsTime);
+-		if (!cancel.isCanceled()) { // do not cache empty results from aborted queries
+-			SlowQueryStats.add(language, sequence, wordFilter, minWords, (int) (positionsTime + wordsTime), positions);
+-		}
+-
+-		return words;
+-	}
+-
+-
+-	@NonNull public ArrayList<CustomWord> getSimilarCustom(String wordFilter, int maxWords) {
+-		return checkOrNotify() ? readOps.getCustomWords(sqlite.getDb(), wordFilter, maxWords) : new ArrayList<>();
+-	}
+-
+-
+-	public long countCustom() {
+-		return checkOrNotify() ? readOps.countCustomWords(sqlite.getDb()) : 0;
+-	}
+-
+-
+-	@NonNull public String getLanguageFileHash(Language language) {
+-		return language != null && !(language instanceof NullLanguage) && checkOrNotify() ? readOps.getLanguageFileHash(sqlite.getDb(), language.getId()) : "";
+-	}
+-
+-
+-	public void removeCustomWord(Language language, String word) {
+-		if (language == null || language instanceof NullLanguage || !checkOrNotify()) {
+-			return;
+-		}
+-
+-		try {
+-			sqlite.beginTransaction();
+-			DeleteOps.deleteCustomWord(sqlite.getDb(), language.getId(), word);
+-			sqlite.finishTransaction();
+-		} catch (Exception e) {
+-			sqlite.failTransaction();
+-			Logger.e(LOG_TAG, "Failed deleting custom word: '" + word + "' for language: " + language.getId() + ". " + e.getMessage());
+-		}
+-	}
+-
+-
+-	@NonNull public AddWordResult put(Language language, String word, boolean makeTopWord) {
+-		if (word == null || word.isEmpty()) {
+-			return new AddWordResult(AddWordResult.CODE_BLANK_WORD, word);
+-		}
+-
+-		if (language == null || language instanceof NullLanguage) {
+-			return new AddWordResult(AddWordResult.CODE_INVALID_LANGUAGE, word);
+-		}
+-
+-		if (!checkOrNotify()) {
+-			return new AddWordResult(AddWordResult.CODE_GENERAL_ERROR, word);
+-		}
+-
+-		try {
+-			final String sequence = language.getDigitSequenceForWord(word);
+-
+-			if (readOps.exists(sqlite.getDb(), language, word, sequence)) {
+-				return new AddWordResult(AddWordResult.CODE_WORD_EXISTS, word);
+-			}
+-
+-			if (InsertOps.insertCustomWord(sqlite.getDb(), language, sequence, word)) {
+-				if (makeTopWord) {
+-					makeTopWord(language, word, sequence);
+-				}
+-			} else {
+-				throw new Exception("SQLite INSERT failure.");
+-			}
+-		} catch (Exception e) {
+-			String msg = "Failed inserting word: '" + word + "' for language: " + language.getId() + ". " + e.getMessage();
+-			Logger.e("insertWord", msg);
+-			return new AddWordResult(AddWordResult.CODE_GENERAL_ERROR, word);
+-		}
+-
+-		return new AddWordResult(AddWordResult.CODE_SUCCESS, word);
+-	}
+-
+-
+-	public void makeTopWord(@NonNull Language language, @NonNull String word, @NonNull String sequence) {
+-		if (!checkOrNotify() || word.isEmpty() || sequence.isEmpty() || language instanceof NullLanguage) {
+-			return;
+-		}
+-
+-		try {
+-			Timer.start(LOG_TAG);
+-
+-			String topWordPositions = readOps.getWordPositions(sqlite.getDb(), null, language, sequence, 0, 0, Integer.MAX_VALUE, "");
+-			WordList topWords = readOps.getWords(sqlite.getDb(), null, language, topWordPositions, "", false, true);
+-			if (topWords.isEmpty()) {
+-				throw new Exception("No such word");
+-			}
+-
+-			Word topWord = topWords.get(0);
+-			if (topWord.word.toUpperCase(language.getLocale()).equals(word.toUpperCase(language.getLocale()))) {
+-				Logger.d(LOG_TAG, "Word '" + word + "' is already the top word. Time: " + Timer.stop(LOG_TAG) + " ms");
+-				return;
+-			}
+-
+-			int wordPosition = 0;
+-			for (Word tw : topWords) {
+-				if (tw.word.toUpperCase(language.getLocale()).equals(word.toUpperCase(language.getLocale()))) {
+-					wordPosition = tw.position;
+-					break;
+-				}
+-			}
+-
+-			int newTopFrequency = topWord.frequency + 1;
+-			Text wordFilter = new Text(language, word.length() == 1 ? word : null);
+-			if (!UpdateOps.changeFrequency(sqlite.getDb(), language, wordFilter, wordPosition, newTopFrequency)) {
+-				throw new Exception("No such word");
+-			}
+-
+-			if (newTopFrequency > SettingsStore.WORD_FREQUENCY_MAX) {
+-				scheduleNormalization(language, topWordPositions);
+-			}
+-
+-			Logger.d(LOG_TAG, "Changed frequency of '" + word + "' to: " + newTopFrequency + ". Time: " + Timer.stop(LOG_TAG) + " ms");
+-		} catch (Exception e) {
+-			Logger.e(LOG_TAG,"Frequency change failed. Word: '" + word + "'. " + e.getMessage());
+-		}
+-	}
+-
+-
+-	public void normalizeNext() {
+-		if (!checkOrNotify()) {
+-			return;
+-		}
+-
+-		Timer.start(LOG_TAG);
+-
+-		try {
+-			sqlite.beginTransaction();
+-			NormalizationList normalizationList = readOps.getNextInNormalizationQueue(sqlite.getDb());
+-			UpdateOps.normalize(sqlite.getDb(), normalizationList);
+-			sqlite.finishTransaction();
+-
+-			String message = normalizationList.langId > 0 ? "Normalized language: " + normalizationList.langId + ", positions: " + normalizationList.positions : "No languages to normalize";
+-			Logger.d(LOG_TAG, message + ". Time: " + Timer.stop(LOG_TAG) + " ms");
+-		} catch (Exception e) {
+-			sqlite.failTransaction();
+-			Logger.e(LOG_TAG, "Normalization failed. " + e.getMessage());
+-		}
+-	}
+-
+-
+-	public void scheduleNormalization(Language language, String positions) {
+-		if (language != null && !(language instanceof NullLanguage) && positions != null && !positions.isEmpty() && checkOrNotify()) {
+-			UpdateOps.scheduleNormalization(sqlite.getDb(), language, positions);
+-		}
+-	}
+-
+-
+-	private void printLoadingSummary(String sequence, ArrayList<String> words, long positionIndexTime, long wordsTime) {
+-		if (!Logger.isDebugLevel()) {
+-			return;
+-		}
+-
+-		StringBuilder debugText = new StringBuilder("===== Word Loading Summary =====");
+-		debugText
+-			.append("\nWord Count: ").append(words.size())
+-			.append(".\nTime: ").append(positionIndexTime + wordsTime)
+-			.append(" ms (positions: ").append(positionIndexTime)
+-			.append(" ms, words: ").append(wordsTime).append(" ms).");
+-
+-		if (words.isEmpty()) {
+-			debugText.append(" Sequence: ").append(sequence);
+-		} else {
+-			debugText.append("\n").append(words);
+-		}
+-
+-		Logger.d(LOG_TAG, debugText.toString());
+-	}
++
++import android.content.Context;
++import android.os.CancellationSignal;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import java.util.ArrayList;
++
++import io.github.sspanak.tt9.db.BaseSyncStore;
++import io.github.sspanak.tt9.db.entities.AddWordResult;
++import io.github.sspanak.tt9.db.entities.CustomWord;
++import io.github.sspanak.tt9.db.entities.NormalizationList;
++import io.github.sspanak.tt9.db.entities.Word;
++import io.github.sspanak.tt9.db.entities.WordList;
++import io.github.sspanak.tt9.db.sqlite.DeleteOps;
++import io.github.sspanak.tt9.db.sqlite.InsertOps;
++import io.github.sspanak.tt9.db.sqlite.ReadOps;
++import io.github.sspanak.tt9.db.sqlite.UpdateOps;
++import io.github.sspanak.tt9.db.sqlite.WordDbOpener;
++import io.github.sspanak.tt9.languages.Language;
++import io.github.sspanak.tt9.languages.NullLanguage;
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++import io.github.sspanak.tt9.util.Logger;
++import io.github.sspanak.tt9.util.Text;
++import io.github.sspanak.tt9.util.Timer;
++
++
++public class WordStore extends BaseSyncStore {
++	private final String LOG_TAG = "sqlite.WordStore";
++	private final ReadOps readOps;
++
++
++	public WordStore(@NonNull Context context) {
++		super(context);
++		readOps = new ReadOps();
++	}
++
++
++	@NonNull
++	@Override
++	protected WordDbOpener openDb(Context context) {
++		return WordDbOpener.getInstance(context);
++	}
++
++
++	/**
++	 * Returns a list of the languages that are already loaded in the database.
++	 */
++	public ArrayList<Integer> exists(ArrayList<Language> languages) {
++		ArrayList<Integer> loadedLanguages = new ArrayList<>();
++
++		if (!checkOrNotify()) {
++			return loadedLanguages;
++		}
++
++		for (Language language : languages) {
++			if (readOps.exists(sqlite.getDb(), language.getId())) {
++				loadedLanguages.add(language.getId());
++			}
++		}
++
++		return loadedLanguages;
++	}
++
++
++	/**
++	 * Checks if the given word exists in the factory dictionary for the specified language
++	 * (case-insensitive).
++	 */
++	@Nullable
++	public String getWord(@NonNull Language language, @NonNull String word, @NonNull String sequence) {
++		if (checkOrNotify()) {
++			return readOps.getWord(sqlite.getDb(), language, word, sequence);
++		} else {
++			return null;
++		}
++	}
++
++
++	/**
++	 * Loads words matching and similar to a given digit sequence
++	 * For example: "7655" -> "roll" (exact match), but also: "rolled", "roller", "rolling", ...
++	 * and other similar. When "onlyExactSequence" is TRUE, the word list is constrained only to
++	 * the words with length equal to the digit sequence length (exact matches).
++	 */
++	public ArrayList<String> getMany(@NonNull CancellationSignal cancel, Language language, String sequence, boolean onlyExactSequence, String wordFilter, boolean orderByLength, int minimumWords, int maximumWords) {
++		if (!checkOrNotify()) {
++			return new ArrayList<>();
++		}
++
++		if (sequence == null || sequence.isEmpty()) {
++			Logger.w(LOG_TAG, "Attempting to get words for an empty sequence.");
++			return new ArrayList<>();
++		}
++
++		if (language == null || language instanceof NullLanguage) {
++			Logger.w(LOG_TAG, "Attempting to get words for NULL language.");
++			return new ArrayList<>();
++		}
++
++		final int minWords = Math.max(minimumWords, 0);
++		final int maxWords = maximumWords >= 0 ? Math.max(maximumWords, minWords) : maximumWords;
++		final String filter = wordFilter == null ? "" : wordFilter;
++
++		Timer.start("get_positions");
++		String positions = readOps.getSimilarWordPositions(sqlite.getDb(), cancel, language, sequence, onlyExactSequence, filter, minWords, maxWords);
++		long positionsTime = Timer.stop("get_positions");
++
++		Timer.start("get_words");
++		ArrayList<String> words = readOps.getWords(sqlite.getDb(), cancel, language, positions, filter, orderByLength, false).toStringList();
++		long wordsTime = Timer.stop("get_words");
++
++		printLoadingSummary(sequence, words, positionsTime, wordsTime);
++		if (!cancel.isCanceled()) { // do not cache empty results from aborted queries
++			SlowQueryStats.add(language, sequence, wordFilter, minWords, (int) (positionsTime + wordsTime), positions);
++		}
++
++		return words;
++	}
++
++
++	@NonNull public ArrayList<CustomWord> getSimilarCustom(String wordFilter, int maxWords) {
++		return checkOrNotify() ? readOps.getCustomWords(sqlite.getDb(), wordFilter, maxWords) : new ArrayList<>();
++	}
++
++
++	public long countCustom() {
++		return checkOrNotify() ? readOps.countCustomWords(sqlite.getDb()) : 0;
++	}
++
++
++	@NonNull public String getLanguageFileHash(Language language) {
++		return language != null && !(language instanceof NullLanguage) && checkOrNotify() ? readOps.getLanguageFileHash(sqlite.getDb(), language.getId()) : "";
++	}
++
++
++	public boolean removeCustomWord(Language language, long wordId, String word) {
++		if (wordId <= 0 || language == null || language instanceof NullLanguage || !checkOrNotify()) {
++			return false;
++		}
++
++		try {
++			sqlite.beginTransaction();
++			boolean removed = DeleteOps.deleteCustomWord(sqlite.getDb(), language.getId(), wordId, word);
++			sqlite.finishTransaction();
++			return removed;
++		} catch (Exception e) {
++			sqlite.failTransaction();
++			Logger.e(LOG_TAG, "Failed deleting a custom word for language " + language.getId());
++			return false;
++		}
++	}
++
++
++	@NonNull public AddWordResult put(Language language, String word, boolean makeTopWord) {
++		if (word == null || word.isEmpty()) {
++			return new AddWordResult(AddWordResult.CODE_BLANK_WORD, word);
++		}
++
++		if (language == null || language instanceof NullLanguage) {
++			return new AddWordResult(AddWordResult.CODE_INVALID_LANGUAGE, word);
++		}
++
++		if (!checkOrNotify()) {
++			return new AddWordResult(AddWordResult.CODE_GENERAL_ERROR, word);
++		}
++
++		try {
++			final String sequence = language.getDigitSequenceForWord(word);
++
++			if (readOps.exists(sqlite.getDb(), language, word, sequence)) {
++				return new AddWordResult(AddWordResult.CODE_WORD_EXISTS, word);
++			}
++
++			if (InsertOps.insertCustomWord(sqlite.getDb(), language, sequence, word)) {
++				if (makeTopWord) {
++					makeTopWord(language, word, sequence);
++				}
++			} else {
++				throw new Exception("SQLite INSERT failure.");
++			}
++		} catch (Exception e) {
++			String msg = "Failed inserting word: '" + word + "' for language: " + language.getId() + ". " + e.getMessage();
++			Logger.e("insertWord", msg);
++			return new AddWordResult(AddWordResult.CODE_GENERAL_ERROR, word);
++		}
++
++		return new AddWordResult(AddWordResult.CODE_SUCCESS, word);
++	}
++
++
++	public void makeTopWord(@NonNull Language language, @NonNull String word, @NonNull String sequence) {
++		if (!checkOrNotify() || word.isEmpty() || sequence.isEmpty() || language instanceof NullLanguage) {
++			return;
++		}
++
++		try {
++			Timer.start(LOG_TAG);
++
++			String topWordPositions = readOps.getWordPositions(sqlite.getDb(), null, language, sequence, 0, 0, Integer.MAX_VALUE, "");
++			WordList topWords = readOps.getWords(sqlite.getDb(), null, language, topWordPositions, "", false, true);
++			if (topWords.isEmpty()) {
++				throw new Exception("No such word");
++			}
++
++			Word topWord = topWords.get(0);
++			if (topWord.word.toUpperCase(language.getLocale()).equals(word.toUpperCase(language.getLocale()))) {
++				Logger.d(LOG_TAG, "Word '" + word + "' is already the top word. Time: " + Timer.stop(LOG_TAG) + " ms");
++				return;
++			}
++
++			int wordPosition = 0;
++			for (Word tw : topWords) {
++				if (tw.word.toUpperCase(language.getLocale()).equals(word.toUpperCase(language.getLocale()))) {
++					wordPosition = tw.position;
++					break;
++				}
++			}
++
++			int newTopFrequency = topWord.frequency + 1;
++			Text wordFilter = new Text(language, word.length() == 1 ? word : null);
++			if (!UpdateOps.changeFrequency(sqlite.getDb(), language, wordFilter, wordPosition, newTopFrequency)) {
++				throw new Exception("No such word");
++			}
++
++			if (newTopFrequency > SettingsStore.WORD_FREQUENCY_MAX) {
++				scheduleNormalization(language, topWordPositions);
++			}
++
++			Logger.d(LOG_TAG, "Changed frequency of '" + word + "' to: " + newTopFrequency + ". Time: " + Timer.stop(LOG_TAG) + " ms");
++		} catch (Exception e) {
++			Logger.e(LOG_TAG,"Frequency change failed. Word: '" + word + "'. " + e.getMessage());
++		}
++	}
++
++
++	public void normalizeNext() {
++		if (!checkOrNotify()) {
++			return;
++		}
++
++		Timer.start(LOG_TAG);
++
++		try {
++			sqlite.beginTransaction();
++			NormalizationList normalizationList = readOps.getNextInNormalizationQueue(sqlite.getDb());
++			UpdateOps.normalize(sqlite.getDb(), normalizationList);
++			sqlite.finishTransaction();
++
++			String message = normalizationList.langId > 0 ? "Normalized language: " + normalizationList.langId + ", positions: " + normalizationList.positions : "No languages to normalize";
++			Logger.d(LOG_TAG, message + ". Time: " + Timer.stop(LOG_TAG) + " ms");
++		} catch (Exception e) {
++			sqlite.failTransaction();
++			Logger.e(LOG_TAG, "Normalization failed. " + e.getMessage());
++		}
++	}
++
++
++	public void scheduleNormalization(Language language, String positions) {
++		if (language != null && !(language instanceof NullLanguage) && positions != null && !positions.isEmpty() && checkOrNotify()) {
++			UpdateOps.scheduleNormalization(sqlite.getDb(), language, positions);
++		}
++	}
++
++
++	private void printLoadingSummary(String sequence, ArrayList<String> words, long positionIndexTime, long wordsTime) {
++		if (!Logger.isDebugLevel()) {
++			return;
++		}
++
++		StringBuilder debugText = new StringBuilder("===== Word Loading Summary =====");
++		debugText
++			.append("\nWord Count: ").append(words.size())
++			.append(".\nTime: ").append(positionIndexTime + wordsTime)
++			.append(" ms (positions: ").append(positionIndexTime)
++			.append(" ms, words: ").append(wordsTime).append(" ms).");
++
++		if (words.isEmpty()) {
++			debugText.append(" Sequence: ").append(sequence);
++		} else {
++			debugText.append("\n").append(words);
++		}
++
++		Logger.d(LOG_TAG, debugText.toString());
++	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/PreferenceDeletableWord.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/PreferenceDeletableWord.java
+index 1f5dbd9e7f90469b1558d5cf85e058f996ef1575..3033676b1959c3811c88b467a722b7aa3a6005af 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/PreferenceDeletableWord.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/deleteWords/PreferenceDeletableWord.java
+@@ -1,86 +1,94 @@
+ package io.github.sspanak.tt9.preferences.screens.deleteWords;
+-
+-import android.app.Activity;
+-import android.content.Context;
+-import android.util.AttributeSet;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-import androidx.preference.PreferenceCategory;
+-
+-import io.github.sspanak.tt9.R;
+-import io.github.sspanak.tt9.db.DataStore;
+-import io.github.sspanak.tt9.db.entities.CustomWord;
+-import io.github.sspanak.tt9.languages.Language;
+-import io.github.sspanak.tt9.preferences.custom.ScreenPreference;
+-import io.github.sspanak.tt9.ui.PopupBuilder;
+-import io.github.sspanak.tt9.ui.UI;
+-import io.github.sspanak.tt9.util.Logger;
+-
+-public class PreferenceDeletableWord extends ScreenPreference {
+-	private DeletableWordsList parent;
+-	private Language language;
+-	private String word;
+-
+-
+-	public PreferenceDeletableWord(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int defStyleRes) { super(context, attrs, defStyleAttr, defStyleRes); }
+-	public PreferenceDeletableWord(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) { super(context, attrs, defStyleAttr); }
+-	public PreferenceDeletableWord(@NonNull Context context, @Nullable AttributeSet attrs) { super(context, attrs); }
+-	public PreferenceDeletableWord(@NonNull Context context) { super(context); }
+-
+-
+-	@Override public int getDefaultLayout() { return R.layout.pref_deletable_word; }
+-	@Override public int getLargeLayout() { return R.layout.pref_deletable_word_large; }
+-
+-
+-	void setParent(DeletableWordsList parent) {
+-		if (parent != null) {
+-			this.parent = parent;
+-		}
+-	}
+-
+-
+-	void setWord(CustomWord word) {
+-		this.word = word.word;
+-		this.language = word.language;
+-		setTitle(
+-			Logger.isDebugLevel() ? word.word + " / " + word.sequence + " / " + word.language.getName() : word.word + " / " + word.language.getName()
+-		);
+-	}
+-
+-
+-	@Override
+-	protected void onClick() {
+-		super.onClick();
+-
+-		Context context = getContext();
+-		new PopupBuilder(context)
+-			.setCancelable(true)
+-			.setTitle(context.getString(R.string.delete_words_deleted_confirm_deletion_title))
+-			.setMessage(context.getString(R.string.delete_words_deleted_confirm_deletion_question, word))
+-			.setNegativeButton(true, null)
+-			.setPositiveButton(context.getString(R.string.delete), this::onDeletionConfirmed)
+-			.show();
+-	}
+-
+-
+-	private void onDeletionConfirmed() {
+-		DataStore.deleteCustomWord(this::onWordDeleted, language, word);
+-	}
+-
+-
+-	private void deleteSelf() {
+-		if (parent != null) {
+-			parent.delete(this);
+-		} else if (getParent() instanceof PreferenceCategory) {
+-			getParent().removePreference(this);
+-		}
+-
+-		UI.toastFromAsync(getContext(), getContext().getString(R.string.delete_words_deleted_x, word));
+-	}
+-
+-
+-	private void onWordDeleted() {
+-		((Activity) getContext()).runOnUiThread(this::deleteSelf);
+-	}
++
++import android.app.Activity;
++import android.content.Context;
++import android.util.AttributeSet;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.preference.PreferenceCategory;
++
++import io.github.sspanak.tt9.R;
++import io.github.sspanak.tt9.db.DataStore;
++import io.github.sspanak.tt9.db.entities.CustomWord;
++import io.github.sspanak.tt9.languages.Language;
++import io.github.sspanak.tt9.preferences.custom.ScreenPreference;
++import io.github.sspanak.tt9.ui.PopupBuilder;
++import io.github.sspanak.tt9.ui.UI;
++import io.github.sspanak.tt9.util.Logger;
++
++public class PreferenceDeletableWord extends ScreenPreference {
++	private DeletableWordsList parent;
++	private Language language;
++	private String word;
++	private long wordId;
++
++
++	public PreferenceDeletableWord(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int defStyleRes) { super(context, attrs, defStyleAttr, defStyleRes); }
++	public PreferenceDeletableWord(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) { super(context, attrs, defStyleAttr); }
++	public PreferenceDeletableWord(@NonNull Context context, @Nullable AttributeSet attrs) { super(context, attrs); }
++	public PreferenceDeletableWord(@NonNull Context context) { super(context); }
++
++
++	@Override public int getDefaultLayout() { return R.layout.pref_deletable_word; }
++	@Override public int getLargeLayout() { return R.layout.pref_deletable_word_large; }
++
++
++	void setParent(DeletableWordsList parent) {
++		if (parent != null) {
++			this.parent = parent;
++		}
++	}
++
++
++	void setWord(CustomWord word) {
++		this.word = word.word;
++		this.language = word.language;
++		this.wordId = word.id;
++		setTitle(
++			Logger.isDebugLevel() ? word.word + " / " + word.sequence + " / " + word.language.getName() : word.word + " / " + word.language.getName()
++		);
++	}
++
++
++	@Override
++	protected void onClick() {
++		super.onClick();
++
++		Context context = getContext();
++		new PopupBuilder(context)
++			.setCancelable(true)
++			.setTitle(context.getString(R.string.delete_words_deleted_confirm_deletion_title))
++			.setMessage(context.getString(R.string.delete_words_deleted_confirm_deletion_question, word))
++			.setNegativeButton(true, null)
++			.setPositiveButton(context.getString(R.string.delete), this::onDeletionConfirmed)
++			.show();
++	}
++
++
++	private void onDeletionConfirmed() {
++		DataStore.deleteCustomWord(this::onWordDeleted, language, wordId, word);
++	}
++
++
++	private void deleteSelf() {
++		if (parent != null) {
++			parent.delete(this);
++		} else if (getParent() instanceof PreferenceCategory) {
++			getParent().removePreference(this);
++		}
++
++		UI.toastFromAsync(getContext(), getContext().getString(R.string.delete_words_deleted_x, word));
++	}
++
++
++	private void onWordDeleted(boolean removed) {
++		((Activity) getContext()).runOnUiThread(() -> {
++			if (removed) {
++				deleteSelf();
++			} else {
++				UI.toast(getContext(), R.string.delete_words_deletion_failed);
++			}
++		});
 +	}
  }
