@@ -44205,3 +44205,162 @@ index 93e2887b..0d6a7ac1 100644
  		}
  	}
  
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/custom/ScreenPreferencesList.java b/app/src/main/java/io/github/sspanak/tt9/preferences/custom/ScreenPreferencesList.java
+index ba51e8ac97789b690c537b876121b936e2cf5868..aa9f030cdd835cb46ca21d921155d42d300e5012 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/custom/ScreenPreferencesList.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/custom/ScreenPreferencesList.java
+@@ -1,75 +1,81 @@
+ package io.github.sspanak.tt9.preferences.custom;
+-
+-import androidx.annotation.NonNull;
+-import androidx.preference.Preference;
+-import androidx.preference.PreferenceCategory;
+-import androidx.preference.PreferenceScreen;
+-
+-import java.util.ArrayList;
+-
+-public class ScreenPreferencesList {
+-	@NonNull private final PreferenceScreen axScreen;
+-	@NonNull private final ArrayList<Preference> preferences;
+-
+-
+-	public ScreenPreferencesList(@NonNull PreferenceScreen screen) {
+-		this.axScreen = screen;
+-		preferences = new ArrayList<>();
+-	}
+-
+-
+-	public int size() {
+-		int count = 0;
+-
+-		for (int i = axScreen.getPreferenceCount(); i > 0; i--) {
+-			Preference pref = axScreen.getPreference(i - 1);
+-			if (pref.isVisible()) {
+-				count += pref instanceof PreferenceCategory ? ((PreferenceCategory) pref).getPreferenceCount() : 1;
+-			}
+-		}
+-
+-		return count;
+-	}
+-
+-
+-	public void setFontSize(int fontSize) {
+-		for (Preference pref : preferences) {
+-			ScreenPreference.setFontSize(pref, fontSize);
+-		}
+-	}
+-
+-
+-	public void getAll(boolean noCache, boolean includeCategories) {
+-		if (noCache) {
+-			preferences.clear();
+-		}
+-
+-		if (preferences.isEmpty()) {
+-			addFromScreen(includeCategories);
+-		}
+-	}
+-
+-
+-	private void addFromScreen(boolean includeCategories) {
+-		for (int i = axScreen.getPreferenceCount(); i > 0; i--) {
+-			add(axScreen.getPreference(i - 1), includeCategories);
+-		}
+-	}
+-
+-	private void add(@NonNull Preference pref, boolean includeCategories) {
+-		if (pref instanceof PreferenceCategory) {
+-			addCategory((PreferenceCategory) pref);
+-		}
+-
+-		if (includeCategories || !(pref instanceof PreferenceCategory)) {
+-			preferences.add(pref);
+-		}
+-	}
+-
+-
+-	private void addCategory(@NonNull PreferenceCategory category) {
+-		for (int i = category.getPreferenceCount(); i > 0; i--) {
+-			add(category.getPreference(i - 1), false);
+-		}
+-	}
++
++import androidx.annotation.NonNull;
++import androidx.preference.Preference;
++import androidx.preference.PreferenceCategory;
++import androidx.preference.PreferenceGroup;
++import androidx.preference.PreferenceScreen;
++
++import java.util.ArrayList;
++
++public class ScreenPreferencesList {
++	@NonNull private final PreferenceScreen axScreen;
++	@NonNull private final ArrayList<Preference> preferences;
++
++
++	public ScreenPreferencesList(@NonNull PreferenceScreen screen) {
++		this.axScreen = screen;
++		preferences = new ArrayList<>();
++	}
++
++
++	public int size() {
++		return countVisibleRows(axScreen);
++	}
++
++
++	private int countVisibleRows(@NonNull PreferenceGroup group) {
++		int count = 0;
++		for (int i = 0; i < group.getPreferenceCount(); i++) {
++			Preference pref = group.getPreference(i);
++			if (!pref.isVisible()) {
++				continue;
++			}
++			// Headers are not numbered. A hidden child must not offset the keypad's D-pad travel.
++			count += pref instanceof PreferenceCategory category ? countVisibleRows(category) : 1;
++		}
++		return count;
++	}
++
++
++	public void setFontSize(int fontSize) {
++		for (Preference pref : preferences) {
++			ScreenPreference.setFontSize(pref, fontSize);
++		}
++	}
++
++
++	public void getAll(boolean noCache, boolean includeCategories) {
++		if (noCache) {
++			preferences.clear();
++		}
++
++		if (preferences.isEmpty()) {
++			addFromScreen(includeCategories);
++		}
++	}
++
++
++	private void addFromScreen(boolean includeCategories) {
++		for (int i = axScreen.getPreferenceCount(); i > 0; i--) {
++			add(axScreen.getPreference(i - 1), includeCategories);
++		}
++	}
++
++	private void add(@NonNull Preference pref, boolean includeCategories) {
++		if (pref instanceof PreferenceCategory) {
++			addCategory((PreferenceCategory) pref);
++		}
++
++		if (includeCategories || !(pref instanceof PreferenceCategory)) {
++			preferences.add(pref);
++		}
++	}
++
++
++	private void addCategory(@NonNull PreferenceCategory category) {
++		for (int i = category.getPreferenceCount(); i > 0; i--) {
++			add(category.getPreference(i - 1), false);
++		}
++	}
+ }
