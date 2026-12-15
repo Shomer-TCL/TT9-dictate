@@ -43922,3 +43922,107 @@ index 0000000..e7ecd90
 +	long next() { return ++latest; }
 +	boolean isCurrent(long request) { return request == latest; }
 +}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/HotkeyPress.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/HotkeyPress.java
+new file mode 100644
+index 0000000..5f7b0b1
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/HotkeyPress.java
+@@ -0,0 +1,28 @@
++package io.github.sspanak.tt9.preferences.screens.hotkeys;
++
++final class HotkeyPress {
++	enum Result { NONE, TAP, HOLD }
++	private record Key(int code, int device, long time) {}
++	private Key pending;
++	private boolean held;
++
++	void reset() { pending = null; held = false; }
++
++	void down(int code, int device, long time, int repeats, boolean canceled) {
++		Key key = new Key(code, device, time);
++		if (repeats == 0) {
++			reset();
++			if (!canceled) pending = key;
++		} else if (key.equals(pending)) {
++			if (canceled) reset();
++			else held = true;
++		}
++	}
++
++	Result up(int code, int device, long time, boolean canceled) {
++		if (!new Key(code, device, time).equals(pending)) return Result.NONE;
++		Result result = canceled ? Result.NONE : held ? Result.HOLD : Result.TAP;
++		reset();
++		return result;
++	}
++}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceHotkey.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceHotkey.java
+index 2bed1df..d504207 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceHotkey.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceHotkey.java
+@@ -24,8 +24,7 @@ public class PreferenceHotkey extends ScreenPreference implements DialogInterfac
+ 
+ 	private final SettingsStore settings;
+ 
+-	private int lastKeyDownCode = KeyEvent.KEYCODE_UNKNOWN;
+-	private int lastLongPressCode = KeyEvent.KEYCODE_UNKNOWN;
++	private final HotkeyPress press = new HotkeyPress();
+ 
+ 
+ 	public PreferenceHotkey(@NonNull Context context, @NonNull SettingsStore settings, @NonNull Command command) {
+@@ -68,6 +67,7 @@ public class PreferenceHotkey extends ScreenPreference implements DialogInterfac
+ 	@Override
+ 	protected void onClick() {
+ 		super.onClick();
++		press.reset();
+ 
+ 		boolean enableCancelButton = !DeviceInfo.noTouchScreen(getContext());
+ 
+@@ -83,38 +83,18 @@ public class PreferenceHotkey extends ScreenPreference implements DialogInterfac
+ 	@Override
+ 	public boolean onKey(DialogInterface dialog, int keyCode, KeyEvent event) {
+ 		if (event.getAction() == KeyEvent.ACTION_DOWN) {
+-			onKeyDown(dialog, keyCode);
+-		}
+-
+-		if (event.getAction() == KeyEvent.ACTION_UP) {
+-			onKeyUp(dialog, keyCode);
+-		}
+-
+-		// prevent passing the key event to the activity
+-		return false;
+-	}
+-
+-
+-	private void onKeyDown(DialogInterface dialog, int keyCode) {
+-		if (keyCode == lastKeyDownCode && keyCode != lastLongPressCode && onAssign(dialog, -keyCode)) {
+-			lastLongPressCode = keyCode;
+-			dialog.dismiss();
+-		}
+-
+-		lastKeyDownCode = keyCode;
+-	}
+-
+-
+-	private void onKeyUp(DialogInterface dialog, int keyCode) {
+-		lastKeyDownCode = KeyEvent.KEYCODE_UNKNOWN;
+-		lastLongPressCode = KeyEvent.KEYCODE_UNKNOWN;
+-		if (onIgnore(keyCode)) {
+-			return;
++			press.down(keyCode, event.getDeviceId(), event.getDownTime(), event.getRepeatCount(), event.isCanceled());
++			return true;
+ 		}
++		if (event.getAction() != KeyEvent.ACTION_UP) return false;
+ 
+-		if (onCancel(keyCode) || onUnassign(keyCode) || onAssign(dialog, keyCode)) {
+-			dialog.dismiss();
++		HotkeyPress.Result result = press.up(keyCode, event.getDeviceId(), event.getDownTime(), event.isCanceled());
++		if (result == HotkeyPress.Result.HOLD && !Key.isNumber(keyCode)) {
++			if (onAssign(dialog, -keyCode)) dialog.dismiss();
++		} else if (result != HotkeyPress.Result.NONE && !onIgnore(keyCode)) {
++			if (onCancel(keyCode) || onUnassign(keyCode) || onAssign(dialog, keyCode)) dialog.dismiss();
+ 		}
++		return true;
+ 	}
+ 
+ 
