@@ -1,3 +1,31 @@
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyNumberNumpad.java b/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyNumberNumpad.java
+index 1c5a4b5206e3b202fa7770dc0b9cd8d54b7124f1..d607e64a54e4103a2900f755f19791fd4ea4ef3f 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyNumberNumpad.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyNumberNumpad.java
+@@ -61,8 +61,9 @@ public class SoftKeyNumberNumpad extends BaseSwipeableKey {
+ 		}
+ 
+ 		vibrate(Vibration.getHoldVibration());
+-		tt9.onKeyLongPress(keyCode, new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
+-		tt9.onKeyUp(keyCode, new KeyEvent(KeyEvent.ACTION_UP, keyCode));
++		KeyEvent down = new KeyEvent(KeyEvent.ACTION_DOWN, keyCode);
++		tt9.onKeyLongPress(keyCode, down);
++		tt9.onKeyUp(keyCode, KeyEvent.changeAction(down, KeyEvent.ACTION_UP));
+ 	}
+ 
+ 
+@@ -73,8 +74,9 @@ public class SoftKeyNumberNumpad extends BaseSwipeableKey {
+ 			return false;
+ 		}
+ 
+-		tt9.onKeyDown(keyCode, new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
+-		tt9.onKeyUp(keyCode, new KeyEvent(KeyEvent.ACTION_UP, keyCode));
++		KeyEvent down = new KeyEvent(KeyEvent.ACTION_DOWN, keyCode);
++		tt9.onKeyDown(keyCode, down);
++		tt9.onKeyUp(keyCode, KeyEvent.changeAction(down, KeyEvent.ACTION_UP));
+ 
+ 		return true;
+ 	}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyBackspace.java b/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyBackspace.java
 index 396563f19f4542af190fe1871fad9651e4514161..e61b99a6df9c152df4c49c93c5195c96f15e2708 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyBackspace.java
