@@ -50402,3 +50402,251 @@ index eb35b03bcf4c7bfea24d66c51c64b325223a200b..c003d2b7653a9ec58904d0411d571dbf
 +		this.noResultItem = noResultItem;
 +	}
  }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/fnKeyOrder/FnKeyOrderScreen.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/fnKeyOrder/FnKeyOrderScreen.java
+index c407fd63826f3c088b85ea0925728ecad11d21bc..cefd5f2884d0e59908b87bd1b7a656e137b67357 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/fnKeyOrder/FnKeyOrderScreen.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/fnKeyOrder/FnKeyOrderScreen.java
+@@ -1,60 +1,63 @@
+ package io.github.sspanak.tt9.preferences.screens.fnKeyOrder;
+-
+-import androidx.annotation.Nullable;
+-
+-import io.github.sspanak.tt9.R;
+-import io.github.sspanak.tt9.preferences.PreferencesActivity;
+-import io.github.sspanak.tt9.preferences.screens.BaseScreenFragment;
+-
+-public class FnKeyOrderScreen extends BaseScreenFragment {
+-	final public static String NAME = "FnKeyOrder";
+-
+-	private LeftFnOrderPreference left;
+-	private RightFnOrderPreference right;
+-
+-	public FnKeyOrderScreen() { super(); }
+-	public FnKeyOrderScreen(@Nullable PreferencesActivity activity) { super(activity); }
+-
+-	@Override public String getName() { return NAME; }
+-	@Override protected int getTitle() { return R.string.pref_category_fn_key_order; }
+-	@Override protected int getXml() { return R.xml.prefs_screen_fn_key_order; }
+-
+-	@Override
+-	protected void onCreate() {
+-		createTextFields();
+-		(new ItemResetFnKeyOrder(findPreference(ItemResetFnKeyOrder.NAME), left, right)).enableClickHandler();
+-		resetFontSize(true);
+-	}
+-
+-	private void createTextFields() {
+-		left = findPreference(LeftFnOrderPreference.NAME);
+-		right = findPreference(RightFnOrderPreference.NAME);
+-		if (left != null && right != null) {
+-			left.setTextChangeHandler(this::onTextChange);
+-			right.setTextChangeHandler(this::onTextChange);
+-		}
+-	}
+-
+-	private void onTextChange() {
+-		if (left == null || right == null || activity == null) {
+-			return;
+-		}
+-
+-		FnKeyOrderValidator validator = activity.getSettings().setFnKeyOrder(left.getText().toString(), right.getText().toString());
+-		left.setError("");
+-		right.setError("");
+-
+-		if (validator.getError() == null) {
+-			return;
+-		}
+-
+-		if (validator.getErrorSide() == FnKeyOrderValidator.ERROR_SIDE_LEFT) {
+-			left.setError(getString(validator.getError()));
+-		} else if (validator.getErrorSide() == FnKeyOrderValidator.ERROR_SIDE_RIGHT) {
+-			right.setError(getString(validator.getError()));
+-		} else if (validator.getErrorSide() == FnKeyOrderValidator.ERROR_SIDE_BOTH) {
+-			left.setError(getString(validator.getError()));
+-			right.setError(getString(validator.getError()));
+-		}
+-	}
++
++import androidx.annotation.Nullable;
++
++import io.github.sspanak.tt9.R;
++import io.github.sspanak.tt9.preferences.PreferencesActivity;
++import io.github.sspanak.tt9.preferences.screens.BaseScreenFragment;
++
++public class FnKeyOrderScreen extends BaseScreenFragment {
++	final public static String NAME = "FnKeyOrder";
++
++	private LeftFnOrderPreference left;
++	private RightFnOrderPreference right;
++
++	public FnKeyOrderScreen() { super(); }
++	public FnKeyOrderScreen(@Nullable PreferencesActivity activity) { super(activity); }
++
++	@Override public String getName() { return NAME; }
++	@Override protected int getTitle() { return R.string.pref_category_fn_key_order; }
++	@Override protected int getXml() { return R.xml.prefs_screen_fn_key_order; }
++
++	@Override
++	protected void onCreate() {
++		createTextFields();
++		(new ItemResetFnKeyOrder(findPreference(ItemResetFnKeyOrder.NAME), left, right)).enableClickHandler();
++		resetFontSize(true);
++	}
++
++	private void createTextFields() {
++		left = findPreference(LeftFnOrderPreference.NAME);
++		right = findPreference(RightFnOrderPreference.NAME);
++		// Seed both drafts before either row can be edited, including a row not yet visible.
++		if (left != null) left.populate();
++		if (right != null) right.populate();
++		if (left != null && right != null) {
++			left.setTextChangeHandler(this::onTextChange);
++			right.setTextChangeHandler(this::onTextChange);
++		}
++	}
++
++	private void onTextChange() {
++		if (left == null || right == null || activity == null) {
++			return;
++		}
++
++		FnKeyOrderValidator validator = activity.getSettings().setFnKeyOrder(left.getText().toString(), right.getText().toString());
++		left.setError("");
++		right.setError("");
++
++		if (validator.getError() == null) {
++			return;
++		}
++
++		if (validator.getErrorSide() == FnKeyOrderValidator.ERROR_SIDE_LEFT) {
++			left.setError(getString(validator.getError()));
++		} else if (validator.getErrorSide() == FnKeyOrderValidator.ERROR_SIDE_RIGHT) {
++			right.setError(getString(validator.getError()));
++		} else if (validator.getErrorSide() == FnKeyOrderValidator.ERROR_SIDE_BOTH) {
++			left.setError(getString(validator.getError()));
++			right.setError(getString(validator.getError()));
++		}
++	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/fnKeyOrder/LeftFnOrderPreference.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/fnKeyOrder/LeftFnOrderPreference.java
+index 63f195635f4229a568fdba2604589cec8c9c9da0..c99115b3fc7db3a3340385787caf623d7d0f3e6d 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/fnKeyOrder/LeftFnOrderPreference.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/fnKeyOrder/LeftFnOrderPreference.java
+@@ -1,63 +1,56 @@
+ package io.github.sspanak.tt9.preferences.screens.fnKeyOrder;
+-
+-import android.content.Context;
+-import android.util.AttributeSet;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-import androidx.preference.PreferenceViewHolder;
+-
+-import io.github.sspanak.tt9.preferences.items.TextInputPreference;
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-
+-public class LeftFnOrderPreference extends TextInputPreference {
+-	public final static String NAME = "pref_lfn_key_order";
+-
+-	protected final SettingsStore settings;
+-	@NonNull private Runnable textChangeHandler = () -> {};
+-
+-	public LeftFnOrderPreference(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int defStyleRes) {
+-		super(context, attrs, defStyleAttr, defStyleRes);
+-		this.settings = new SettingsStore(context);
+-	}
+-	public LeftFnOrderPreference(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
+-		super(context, attrs, defStyleAttr);
+-		this.settings = new SettingsStore(context);
+-	}
+-	public LeftFnOrderPreference(@NonNull Context context, @Nullable AttributeSet attrs) {
+-		super(context, attrs);
+-		this.settings = new SettingsStore(context);
+-	}
+-	public LeftFnOrderPreference(@NonNull Context context) {
+-		super(context);
+-		this.settings = new SettingsStore(context);
+-	}
+-
+-	@Override
+-	public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+-		super.onBindViewHolder(holder);
+-		populate();
+-	}
+-
+-	void setTextChangeHandler(@NonNull Runnable handler) {
+-		textChangeHandler = handler;
+-	}
+-
+-	@Override
+-	protected void onTextChange() {
+-		textChangeHandler.run();
+-	}
+-
+-	protected void populate() {
+-		setText(settings.getLfnKeyOrder());
+-	}
+-
+-	@Override
+-	public void setError(@NonNull String error) {
+-		super.setError(error);
+-	}
+-
+-	void setText(@NonNull String newText) {
+-		super.setText(newText);
+-	}
++
++import android.content.Context;
++import android.util.AttributeSet;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import io.github.sspanak.tt9.preferences.items.TextInputPreference;
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++
++public class LeftFnOrderPreference extends TextInputPreference {
++	public final static String NAME = "pref_lfn_key_order";
++
++	protected final SettingsStore settings;
++	@NonNull private Runnable textChangeHandler = () -> {};
++
++	public LeftFnOrderPreference(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int defStyleRes) {
++		super(context, attrs, defStyleAttr, defStyleRes);
++		this.settings = new SettingsStore(context);
++	}
++	public LeftFnOrderPreference(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
++		super(context, attrs, defStyleAttr);
++		this.settings = new SettingsStore(context);
++	}
++	public LeftFnOrderPreference(@NonNull Context context, @Nullable AttributeSet attrs) {
++		super(context, attrs);
++		this.settings = new SettingsStore(context);
++	}
++	public LeftFnOrderPreference(@NonNull Context context) {
++		super(context);
++		this.settings = new SettingsStore(context);
++	}
++
++	void setTextChangeHandler(@NonNull Runnable handler) {
++		textChangeHandler = handler;
++	}
++
++	@Override
++	protected void onTextChange() {
++		textChangeHandler.run();
++	}
++
++	protected void populate() {
++		setText(settings.getLfnKeyOrder());
++	}
++
++	@Override
++	public void setError(@NonNull String error) {
++		super.setError(error);
++	}
++
++	void setText(@NonNull String newText) {
++		super.setText(newText);
++	}
+ }
