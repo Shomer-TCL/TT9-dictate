@@ -1,3 +1,74 @@
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyBackspace.java b/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyBackspace.java
+index 396563f19f4542af190fe1871fad9651e4514161..e61b99a6df9c152df4c49c93c5195c96f15e2708 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyBackspace.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/SoftKeyBackspace.java
+@@ -3,7 +3,10 @@ package io.github.sspanak.tt9.ui.main.keys;
+ import android.content.Context;
+ import android.os.Handler;
+ import android.os.Looper;
++import android.os.SystemClock;
+ import android.util.AttributeSet;
++import android.view.MotionEvent;
++import android.view.View;
+ 
+ import io.github.sspanak.tt9.R;
+ import io.github.sspanak.tt9.commands.CmdBackspace;
+@@ -16,6 +19,7 @@ public class SoftKeyBackspace extends BaseSwipeableKey {
+ 
+ 	private boolean isActionPerformed = false;
+ 	private final Handler waitForSwipe = new Handler(Looper.getMainLooper());
++	private Object pendingSwipePress;
+ 
+ 
+ 	public SoftKeyBackspace(Context context) {
+@@ -75,10 +79,38 @@ public class SoftKeyBackspace extends BaseSwipeableKey {
+ 	final protected boolean handlePress() {
+ 		super.handlePress();
+ 		isActionPerformed = false;
+-		waitForSwipe.postDelayed(this::handlePressDebounced, 1 + getAverageSwipeProcessingTime());
++		Object press = new Object();
++		pendingSwipePress = press;
++		waitForSwipe.postAtTime(() -> {
++			if (pendingSwipePress == press) pendingSwipePress = null;
++			handlePressDebounced();
++		}, press, SystemClock.uptimeMillis() + 1 + getAverageSwipeProcessingTime());
+ 		return true;
+ 	}
+ 
++	@Override
++	public boolean onTouch(View view, MotionEvent event) {
++		if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
++			if (pendingSwipePress != null) {
++				waitForSwipe.removeCallbacksAndMessages(pendingSwipePress);
++				pendingSwipePress = null;
++			}
++			repeat = 0;
++		} else if (event.getActionMasked() == MotionEvent.ACTION_UP) {
++			// The completed quick tap may still be waiting for its debounce.
++			pendingSwipePress = null;
++		}
++		return super.onTouch(view, event);
++	}
++
++	@Override
++	protected void onDetachedFromWindow() {
++		pendingSwipePress = null;
++		waitForSwipe.removeCallbacksAndMessages(null);
++		repeat = 0;
++		super.onDetachedFromWindow();
++	}
++
+ 
+ 	/**
+ 	 * Avoids deleting text twice when swiping - first, when the user touches the screen, and then,
+@@ -133,6 +165,7 @@ public class SoftKeyBackspace extends BaseSwipeableKey {
+ 
+ 	@Override
+ 	final protected boolean handleRelease() {
++		pendingSwipePress = null;
+ 		vibrate(repeat > 0 ? Vibration.getReleaseVibration() : Vibration.getNoVibration());
+ 		repeat = 0;
+ 
 diff --git a/app/build.gradle b/app/build.gradle
 index 595ea4bd6068168618dbdec0de9eba058a03f700..18b93cf0f95b4214028b9d970d3096f6c2772536 100644
 --- a/app/build.gradle
