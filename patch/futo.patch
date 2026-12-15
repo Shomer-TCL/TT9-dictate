@@ -43960,31 +43960,95 @@ index 0000000..5f7b0b1
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceHotkey.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceHotkey.java
-index 2bed1df..d504207 100644
+index 2bed1df64ede27cfa0328c6ae241377fd09afa83..3cb439fb7127f507b0cc5881d14118110eae54c7 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceHotkey.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceHotkey.java
-@@ -24,8 +24,7 @@ public class PreferenceHotkey extends ScreenPreference implements DialogInterfac
- 
- 	private final SettingsStore settings;
- 
+@@ -1,203 +1,187 @@
+ package io.github.sspanak.tt9.preferences.screens.hotkeys;
+-
+-import android.content.Context;
+-import android.content.DialogInterface;
+-import android.view.KeyEvent;
+-
+-import androidx.annotation.NonNull;
+-
+-import io.github.sspanak.tt9.R;
+-import io.github.sspanak.tt9.commands.CmdShift;
+-import io.github.sspanak.tt9.commands.CmdSpaceKorean;
+-import io.github.sspanak.tt9.commands.Command;
+-import io.github.sspanak.tt9.commands.CommandCollection;
+-import io.github.sspanak.tt9.commands.NullCommand;
+-import io.github.sspanak.tt9.ime.helpers.Key;
+-import io.github.sspanak.tt9.preferences.custom.ScreenPreference;
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-import io.github.sspanak.tt9.ui.PopupBuilder;
+-import io.github.sspanak.tt9.util.sys.DeviceInfo;
+-
+-public class PreferenceHotkey extends ScreenPreference implements DialogInterface.OnKeyListener{
+-	private static final int CANCEL_KEY = 0;
+-	private static final int UNASSIGN_KEY = 2;
+-
+-	private final SettingsStore settings;
+-
 -	private int lastKeyDownCode = KeyEvent.KEYCODE_UNKNOWN;
 -	private int lastLongPressCode = KeyEvent.KEYCODE_UNKNOWN;
-+	private final HotkeyPress press = new HotkeyPress();
- 
- 
- 	public PreferenceHotkey(@NonNull Context context, @NonNull SettingsStore settings, @NonNull Command command) {
-@@ -68,6 +67,7 @@ public class PreferenceHotkey extends ScreenPreference implements DialogInterfac
- 	@Override
- 	protected void onClick() {
- 		super.onClick();
-+		press.reset();
- 
- 		boolean enableCancelButton = !DeviceInfo.noTouchScreen(getContext());
- 
-@@ -83,38 +83,18 @@ public class PreferenceHotkey extends ScreenPreference implements DialogInterfac
- 	@Override
- 	public boolean onKey(DialogInterface dialog, int keyCode, KeyEvent event) {
- 		if (event.getAction() == KeyEvent.ACTION_DOWN) {
+-
+-
+-	public PreferenceHotkey(@NonNull Context context, @NonNull SettingsStore settings, @NonNull Command command) {
+-		super(context);
+-		this.settings = settings;
+-		setKey(command.getId());
+-		setTitle(command.getName());
+-		populate();
+-	}
+-
+-
+-	@Override
+-	public void onAttached() {
+-		super.onAttached();
+-		populate();
+-	}
+-
+-
+-	@Override public int getLargeLayout() {
+-		return DeviceInfo.AT_LEAST_ANDROID_12 ? getDefaultLayout() : R.layout.pref_default_large;
+-	}
+-
+-
+-	public void populate() {
+-		populate(settings.getFunctionKey(getKey()));
+-	}
+-
+-
+-	private void populate(int keyCode) {
+-		String holdSuffix = "";
+-		if (keyCode < 0) {
+-			holdSuffix = " " + getContext().getString(R.string.key_hold_key);
+-			keyCode = -keyCode;
+-		}
+-
+-		setSummary(Key.codeToName(getContext(), keyCode) + holdSuffix);
+-	}
+-
+-
+-	@Override
+-	protected void onClick() {
+-		super.onClick();
+-
+-		boolean enableCancelButton = !DeviceInfo.noTouchScreen(getContext());
+-
+-		new PopupBuilder(getContext())
+-			.setCancelable(false)
+-			.setMessage(getContext().getString(R.string.function_assign_instructions, getTitle()))
+-			.setNegativeButton(enableCancelButton, () -> {})
+-			.setOnKeyListener(this)
+-			.show();
+-	}
+-
+-
+-	@Override
+-	public boolean onKey(DialogInterface dialog, int keyCode, KeyEvent event) {
+-		if (event.getAction() == KeyEvent.ACTION_DOWN) {
 -			onKeyDown(dialog, keyCode);
 -		}
 -
@@ -44012,23 +44076,282 @@ index 2bed1df..d504207 100644
 -		lastLongPressCode = KeyEvent.KEYCODE_UNKNOWN;
 -		if (onIgnore(keyCode)) {
 -			return;
-+			press.down(keyCode, event.getDeviceId(), event.getDownTime(), event.getRepeatCount(), event.isCanceled());
-+			return true;
- 		}
-+		if (event.getAction() != KeyEvent.ACTION_UP) return false;
- 
+-		}
+-
 -		if (onCancel(keyCode) || onUnassign(keyCode) || onAssign(dialog, keyCode)) {
 -			dialog.dismiss();
+-		}
+-	}
+-
+-
+-	protected boolean onAssign(DialogInterface dialog, int keyCode) {
+-		if (Key.isNumber(keyCode)) {
+-			return false;
+-		}
+-
+-		if (onReassign(dialog, keyCode)) {
+-			return true;
+-		}
+-
+-		settings.setFunctionKey(getKey(), keyCode);
+-		populate(keyCode);
+-		return true;
+-	}
+-
+-
+-	private boolean onReassign(DialogInterface dialog, int keyCode) {
+-		Command otherFunction = CommandCollection.getByHotkey(settings, keyCode);
+-		String otherFunctionId = otherFunction.getId();
+-		if (otherFunction instanceof NullCommand || otherFunctionId.equals(getKey())) {
+-			return false;
+-		}
+-
+-		// "Shift" and "Korean Space" can be the same key. It is properly handled in HotkeyHandler.
+-		if (
+-			(getKey().equals(CmdSpaceKorean.ID) && otherFunctionId.equals(CmdShift.ID))
+-			|| (getKey().equals(CmdShift.ID) && otherFunctionId.equals(CmdSpaceKorean.ID))
+-		) {
+-			return false;
+-		}
+-
+-
+-		dialog.dismiss();
+-
+-		PreferenceHotkey otherHotkey = HotkeysScreen.hotkeys.get(otherFunctionId);
+-		CharSequence prettyOtherFunction = otherHotkey != null ? otherHotkey.getTitle() : otherFunctionId;
+-		String question = getContext().getString(
+-			R.string.function_already_assigned,
+-			Key.codeToName(getContext(), keyCode),
+-			prettyOtherFunction,
+-			getTitle()
+-		);
+-
+-		new PopupBuilder(getContext())
+-			.setCancelable(false)
+-			.setMessage(question)
+-			.setNegativeButton(true, null)
+-			.setPositiveButton(
+-				getContext().getString(R.string.function_reassign),
+-				() -> {
+-					settings.setFunctionKey(otherFunctionId, KeyEvent.KEYCODE_UNKNOWN);
+-					if (otherHotkey != null) {
+-						otherHotkey.populate(KeyEvent.KEYCODE_UNKNOWN);
+-					}
+-					onAssign(dialog, keyCode);
+-				}
+-			).show();
+-
+-		return true;
+-	}
+-
+-
+-	private boolean onUnassign(int keyCode) {
+-		if (Key.codeToNumber(settings, keyCode) != UNASSIGN_KEY) {
+-			return false;
+-		}
+-
+-		settings.setFunctionKey(getKey(), KeyEvent.KEYCODE_UNKNOWN);
+-		populate(KeyEvent.KEYCODE_UNKNOWN);
+-		return true;
+-	}
+-
+-
+-	private boolean onCancel(int keyCode) {
+-		return
+-			(DeviceInfo.noKeyboard(getContext()) && Key.isBack(keyCode))
+-			|| Key.codeToNumber(settings, keyCode) == CANCEL_KEY;
+-	}
+-
+-
+-	private boolean onIgnore(int keyCode) {
+-		return Key.isOK(keyCode);
+-	}
++
++import android.content.Context;
++import android.content.DialogInterface;
++import android.view.KeyEvent;
++
++import androidx.annotation.NonNull;
++import androidx.preference.Preference;
++import androidx.preference.PreferenceManager;
++
++import io.github.sspanak.tt9.R;
++import io.github.sspanak.tt9.commands.CmdShift;
++import io.github.sspanak.tt9.commands.CmdSpaceKorean;
++import io.github.sspanak.tt9.commands.Command;
++import io.github.sspanak.tt9.commands.CommandCollection;
++import io.github.sspanak.tt9.commands.NullCommand;
++import io.github.sspanak.tt9.ime.helpers.Key;
++import io.github.sspanak.tt9.preferences.custom.ScreenPreference;
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++import io.github.sspanak.tt9.ui.PopupBuilder;
++import io.github.sspanak.tt9.util.sys.DeviceInfo;
++
++public class PreferenceHotkey extends ScreenPreference implements DialogInterface.OnKeyListener{
++	private static final int CANCEL_KEY = 0;
++	private static final int UNASSIGN_KEY = 2;
++
++	private final SettingsStore settings;
++
++	private final HotkeyPress press = new HotkeyPress();
++
++
++	public PreferenceHotkey(@NonNull Context context, @NonNull SettingsStore settings, @NonNull Command command) {
++		super(context);
++		this.settings = settings;
++		setKey(command.getId());
++		setTitle(command.getName());
++		populate();
++	}
++
++
++	@Override
++	public void onAttached() {
++		super.onAttached();
++		populate();
++	}
++
++
++	@Override public int getLargeLayout() {
++		return DeviceInfo.AT_LEAST_ANDROID_12 ? getDefaultLayout() : R.layout.pref_default_large;
++	}
++
++
++	public void populate() {
++		populate(settings.getFunctionKey(getKey()));
++	}
++
++
++	private void populate(int keyCode) {
++		String holdSuffix = "";
++		if (keyCode < 0) {
++			holdSuffix = " " + getContext().getString(R.string.key_hold_key);
++			keyCode = -keyCode;
++		}
++
++		setSummary(Key.codeToName(getContext(), keyCode) + holdSuffix);
++	}
++
++
++	@Override
++	protected void onClick() {
++		super.onClick();
++		press.reset();
++
++		boolean enableCancelButton = !DeviceInfo.noTouchScreen(getContext());
++
++		new PopupBuilder(getContext())
++			.setCancelable(false)
++			.setMessage(getContext().getString(R.string.function_assign_instructions, getTitle()))
++			.setNegativeButton(enableCancelButton, () -> {})
++			.setOnKeyListener(this)
++			.show();
++	}
++
++
++	@Override
++	public boolean onKey(DialogInterface dialog, int keyCode, KeyEvent event) {
++		if (event.getAction() == KeyEvent.ACTION_DOWN) {
++			press.down(keyCode, event.getDeviceId(), event.getDownTime(), event.getRepeatCount(), event.isCanceled());
++			return true;
++		}
++		if (event.getAction() != KeyEvent.ACTION_UP) return false;
++
 +		HotkeyPress.Result result = press.up(keyCode, event.getDeviceId(), event.getDownTime(), event.isCanceled());
 +		if (result == HotkeyPress.Result.HOLD && !Key.isNumber(keyCode)) {
 +			if (onAssign(dialog, -keyCode)) dialog.dismiss();
 +		} else if (result != HotkeyPress.Result.NONE && !onIgnore(keyCode)) {
 +			if (onCancel(keyCode) || onUnassign(keyCode) || onAssign(dialog, keyCode)) dialog.dismiss();
- 		}
++		}
 +		return true;
- 	}
- 
- 
++	}
++
++
++	protected boolean onAssign(DialogInterface dialog, int keyCode) {
++		if (Key.isNumber(keyCode)) {
++			return false;
++		}
++
++		if (onReassign(dialog, keyCode)) {
++			return true;
++		}
++
++		settings.setFunctionKey(getKey(), keyCode);
++		populate(keyCode);
++		return true;
++	}
++
++
++	private boolean onReassign(DialogInterface dialog, int keyCode) {
++		Command otherFunction = CommandCollection.getByHotkey(settings, keyCode);
++		String otherFunctionId = otherFunction.getId();
++		if (otherFunction instanceof NullCommand || otherFunctionId.equals(getKey())) {
++			return false;
++		}
++
++		// "Shift" and "Korean Space" can be the same key. It is properly handled in HotkeyHandler.
++		if (
++			(getKey().equals(CmdSpaceKorean.ID) && otherFunctionId.equals(CmdShift.ID))
++			|| (getKey().equals(CmdShift.ID) && otherFunctionId.equals(CmdSpaceKorean.ID))
++		) {
++			return false;
++		}
++
++
++		dialog.dismiss();
++
++		PreferenceManager manager = getPreferenceManager();
++		Preference other = manager == null ? null : manager.findPreference(otherFunctionId);
++		PreferenceHotkey otherHotkey = other instanceof PreferenceHotkey hotkey ? hotkey : null;
++		CharSequence prettyOtherFunction = otherHotkey != null ? otherHotkey.getTitle() : otherFunctionId;
++		String question = getContext().getString(
++			R.string.function_already_assigned,
++			Key.codeToName(getContext(), keyCode),
++			prettyOtherFunction,
++			getTitle()
++		);
++
++		new PopupBuilder(getContext())
++			.setCancelable(false)
++			.setMessage(question)
++			.setNegativeButton(true, null)
++			.setPositiveButton(
++				getContext().getString(R.string.function_reassign),
++				() -> {
++					settings.setFunctionKey(otherFunctionId, KeyEvent.KEYCODE_UNKNOWN);
++					if (otherHotkey != null) {
++						otherHotkey.populate(KeyEvent.KEYCODE_UNKNOWN);
++					}
++					onAssign(dialog, keyCode);
++				}
++			).show();
++
++		return true;
++	}
++
++
++	private boolean onUnassign(int keyCode) {
++		if (Key.codeToNumber(settings, keyCode) != UNASSIGN_KEY) {
++			return false;
++		}
++
++		settings.setFunctionKey(getKey(), KeyEvent.KEYCODE_UNKNOWN);
++		populate(KeyEvent.KEYCODE_UNKNOWN);
++		return true;
++	}
++
++
++	private boolean onCancel(int keyCode) {
++		return
++			(DeviceInfo.noKeyboard(getContext()) && Key.isBack(keyCode))
++			|| Key.codeToNumber(settings, keyCode) == CANCEL_KEY;
++	}
++
++
++	private boolean onIgnore(int keyCode) {
++		return Key.isOK(keyCode);
++	}
+ }
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/BaseSwipeableKey.java b/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/BaseSwipeableKey.java
 index e21a8f3..e4277da 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ui/main/keys/BaseSwipeableKey.java
@@ -44362,5 +44685,158 @@ index ba51e8ac97789b690c537b876121b936e2cf5868..aa9f030cdd835cb46ca21d921155d42d
 +		for (int i = category.getPreferenceCount(); i > 0; i--) {
 +			add(category.getPreference(i - 1), false);
 +		}
++	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/HotkeysScreen.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/HotkeysScreen.java
+index 2ab42f3234a46ecd6970b7ad5199957bcb9eaf2e..bf1508b5e6b5230c5d1e70aab61494e259f6b524 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/HotkeysScreen.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/HotkeysScreen.java
+@@ -1,74 +1,76 @@
+ package io.github.sspanak.tt9.preferences.screens.hotkeys;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-import androidx.preference.Preference;
+-import androidx.preference.PreferenceCategory;
+-
+-import java.util.HashMap;
+-
+-import io.github.sspanak.tt9.R;
+-import io.github.sspanak.tt9.commands.CmdBackspace;
+-import io.github.sspanak.tt9.commands.CmdVoiceInput;
+-import io.github.sspanak.tt9.commands.Command;
+-import io.github.sspanak.tt9.commands.CommandCollection;
+-import io.github.sspanak.tt9.preferences.PreferencesActivity;
+-import io.github.sspanak.tt9.preferences.screens.BaseScreenFragment;
+-import io.github.sspanak.tt9.util.Logger;
+-
+-public class HotkeysScreen extends BaseScreenFragment {
+-	public static final String NAME = "Hotkeys";
+-	@NonNull static final HashMap<String, PreferenceHotkey> hotkeys = new HashMap<>();
+-
+-
+-	public HotkeysScreen() { super(); }
+-	public HotkeysScreen(@Nullable PreferencesActivity activity) { super(activity); }
+-
+-	@Override public String getName() { return NAME; }
+-	@Override protected int getTitle() { return R.string.pref_category_function_keys; }
+-	@Override protected int getXml() { return R.xml.prefs_screen_hotkeys; }
+-
+-	@Override
+-	public void onCreate() {
+-		createOptions();
+-		if (activity != null) {
+-			(new ItemResetKeys(findPreference(ItemResetKeys.NAME), activity, hotkeys.values())).enableClickHandler();
+-		}
+-		resetFontSize(true);
+-	}
+-
+-	@Override
+-	public int getPreferenceCount() {
+-		return -1; // prevent scrolling and item selection using the number keys on this screen
+-	}
+-
+-	private void createOptions() {
+-		if (activity == null) {
+-			Logger.w(NAME, "Cannot create hotkey preferences: activity is null");
+-			return;
+-		}
+-
+-		PreferenceCategory category = findPreference("category_hotkeys");
+-		if (category == null) {
+-			Logger.w(NAME, "Cannot append hotkey preferences to a NULL category");
+-			return;
+-		}
+-
+-		for (Command cmd : CommandCollection.getHotkeyCommands()) {
+-			Preference old = cmd.getId() != null ? findPreference(cmd.getId()) : null;
+-			if (old instanceof PreferenceHotkey) {
+-				hotkeys.put(cmd.getId(), (PreferenceHotkey) old);
+-				continue;
+-			}
+-
+-			PreferenceHotkey hotkeyItem = switch (cmd.getId()) {
+-				case CmdBackspace.ID -> new PreferenceBackspaceHotkey(activity, activity.getSettings(), cmd);
+-				case CmdVoiceInput.ID -> new PreferenceVoiceInputHotkey(activity, activity.getSettings(), cmd);
+-				default -> new PreferenceHotkey(activity, activity.getSettings(), cmd);
+-			};
+-
+-			category.addPreference(hotkeyItem);
+-			hotkeys.put(cmd.getId(), hotkeyItem);
+-		}
+-	}
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.preference.Preference;
++import androidx.preference.PreferenceCategory;
++
++import java.util.ArrayList;
++
++import io.github.sspanak.tt9.R;
++import io.github.sspanak.tt9.commands.CmdBackspace;
++import io.github.sspanak.tt9.commands.CmdVoiceInput;
++import io.github.sspanak.tt9.commands.Command;
++import io.github.sspanak.tt9.commands.CommandCollection;
++import io.github.sspanak.tt9.preferences.PreferencesActivity;
++import io.github.sspanak.tt9.preferences.screens.BaseScreenFragment;
++import io.github.sspanak.tt9.util.Logger;
++
++public class HotkeysScreen extends BaseScreenFragment {
++	public static final String NAME = "Hotkeys";
++
++
++	public HotkeysScreen() { super(); }
++	public HotkeysScreen(@Nullable PreferencesActivity activity) { super(activity); }
++
++	@Override public String getName() { return NAME; }
++	@Override protected int getTitle() { return R.string.pref_category_function_keys; }
++	@Override protected int getXml() { return R.xml.prefs_screen_hotkeys; }
++
++	@Override
++	public void onCreate() {
++		ArrayList<PreferenceHotkey> hotkeys = createOptions();
++		if (activity != null) {
++			(new ItemResetKeys(findPreference(ItemResetKeys.NAME), activity, hotkeys)).enableClickHandler();
++		}
++		resetFontSize(true);
++	}
++
++	@Override
++	public int getPreferenceCount() {
++		return -1; // prevent scrolling and item selection using the number keys on this screen
++	}
++
++	@NonNull
++	private ArrayList<PreferenceHotkey> createOptions() {
++		ArrayList<PreferenceHotkey> hotkeys = new ArrayList<>();
++		if (activity == null) {
++			Logger.w(NAME, "Cannot create hotkey preferences: activity is null");
++			return hotkeys;
++		}
++
++		PreferenceCategory category = findPreference("category_hotkeys");
++		if (category == null) {
++			Logger.w(NAME, "Cannot append hotkey preferences to a NULL category");
++			return hotkeys;
++		}
++
++		for (Command cmd : CommandCollection.getHotkeyCommands()) {
++			Preference old = cmd.getId() != null ? findPreference(cmd.getId()) : null;
++			if (old instanceof PreferenceHotkey) {
++				hotkeys.add((PreferenceHotkey) old);
++				continue;
++			}
++
++			PreferenceHotkey hotkeyItem = switch (cmd.getId()) {
++				case CmdBackspace.ID -> new PreferenceBackspaceHotkey(activity, activity.getSettings(), cmd);
++				case CmdVoiceInput.ID -> new PreferenceVoiceInputHotkey(activity, activity.getSettings(), cmd);
++				default -> new PreferenceHotkey(activity, activity.getSettings(), cmd);
++			};
++
++			category.addPreference(hotkeyItem);
++			hotkeys.add(hotkeyItem);
++		}
++		return hotkeys;
 +	}
  }
