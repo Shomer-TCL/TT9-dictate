@@ -49985,3 +49985,191 @@ index b445b365a9b87272937b72749a3970448f23e228..737b9c3bd8cc5ab7ec0bc582f5a1b977
 +		}
 +	}
  }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/languageSelection/PreferenceSearchLanguage.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/languageSelection/PreferenceSearchLanguage.java
+index eb35b03bcf4c7bfea24d66c51c64b325223a200b..c003d2b7653a9ec58904d0411d571dbf934343d7 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/languageSelection/PreferenceSearchLanguage.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/languageSelection/PreferenceSearchLanguage.java
+@@ -1,87 +1,98 @@
+ package io.github.sspanak.tt9.preferences.screens.languageSelection;
+-
+-import android.content.Context;
+-import android.os.Handler;
+-import android.os.Looper;
+-import android.util.AttributeSet;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-import androidx.preference.Preference;
+-
+-import java.util.ArrayList;
+-
+-import io.github.sspanak.tt9.preferences.items.SearchPreference;
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-
+-public class PreferenceSearchLanguage extends SearchPreference {
+-	@NonNull private final Handler textChangeListener = new Handler(Looper.getMainLooper());
+-
+-	@NonNull private ArrayList<PreferenceSwitchLanguage> languageItems = new ArrayList<>();
+-	private Preference noResultItem;
+-
+-
+-	public PreferenceSearchLanguage(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int defStyleRes) {
+-		super(context, attrs, defStyleAttr, defStyleRes);
+-	}
+-	public PreferenceSearchLanguage(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
+-		super(context, attrs, defStyleAttr);
+-	}
+-	public PreferenceSearchLanguage(@NonNull Context context, @Nullable AttributeSet attrs) {
+-		super(context, attrs);
+-	}
+-	public PreferenceSearchLanguage(@NonNull Context context) {
+-		super(context);
+-	}
+-
+-
+-	private void showNoResultItem(boolean show) {
+-		if (noResultItem != null) {
+-			noResultItem.setVisible(show);
+-		}
+-	}
+-
+-
+-	@Override
+-	protected void onTextChange() {
+-		textChangeListener.removeCallbacksAndMessages(null);
+-		textChangeListener.postDelayed(this::onTextChangeDebounced, SettingsStore.LANGUAGE_SEARCH_DEBOUNCE_TIME);
+-	}
+-
+-
+-	protected void onTextChangeDebounced() {
+-		String word = text.trim().toLowerCase();
+-		String wordInTheMiddle = " " + word;
+-		String wordInParenthesis = "(" + word;
+-
+-		int visibleLanguages = languageItems.size();
+-		for (PreferenceSwitchLanguage languageItem : languageItems) {
+-			String title = languageItem.getTitle() == null ? "" : languageItem.getTitle().toString().toLowerCase();
+-			String summary = languageItem.getSummary() == null ? "" : languageItem.getSummary().toString().toLowerCase();
+-
+-			languageItem.setVisible(
+-				// ordered by most likely to be found
+-				title.startsWith(word) || summary.startsWith(word) ||
+-				summary.contains(wordInTheMiddle) || title.contains(wordInParenthesis) ||
+-				summary.contains(wordInParenthesis) || title.contains(wordInTheMiddle)
+-			);
+-
+-			if (!languageItem.isVisible()) {
+-				visibleLanguages--;
+-			}
+-		}
+-
+-		showNoResultItem(visibleLanguages == 0);
+-	}
+-
+-
+-	PreferenceSearchLanguage setLanguageItems(@NonNull ArrayList<PreferenceSwitchLanguage> languageItems) {
+-		this.languageItems = languageItems;
+-		return this;
+-	}
+-
+-
+-	void setNoResultItem(Preference noResultItem) {
+-		this.noResultItem = noResultItem;
+-	}
++
++import android.content.Context;
++import android.os.Handler;
++import android.os.Looper;
++import android.util.AttributeSet;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++import androidx.preference.Preference;
++
++import java.util.ArrayList;
++
++import io.github.sspanak.tt9.preferences.items.SearchPreference;
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++
++public class PreferenceSearchLanguage extends SearchPreference {
++	@NonNull private final Handler textChangeListener = new Handler(Looper.getMainLooper());
++
++	@NonNull private ArrayList<PreferenceSwitchLanguage> languageItems = new ArrayList<>();
++	private Preference noResultItem;
++
++
++	public PreferenceSearchLanguage(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int defStyleRes) {
++		super(context, attrs, defStyleAttr, defStyleRes);
++	}
++	public PreferenceSearchLanguage(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
++		super(context, attrs, defStyleAttr);
++	}
++	public PreferenceSearchLanguage(@NonNull Context context, @Nullable AttributeSet attrs) {
++		super(context, attrs);
++	}
++	public PreferenceSearchLanguage(@NonNull Context context) {
++		super(context);
++	}
++
++
++	private void showNoResultItem(boolean show) {
++		if (noResultItem != null) {
++			noResultItem.setVisible(show);
++		}
++	}
++
++
++	@Override
++	protected void onTextChange() {
++		textChangeListener.removeCallbacksAndMessages(null);
++		textChangeListener.postDelayed(this::onTextChangeDebounced, SettingsStore.LANGUAGE_SEARCH_DEBOUNCE_TIME);
++	}
++
++
++	protected void onTextChangeDebounced() {
++		String word = text.trim();
++		String wordInTheMiddle = " " + word;
++		String wordInParenthesis = "(" + word;
++
++		int visibleLanguages = languageItems.size();
++		for (PreferenceSwitchLanguage languageItem : languageItems) {
++			String title = languageItem.getTitle() == null ? "" : languageItem.getTitle().toString();
++			String summary = languageItem.getSummary() == null ? "" : languageItem.getSummary().toString();
++
++			languageItem.setVisible(
++				// ordered by most likely to be found
++				title.regionMatches(true, 0, word, 0, word.length()) ||
++				summary.regionMatches(true, 0, word, 0, word.length()) ||
++				containsIgnoringCase(summary, wordInTheMiddle) || containsIgnoringCase(title, wordInParenthesis) ||
++				containsIgnoringCase(summary, wordInParenthesis) || containsIgnoringCase(title, wordInTheMiddle)
++			);
++
++			if (!languageItem.isVisible()) {
++				visibleLanguages--;
++			}
++		}
++
++		showNoResultItem(visibleLanguages == 0);
++	}
++
++
++	private static boolean containsIgnoringCase(String text, String query) {
++		for (int i = 0; i <= text.length() - query.length(); i++) {
++			if (text.regionMatches(true, i, query, 0, query.length())) {
++				return true;
++			}
++		}
++		return false;
++	}
++
++
++	PreferenceSearchLanguage setLanguageItems(@NonNull ArrayList<PreferenceSwitchLanguage> languageItems) {
++		this.languageItems = languageItems;
++		return this;
++	}
++
++
++	void setNoResultItem(Preference noResultItem) {
++		this.noResultItem = noResultItem;
++	}
+ }
