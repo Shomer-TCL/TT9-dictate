@@ -44125,3 +44125,44 @@ index b4d420f..3090cc0 100644
 +		return settings.getNumpadKeyHeight(false);
  	}
  }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/StatusIcon.java b/app/src/main/java/io/github/sspanak/tt9/ui/StatusIcon.java
+index 394a5bb..cbd346d 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/ui/StatusIcon.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/StatusIcon.java
+@@ -83,11 +83,6 @@ public class StatusIcon {
+ 
+ 
+ 	private int getResourceId(@Nullable String key, int defaultValue) {
+-		Integer resId = null;
+-		if (key != null && ICONS.containsKey(key)) {
+-			resId = ICONS.get(key);
+-		}
+-
+-		return resId != null ? resId : defaultValue;
++		return StatusIconFallback.resolve(ICONS, key, defaultValue);
+ 	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ui/StatusIconFallback.java b/app/src/main/java/io/github/sspanak/tt9/ui/StatusIconFallback.java
+new file mode 100644
+index 0000000..99e0119
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/ui/StatusIconFallback.java
+@@ -0,0 +1,18 @@
++package io.github.sspanak.tt9.ui;
++
++import java.util.Map;
++
++final class StatusIconFallback {
++	private StatusIconFallback() {}
++
++	static int resolve(Map<String, Integer> icons, String key, int fallback) {
++		if (key == null) return fallback;
++		Integer exact = icons.get(key);
++		if (exact != null) return exact;
++		if (key.endsWith("_up") || key.endsWith("_lo") || key.endsWith("_cp")) {
++			Integer base = icons.get(key.substring(0, key.length() - 3));
++			if (base != null) return base;
++		}
++		return fallback;
++	}
++}
