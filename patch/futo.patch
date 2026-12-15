@@ -50650,3 +50650,293 @@ index 63f195635f4229a568fdba2604589cec8c9c9da0..c99115b3fc7db3a3340385787caf623d
 +		super.setText(newText);
 +	}
  }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceChars0.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceChars0.java
+index 5a90f219732145d18ebfb0d54e5d7866ebcec2bb..7c72707b5fe2a13b368f2dc52034223dbcb8e0f5 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceChars0.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceChars0.java
+@@ -1,83 +1,78 @@
+ package io.github.sspanak.tt9.preferences.screens.keychars;
+-
+-import android.content.Context;
+-import android.util.AttributeSet;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-
+-public class PreferenceChars0 extends AbstractPreferenceCharList {
+-	public static final String NAME = "punctuation_order_special_chars";
+-	private char[] forbiddenChars;
+-
+-	public PreferenceChars0(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int defStyleRes) { super(context, attrs, defStyleAttr, defStyleRes); }
+-	public PreferenceChars0(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) { super(context, attrs, defStyleAttr); }
+-	public PreferenceChars0(@NonNull Context context, @Nullable AttributeSet attrs) { super(context, attrs); }
+-	public PreferenceChars0(@NonNull Context context) { super(context); }
+-
+-
+-	@Override
+-	@NonNull
+-	protected String getChars() {
+-		return getSettings().getChars0(language);
+-	}
+-
+-
+-	@NonNull
+-	@Override
+-	protected char[] getForbiddenChars() {
+-		if (forbiddenChars == null) {
+-			char[] mandatoryChars = getSettings().getMandatoryChars0(language);
+-
+-			forbiddenChars = new char[mandatoryChars.length + SettingsStore.FORBIDDEN_CHARS_0.length];
+-			System.arraycopy(mandatoryChars, 0, forbiddenChars, 0, mandatoryChars.length);
+-			System.arraycopy(SettingsStore.FORBIDDEN_CHARS_0, 0, forbiddenChars, mandatoryChars.length, SettingsStore.FORBIDDEN_CHARS_0.length);
+-		}
+-
+-		return forbiddenChars;
+-	}
+-
+-
+-	@NonNull
+-	@Override
+-	protected char[] getMandatoryChars() {
+-		return SettingsStore.FORBIDDEN_CHARS_0;
+-	}
+-
+-
+-	@Override
+-	public boolean validateCurrentChars() {
+-		for (char c : getMandatoryChars()) {
+-			currentChars = currentChars.replace(String.valueOf(c), "");
+-		}
+-
+-		String error = validateForbiddenChars();
+-		setError(error);
+-
+-		return error.isEmpty();
+-	}
+-
+-
+-	@Override
+-	public void saveCurrentChars() {
+-		StringBuilder all = new StringBuilder();
+-		for (char c : getMandatoryChars()) {
+-			if (c == '\t') {
+-				if (settings.getIncludeTabInChars0(language)) {
+-					all.append(c);
+-				}
+-			} else if (c == '\n') {
+-				if (settings.getIncludeNewlineInChars0(language)) {
+-					all.append(c);
+-				}
+-			} else {
+-				all.append(c);
+-			}
+-		}
+-		all.append(currentChars);
+-
+-		getSettings().saveChars0(language, all.toString());
+-	}
++
++import android.content.Context;
++import android.util.AttributeSet;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++
++public class PreferenceChars0 extends AbstractPreferenceCharList {
++	public static final String NAME = "punctuation_order_special_chars";
++
++	public PreferenceChars0(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int defStyleRes) { super(context, attrs, defStyleAttr, defStyleRes); }
++	public PreferenceChars0(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) { super(context, attrs, defStyleAttr); }
++	public PreferenceChars0(@NonNull Context context, @Nullable AttributeSet attrs) { super(context, attrs); }
++	public PreferenceChars0(@NonNull Context context) { super(context); }
++
++
++	@Override
++	@NonNull
++	protected String getChars() {
++		return getSettings().getChars0(language);
++	}
++
++
++	@NonNull
++	@Override
++	protected char[] getForbiddenChars() {
++		char[] mandatoryChars = getSettings().getMandatoryChars0(language);
++		char[] forbiddenChars = new char[mandatoryChars.length + SettingsStore.FORBIDDEN_CHARS_0.length];
++		System.arraycopy(mandatoryChars, 0, forbiddenChars, 0, mandatoryChars.length);
++		System.arraycopy(SettingsStore.FORBIDDEN_CHARS_0, 0, forbiddenChars, mandatoryChars.length, SettingsStore.FORBIDDEN_CHARS_0.length);
++		return forbiddenChars;
++	}
++
++
++	@NonNull
++	@Override
++	protected char[] getMandatoryChars() {
++		return SettingsStore.FORBIDDEN_CHARS_0;
++	}
++
++
++	@Override
++	public boolean validateCurrentChars() {
++		for (char c : getMandatoryChars()) {
++			currentChars = currentChars.replace(String.valueOf(c), "");
++		}
++
++		String error = validateForbiddenChars();
++		setError(error);
++
++		return error.isEmpty();
++	}
++
++
++	@Override
++	public void saveCurrentChars() {
++		StringBuilder all = new StringBuilder();
++		for (char c : getMandatoryChars()) {
++			if (c == '\t') {
++				if (settings.getIncludeTabInChars0(language)) {
++					all.append(c);
++				}
++			} else if (c == '\n') {
++				if (settings.getIncludeNewlineInChars0(language)) {
++					all.append(c);
++				}
++			} else {
++				all.append(c);
++			}
++		}
++		all.append(currentChars);
++
++		getSettings().saveChars0(language, all.toString());
++	}
+ }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceCharsExtra.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceCharsExtra.java
+index 0e977d0864af39eeb2cc84520f5f3d7554591471..00a844699543676d2f546cea55bb2e7571f0f65e 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceCharsExtra.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceCharsExtra.java
+@@ -1,64 +1,59 @@
+ package io.github.sspanak.tt9.preferences.screens.keychars;
+-
+-import android.content.Context;
+-import android.util.AttributeSet;
+-
+-import androidx.annotation.NonNull;
+-import androidx.annotation.Nullable;
+-
+-import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+-
+-public class PreferenceCharsExtra extends AbstractPreferenceCharList {
+-	public static final String[] NAMES = {
+-		SettingsStore.CHARS_GROUP_0,
+-		SettingsStore.CHARS_AFTER_GROUP_0,
+-		SettingsStore.CHARS_GROUP_1,
+-		SettingsStore.CHARS_AFTER_GROUP_1
+-	};
+-
+-
+-	private char[] forbiddenChars;
+-
+-	public PreferenceCharsExtra(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int defStyleRes) { super(context, attrs, defStyleAttr, defStyleRes); }
+-	public PreferenceCharsExtra(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) { super(context, attrs, defStyleAttr); }
+-	public PreferenceCharsExtra(@NonNull Context context, @Nullable AttributeSet attrs) { super(context, attrs); }
+-	public PreferenceCharsExtra(@NonNull Context context) { super(context); }
+-
+-	@NonNull
+-	@Override
+-	protected String getChars() {
+-		return getSettings().getCharsExtra(language, getKey());
+-	}
+-
+-	@NonNull
+-	@Override
+-	protected char[] getForbiddenChars() {
+-		if (forbiddenChars == null) {
+-			char[] mandatoryChars = getSettings().getMandatoryChars0(language);
+-
+-			forbiddenChars = new char[mandatoryChars.length + SettingsStore.FORBIDDEN_CHARS_0.length];
+-			System.arraycopy(mandatoryChars, 0, forbiddenChars, 0, mandatoryChars.length);
+-			System.arraycopy(SettingsStore.FORBIDDEN_CHARS_0, 0, forbiddenChars, mandatoryChars.length, SettingsStore.FORBIDDEN_CHARS_0.length);
+-		}
+-
+-		return forbiddenChars;
+-	}
+-
+-	@NonNull
+-	@Override
+-	protected char[] getMandatoryChars() {
+-		return new char[0];
+-	}
+-
+-	@Override
+-	public boolean validateCurrentChars() {
+-		String error = validateForbiddenChars();
+-		setError(error);
+-		return error.isEmpty();
+-	}
+-
+-	@Override
+-	public void saveCurrentChars() {
+-		getSettings().saveCharsExtra(language, getKey(), currentChars);
+-	}
++
++import android.content.Context;
++import android.util.AttributeSet;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import io.github.sspanak.tt9.preferences.settings.SettingsStore;
++
++public class PreferenceCharsExtra extends AbstractPreferenceCharList {
++	public static final String[] NAMES = {
++		SettingsStore.CHARS_GROUP_0,
++		SettingsStore.CHARS_AFTER_GROUP_0,
++		SettingsStore.CHARS_GROUP_1,
++		SettingsStore.CHARS_AFTER_GROUP_1
++	};
++
++
++
++	public PreferenceCharsExtra(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int defStyleRes) { super(context, attrs, defStyleAttr, defStyleRes); }
++	public PreferenceCharsExtra(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) { super(context, attrs, defStyleAttr); }
++	public PreferenceCharsExtra(@NonNull Context context, @Nullable AttributeSet attrs) { super(context, attrs); }
++	public PreferenceCharsExtra(@NonNull Context context) { super(context); }
++
++	@NonNull
++	@Override
++	protected String getChars() {
++		return getSettings().getCharsExtra(language, getKey());
++	}
++
++	@NonNull
++	@Override
++	protected char[] getForbiddenChars() {
++		char[] mandatoryChars = getSettings().getMandatoryChars0(language);
++		char[] forbiddenChars = new char[mandatoryChars.length + SettingsStore.FORBIDDEN_CHARS_0.length];
++		System.arraycopy(mandatoryChars, 0, forbiddenChars, 0, mandatoryChars.length);
++		System.arraycopy(SettingsStore.FORBIDDEN_CHARS_0, 0, forbiddenChars, mandatoryChars.length, SettingsStore.FORBIDDEN_CHARS_0.length);
++		return forbiddenChars;
++	}
++
++	@NonNull
++	@Override
++	protected char[] getMandatoryChars() {
++		return new char[0];
++	}
++
++	@Override
++	public boolean validateCurrentChars() {
++		String error = validateForbiddenChars();
++		setError(error);
++		return error.isEmpty();
++	}
++
++	@Override
++	public void saveCurrentChars() {
++		getSettings().saveCharsExtra(language, getKey(), currentChars);
++	}
+ }
