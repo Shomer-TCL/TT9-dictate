@@ -31,6 +31,24 @@ upstream `sspanak/tt9` release tag.
 - A bundled root certificate (`patch/binaries/cert.der`, The Security Appliance) is trusted for model downloads, so they work
   behind that filter.
 
+## ROM requirements
+
+- Use the `com.shomer.keyboard` install package and select
+  `com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9` in Android's keyboard settings.
+  The upstream Java namespace is unchanged. Normal use does not require platform signing or a
+  `privapp-permissions` XML entry. Android binds the exported IME through its protected
+  `BIND_INPUT_METHOD` service gate; it is not an additional permission grant to the app.
+- The reviewed Flip 2 build includes 32-bit **armeabi-v7a** native voice code. Use an Android build with
+  32-bit ARM application support (API 24+); a 64-bit-only install cannot substitute for it. The APK
+  selected here is the upstream **Full** build flavor with the reviewed Shomer patch, not a Lite or
+  Premium release. Different upstream flavor names do not clear the voice, native, or dictionary
+  redistribution terms.
+- Map the physical Favorites button to F11 if you want hold-to-dictate on the ROM. The patch also
+  handles the reported TCL keycode 292; verify the actual keypad and lid behavior on your firmware.
+  Voice use requires normal microphone permission and, for a supported headset on appropriate Android
+  versions, Bluetooth access. Do not blanket-grant microphone, background audio, or input-method
+  privileges. Users can leave voice disabled and still use ordinary T9.
+
 ## Build a review artifact
 
 The build is pinned to upstream Traditional T9 v65.0, commit
@@ -45,8 +63,11 @@ bash TT9-dictate/.github/scripts/build_reviewed.sh "$PWD/tt9" "$PWD/tt9-unsigned
 
 This produces an **unsigned** candidate and build evidence, not a release. Review upstream or patch changes
 as source changes; a conflict or test failure is a stop, not permission to rewrite the patch automatically.
-The manual workflow is for verification and unsigned artifacts only. GitHub Actions are currently off.
-Signing and any publication are separate, human-approved steps after device and distribution review.
+The separate **Android end-to-end checks** workflow uses the same pinned preparation and host tests,
+builds the Full debug variant, and selects TT9 on a fresh Android 11 emulator with 32-bit ARM translation.
+It checks synthetic text entry only: no microphone, on-device recognition, account, or network access at
+runtime, and no retained or published APK. The normal debug build uses the runner's test key, never a
+release key. Release signing and distribution remain manual and separate after device and license review.
 
 The build verifies the pinned Whistle download. The CMake step also verifies the pinned ARM
 Cactus Needle archive. These integrity checks do not grant redistribution rights.
