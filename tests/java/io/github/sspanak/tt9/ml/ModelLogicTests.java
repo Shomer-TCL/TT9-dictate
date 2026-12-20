@@ -340,8 +340,6 @@ public final class ModelLogicTests {
 			// asking for another model drops the unfinished one
 			CountDownLatch started = new CountDownLatch(1);
 			CountDownLatch release = new CountDownLatch(1);
-			server.stall("/m/c.bin", randomBytes(200_000, 12), started, release);
-			server.serve("/m/d.bin", randomBytes(210_000, 13));
 			byte[] c = randomBytes(200_000, 12);
 			byte[] d = randomBytes(210_000, 13);
 			ModelData modelC = model("c", c);
@@ -368,6 +366,21 @@ public final class ModelLogicTests {
 			check(!switching.isDownloaded(modelC), "model C was dropped");
 			check(!new File(dir2, "c.bin.part").exists(), "model C left no partial file");
 			check(!events2.contains("DONE:c") && !events2.contains("FAILED:c"), "model C reported neither success nor failure: " + events2);
+
+			// Delivery may lag behind the state it describes; each queued callback still owns its event.
+			List<Runnable> callbacks = Collections.synchronizedList(new ArrayList<>());
+			List<Runnable> tasks = new ArrayList<>();
+			ModelDownloads queued = new ModelDownloads(tempDir(), urls(server, "m/"), null, tasks::add, callbacks::add);
+			List<String> delivered = new ArrayList<>();
+			queued.addListener((change, snapshot) -> delivered.add(change + ":" + snapshot.model.id + ":" + snapshot.status));
+			check(queued.start(modelA), "a queued first model starts");
+			check(queued.start(modelB), "a queued second model replaces it");
+			tasks.forEach(Runnable::run);
+			check(queued.start(modelC), "a third model requested before callbacks are delivered");
+			callbacks.forEach(Runnable::run);
+			check(delivered.contains("STARTED:a:DOWNLOADING"), "first queued event keeps its original model");
+			check(delivered.contains("DONE:b:IDLE"), "finished event keeps its original model and status");
+			check(delivered.contains("STARTED:c:DOWNLOADING"), "replacement reports its own model");
 
 			// a failure is reported, and asking again retries
 			byte[] e = randomBytes(150_000, 14);
@@ -479,11 +492,12 @@ public final class ModelLogicTests {
 	/** A small HTTP server on localhost that serves whatever a test needs. */
 	private static final class TestServer implements AutoCloseable {
 		private final HttpServer http;
+		private final ExecutorService threads = Executors.newCachedThreadPool();
 		private final Map<String, AtomicInteger> hits = new ConcurrentHashMap<>();
 
 		TestServer() throws IOException {
 			http = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-			http.setExecutor(Executors.newCachedThreadPool());
+			http.setExecutor(threads);
 			http.start();
 		}
 
@@ -552,6 +566,7 @@ public final class ModelLogicTests {
 		@Override
 		public void close() {
 			http.stop(0);
+			threads.shutdownNow();
 		}
 	}
 }
