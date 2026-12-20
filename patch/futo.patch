@@ -40690,7 +40690,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  			this::onVoiceInputStarted,
  			this::onVoiceInputStopped,
 -			this::onVoiceInputPartial,
-+			null, // partial text must never enter the editor
++			this::onVoiceInputCapped,
  			this::onVoiceInputError
  		);
 +		if (!screenOffReceiverRegistered) {
@@ -40851,7 +40851,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  	}
  
  
-@@ -115,40 +235,32 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -115,40 +235,41 @@ abstract class VoiceHandler extends SuggestionHandler {
  	}
  
  
@@ -40861,6 +40861,15 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
 -		 if (!mainView.isCommandPaletteShown()) {
 -			 mainView.render(); // re-enable the function keys
 -		 }
++	private void onVoiceInputCapped() {
++		if (!isVoiceEditorCurrent()) {
++			cancelVoiceInput();
++			return;
++		}
++		statusBar.setText(R.string.voice_input_stopping);
++		statusBar.setAccessibilityText(R.string.voice_input_stopping);
++	}
++
 +	private boolean isVoiceEditorCurrent() {
 +		EditorInfo editor = getCurrentInputEditorInfo();
 +		return voiceTarget != null && voiceTarget == getCurrentInputConnection() && editor != null
@@ -41067,7 +41076,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.j
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-@@ -1,38 +1,75 @@
+@@ -1,38 +1,79 @@
  package io.github.sspanak.tt9.ime.voice;
  
 +import android.Manifest;
@@ -41139,12 +41148,16 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 -	@NonNull private final Consumer<String> onPartialResult;
  	@NonNull private final Consumer<VoiceInputError> onListeningError;
 +	@Nullable private final Runnable onStartListening;
++	@Nullable private final Runnable onCaptureCapped;
 +
 +	private static final class Attempt {
 +		final Language language;
 +		final boolean held;
 +		final VoiceCaptureRun capture = new VoiceCaptureRun();
-+		Runnable timeout;
++		Runnable preparationTimeout;
++		Runnable cappedReleaseTimeout;
++		// Main thread only. A capped held take still needs its own valid key-up.
++		Runnable pendingCappedResult;
 +
 +		Attempt(Language language, boolean held) {
 +			this.language = language;
@@ -41154,8 +41167,9 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
  
  
  	public VoiceInputOps(
-@@ -42,187 +79,333 @@ public class VoiceInputOps {
- 		@Nullable Consumer<String> onPartial,
+@@ -42,187 +83,367 @@ public class VoiceInputOps {
+-		@Nullable Consumer<String> onPartial,
++		@Nullable Runnable onCaptureCapped,
  		@Nullable Consumer<VoiceInputError> onError
  	) {
 -		isOfflineModeDisabled = new HashMap<>();
@@ -41168,6 +41182,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 -
  		this.ims = ims;
 +		this.onStartListening = onStart;
++		this.onCaptureCapped = onCaptureCapped;
 +		this.onStopListening = onStop != null ? onStop : result -> {};
 +		this.onListeningError = onError != null ? onError : error -> {};
 +		// Only deliver a complete transcript. A composing partial could be left in an editor
@@ -41210,8 +41225,16 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +
 +		Attempt attempt = new Attempt(language, held);
 +		active = attempt;
-+		attempt.timeout = () -> finishAtLimit(attempt);
-+		mainHandler.postDelayed(attempt.timeout, VoiceCapture.MAX_SECONDS * 1000L);
++		attempt.preparationTimeout = () -> {
++			if (active == attempt && attempt.capture.expirePreparation()) {
++				finish(attempt, null, isScreenInteractive()
++					? new VoiceInputError(ims, VoiceInputError.ERROR_PREPARATION_TIMEOUT) : null);
++			}
++		};
++		attempt.cappedReleaseTimeout = () -> {
++			if (active == attempt && attempt.capture.expireCappedRelease()) finish(attempt, null, null);
++		};
++		mainHandler.postDelayed(attempt.preparationTimeout, 30_000L);
 +		try {
 +			loadModelAsync(attempt, onAdmitted);
 +		} catch (RuntimeException e) {
@@ -41349,7 +41372,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +		VoiceCapture capture;
 +		try {
 +			capture = record(attempt);
-+			mainHandler.removeCallbacks(attempt.timeout); // the mic is released before inference
++			mainHandler.removeCallbacks(attempt.preparationTimeout); // the mic is released before inference
 +		} catch (RuntimeException e) {
 +			mainHandler.post(() -> finish(attempt, null, new VoiceInputError(ims, VoiceInputError.ERROR_AUDIO_CAPTURE)));
  			return;
@@ -41358,11 +41381,10 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 -		if (isListening()) {
 -			onListeningError.accept(new VoiceInputError(ims, SpeechRecognizer.ERROR_RECOGNIZER_BUSY));
 +		if (active != attempt) return;
-+		// A lost release, timeout, or screen-off is not permission to insert text.
-+		if (capture == null || !attempt.capture.released() || !isScreenInteractive()) {
++		if (capture == null || !attempt.capture.hasResult() || !isScreenInteractive()) {
 +			mainHandler.post(() -> {
-+				if (attempt.capture.limit() != VoiceCaptureRun.Limit.NONE) finishAtLimit(attempt);
-+				else finish(attempt, null, null);
++				// If the preparation timer won just before the driver returned, it owns the error.
++				if (!attempt.capture.preparationExpired()) finish(attempt, null, null);
 +			});
  			return;
  		}
@@ -41370,6 +41392,17 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 -		createGoogleRecognizer(language);
 -		if (speechRecognizer == null) {
 -			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_NOT_AVAILABLE));
++		if (attempt.capture.awaitingCappedRelease()) {
++			mainHandler.post(() -> {
++				if (active != attempt || !attempt.capture.awaitingCappedRelease()) return;
++				if (!isScreenInteractive()) {
++					finish(attempt, null, null);
++					return;
++				}
++				if (attempt.held) mainHandler.postDelayed(attempt.cappedReleaseTimeout, 30_000L);
++				if (onCaptureCapped != null) onCaptureCapped.run();
++			});
++		}
 +		if (!capture.hasEnoughAudio()) {
 +			mainHandler.post(() -> finishWithHoldFeedback(attempt, VoiceInputError.ERROR_HOLD_TOO_SHORT));
  			return;
@@ -41388,7 +41421,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +			String result = usingWhistle
 +				? WhistleEngine.transcribe(samples, langCode, ignored -> {})
 +				: whisperModel.infer(samples, "", new String[]{langCode}, new String[]{}, DecodingMode.GREEDY.getValue(), true);
-+			mainHandler.post(() -> finishRecognition(attempt, result));
++			mainHandler.post(() -> deliverRecognition(attempt, result));
 +		} catch (WhisperGGML.BailLanguageException e) {
 +			mainHandler.post(() -> finish(attempt, null, null));
 +		} catch (Exception e) {
@@ -41419,11 +41452,17 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +				throw new IllegalStateException("Microphone did not start recording");
 +			}
 +			if (!attempt.capture.started()) return null;
++			long stopAt = SystemClock.elapsedRealtime() + VoiceCapture.MAX_SECONDS * 1000L;
++			mainHandler.removeCallbacks(attempt.preparationTimeout);
 +
 +			mainHandler.post(() -> {
 +				if (active == attempt && attempt.capture.recording() && onStartListening != null) onStartListening.run();
 +			});
 +			while (active == attempt && attempt.capture.recording() && isScreenInteractive()) {
++				if (SystemClock.elapsedRealtime() >= stopAt) {
++					attempt.capture.cap();
++					break;
++				}
 +				int read = microphone.read(buffer, 0, buffer.length, AudioRecord.READ_NON_BLOCKING);
 +				if (!attempt.capture.recording() || active != attempt) break;
 +				if (read < 0) throw new IllegalStateException("Microphone read failed");
@@ -41433,8 +41472,8 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +				}
 +				capture.append(buffer, read);
 +				if (capture.isFull()) {
-+					attempt.capture.expire();
-+					return null;
++					attempt.capture.cap();
++					break;
 +				}
 +			}
 +			return isScreenInteractive() ? capture : null;
@@ -41460,9 +41499,13 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 -			speechRecognizer.stopListening();
 +		Attempt attempt = active;
 +		if (attempt == null) return;
-+		if (!attempt.capture.requestRelease()) {
-+			if (attempt.capture.limit() != VoiceCaptureRun.Limit.NONE) finishAtLimit(attempt);
-+			else finishWithHoldFeedback(attempt, VoiceInputError.ERROR_HOLD_RELEASED_BEFORE_READY);
++		if (attempt.capture.requestRelease()) {
++			mainHandler.removeCallbacks(attempt.cappedReleaseTimeout);
++			Runnable pending = attempt.pendingCappedResult;
++			attempt.pendingCappedResult = null;
++			if (pending != null) pending.run();
++		} else if (!attempt.capture.preparationExpired()) {
++			finishWithHoldFeedback(attempt, VoiceInputError.ERROR_HOLD_RELEASED_BEFORE_READY);
  		}
  	}
  
@@ -41491,18 +41534,23 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +		Attempt attempt = active;
 +		active = null;
 +		if (attempt != null) {
-+			mainHandler.removeCallbacks(attempt.timeout);
++			mainHandler.removeCallbacks(attempt.preparationTimeout);
++			mainHandler.removeCallbacks(attempt.cappedReleaseTimeout);
++			attempt.pendingCappedResult = null;
 +			attempt.capture.discard();
  		}
  	}
  
-+	private void finishAtLimit(Attempt attempt) {
++	private void deliverRecognition(Attempt attempt, @Nullable String text) {
 +		if (active != attempt) return;
-+		VoiceCaptureRun.Limit limit = attempt.capture.expire();
-+		if (limit == VoiceCaptureRun.Limit.NONE) return;
-+		int code = limit == VoiceCaptureRun.Limit.PREPARATION
-+			? VoiceInputError.ERROR_PREPARATION_TIMEOUT : VoiceInputError.ERROR_CAPTURE_LIMIT;
-+		finish(attempt, null, isScreenInteractive() ? new VoiceInputError(ims, code) : null);
++		if (!isScreenInteractive()) {
++			finish(attempt, null, null);
++		} else if (attempt.held && attempt.capture.awaitingCappedRelease()) {
++			// No editor insertion before the owning Favorites gesture is validly released.
++			attempt.pendingCappedResult = () -> finishRecognition(attempt, text);
++		} else {
++			finishRecognition(attempt, text);
++		}
 +	}
  
 -	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
@@ -45144,18 +45192,16 @@ index 00000000..53e32285
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCaptureRun.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCaptureRun.java
 new file mode 100644
-index 00000000..47679b76
+index 00000000..8d3eade9
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCaptureRun.java
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,50 @@
 +package io.github.sspanak.tt9.ime.voice;
 +
 +/** Cross-thread capture decisions only. No Android or native work runs under this lock. */
 +final class VoiceCaptureRun {
-+	enum Limit { NONE, PREPARATION, RECORDING }
-+	private enum Phase { PREPARING, RECORDING, RELEASED, LIMITED, DISCARDED }
++	private enum Phase { PREPARING, RECORDING, RELEASED, CAPPED, PREPARATION_EXPIRED, DISCARDED }
 +	private Phase phase = Phase.PREPARING;
-+	private Limit limit = Limit.NONE;
 +
 +	synchronized boolean mayOpen() { return phase == Phase.PREPARING; }
 +
@@ -45166,30 +45212,38 @@ index 00000000..47679b76
 +	}
 +
 +	synchronized boolean recording() { return phase == Phase.RECORDING; }
-+	synchronized boolean released() { return phase == Phase.RELEASED; }
++	synchronized boolean hasResult() { return phase == Phase.RELEASED || phase == Phase.CAPPED; }
++	synchronized boolean awaitingCappedRelease() { return phase == Phase.CAPPED; }
 +
-+	/** A valid stop during setup consumes the gesture without ever keeping a result. */
++	/** Release before startup discards; release of a capped take authorizes its result. */
 +	synchronized boolean requestRelease() {
 +		if (phase == Phase.PREPARING) phase = Phase.DISCARDED;
-+		else if (phase == Phase.RECORDING) phase = Phase.RELEASED;
++		else if (phase == Phase.RECORDING || phase == Phase.CAPPED) phase = Phase.RELEASED;
 +		return phase == Phase.RELEASED;
 +	}
 +
-+	/** The existing wall/sample cap is terminal, even if release races the last read. */
-+	synchronized Limit expire() {
-+		if (phase == Phase.DISCARDED) return Limit.NONE;
-+		if (phase != Phase.LIMITED) {
-+			limit = phase == Phase.PREPARING ? Limit.PREPARATION : Limit.RECORDING;
-+			phase = Phase.LIMITED;
-+		}
-+		return limit;
++	/** A late preparation timer cannot shorten a live or completed capture. */
++	synchronized boolean expirePreparation() {
++		if (phase != Phase.PREPARING) return false;
++		phase = Phase.PREPARATION_EXPIRED;
++		return true;
++	}
++	synchronized boolean preparationExpired() { return phase == Phase.PREPARATION_EXPIRED; }
++
++	/** End microphone reads, preserving what was captured. A valid earlier release still wins. */
++	synchronized void cap() {
++		if (phase == Phase.RECORDING) phase = Phase.CAPPED;
 +	}
 +
-+	synchronized Limit limit() { return limit; }
++	/** Never leave a held take armed indefinitely if the platform loses its release. */
++	synchronized boolean expireCappedRelease() {
++		if (phase != Phase.CAPPED) return false;
++		phase = Phase.DISCARDED;
++		return true;
++	}
 +
 +	synchronized void discard() {
 +		phase = Phase.DISCARDED;
-+		limit = Limit.NONE;
 +	}
 +}
 diff --git a/app/src/main/res/values-iw/strings.xml b/app/src/main/res/values-iw/strings.xml
