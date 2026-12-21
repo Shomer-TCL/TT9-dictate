@@ -42664,12 +42664,13 @@ index 0000000000000000000000000000000000000000..686282449f7c205f3fa9e1fa325eaf8b
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ml/VoiceModelSetting.java b/app/src/main/java/io/github/sspanak/tt9/ml/VoiceModelSetting.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..c52027cf03189dfbfbf793804d65a4e2bd7bf7a4
+index 0000000000000000000000000000000000000000..91f8769399509400e140747959f04a8eea2bac59
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ml/VoiceModelSetting.java
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,36 @@
 +package io.github.sspanak.tt9.ml;
 +
++import android.app.ActivityManager;
 +import android.content.Context;
 +
 +import androidx.annotation.NonNull;
@@ -42688,15 +42689,27 @@ index 0000000000000000000000000000000000000000..c52027cf03189dfbfbf793804d65a4e2
 +	@NonNull
 +	public static ModelData get(@NonNull Context context) {
 +		String id = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY, WhisperModels.WHISTLE.id);
-+		return WhisperModels.findOrDefault(id);
++		ModelData model = WhisperModels.findOrDefault(id);
++		return isLowRamDevice(context) ? WhisperModels.lowRamSubstitute(model) : model;
++	}
++
++
++	/** True on phones like the 1 GB TCL Flip 2, where the Small models would not fit next to everything else. */
++	public static boolean isLowRamDevice(@NonNull Context context) {
++		ActivityManager am = context.getSystemService(ActivityManager.class);
++		if (am == null) return false;
++		if (am.isLowRamDevice()) return true;
++		ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
++		am.getMemoryInfo(info);
++		return info.totalMem > 0 && info.totalMem < 1536L * 1024 * 1024;
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ml/WhisperModels.java b/app/src/main/java/io/github/sspanak/tt9/ml/WhisperModels.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..81e1bdeac27b645fd61b39c3b3fab013fe56336b
+index 0000000000000000000000000000000000000000..5d4ec53059a71e94fb3e6916145420fe95e3fcd1
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ml/WhisperModels.java
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,155 @@
 +package io.github.sspanak.tt9.ml;
 +
 +import io.github.sspanak.tt9.ml.ModelData.Group;
@@ -42766,6 +42779,18 @@ index 0000000000000000000000000000000000000000..81e1bdeac27b645fd61b39c3b3fab013
 +			}
 +		}
 +		return null;
++	}
++
++	/** Small needs far more RAM than a 1 GB phone can spare, so low-RAM phones are not offered it. */
++	public static boolean isTooBigForLowRam(ModelData model) {
++		return model == ENGLISH_SMALL || model == MULTILINGUAL_SMALL;
++	}
++
++	/** On a low-RAM phone, the model to use instead of one that is too big: Base of the same group. */
++	public static ModelData lowRamSubstitute(ModelData model) {
++		if (model == ENGLISH_SMALL) return ENGLISH_BASE;
++		if (model == MULTILINGUAL_SMALL) return MULTILINGUAL_BASE;
++		return model;
 +	}
 +
 +	/** The model with the given id, or Whistle when there is no such model (a missing or outdated setting). */
@@ -43063,10 +43088,10 @@ index 98c3257eca19776989efc8d02ff2a95536b17475..be04b6215839b7531c41691010c225a1
  		super.onResume();
 diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/voice/DropDownVoiceModel.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/voice/DropDownVoiceModel.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..880470ec4460cf99229c399a8b8e00b3675357c7
+index 0000000000000000000000000000000000000000..664d595e854f46ec73e23525dd56a61d0775c2aa
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/voice/DropDownVoiceModel.java
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,102 @@
 +package io.github.sspanak.tt9.preferences.screens.voice;
 +
 +import android.content.Context;
@@ -43139,7 +43164,9 @@ index 0000000000000000000000000000000000000000..880470ec4460cf99229c399a8b8e00b3
 +
 +	private void fillOptions(@NonNull Context c) {
 +		values.clear();
++		boolean lowRam = VoiceModelSetting.isLowRamDevice(c);
 +		for (ModelData model : WhisperModels.ALL) {
++			if (lowRam && WhisperModels.isTooBigForLowRam(model)) continue;
 +			add(model.id, label(c, model));
 +		}
 +		commitOptions();
