@@ -39665,10 +39665,10 @@ index 0000000000000000000000000000000000000000..ec5443a227cac4743ebe8fb4eb8b401a
 +#endif
 diff --git a/app/src/main/cpp/voiceinput.cpp b/app/src/main/cpp/voiceinput.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..ec43742704bf0d5a343704bab22bd3e0bf195f39
+index 0000000000000000000000000000000000000000..1114202c2781f5a20b8955e89e779139feece0c9
 --- /dev/null
 +++ b/app/src/main/cpp/voiceinput.cpp
-@@ -0,0 +1,284 @@
+@@ -0,0 +1,285 @@
 +#include <string>
 +#include <vector>
 +#include <map>
@@ -39795,7 +39795,8 @@ index 0000000000000000000000000000000000000000..ec43742704bf0d5a343704bab22bd3e0
 +    wparams.print_special = false;
 +    wparams.print_timestamps = false;
 +    wparams.max_tokens = 256;
-+    wparams.n_threads = (int)num_procs;
++    // Leave one core free so the phone stays responsive while it transcribes.
++    wparams.n_threads = (int)num_procs - 1;
 +
 +    wparams.audio_ctx = std::min(1500, (int)ceil((double)num_samples / (double)(320.0)) + 32);
 +    wparams.temperature_inc = 0.0f;
