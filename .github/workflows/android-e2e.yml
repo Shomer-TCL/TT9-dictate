@@ -40,7 +40,7 @@ jobs:
       - name: Check published toolchain pins and build the Full debug keyboard
         run: |
           set -euo pipefail
-          sdkmanager 'platforms;android-37' 'platform-tools' 'ndk;28.2.13676358' 'cmake;3.22.1'
+          sdkmanager 'platforms;android-37.0' 'platform-tools' 'ndk;28.2.13676358' 'cmake;3.22.1'
           pin="$(cat .github/upstream-commit)"
           [[ "$pin" =~ ^[0-9a-f]{40}$ ]]
           git clone --filter=blob:none --no-checkout https://github.com/sspanak/tt9.git "$RUNNER_TEMP/tt9"
