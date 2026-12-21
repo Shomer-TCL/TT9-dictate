@@ -40639,13 +40639,15 @@ index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6
 +	private static native String transcribeNative(float[] pcm, String language);
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
+index 548c823ee1f672e225b500d022a939d61ea6fe42..f839f309ff3c7a4e64c4fbcece2d62fa05770260 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-@@ -1,18 +1,25 @@
+@@ -1,18 +1,26 @@
  package io.github.sspanak.tt9.ime;
  
  import android.Manifest;
 +import android.content.BroadcastReceiver;
++import android.content.ComponentCallbacks2;
 +import android.content.Context;
 +import android.content.Intent;
 +import android.content.IntentFilter;
@@ -40668,7 +40670,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  import io.github.sspanak.tt9.util.Ternary;
  
  abstract class VoiceHandler extends SuggestionHandler {
-@@ -21,6 +28,16 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -21,6 +29,16 @@ abstract class VoiceHandler extends SuggestionHandler {
  	@Nullable private AutoTextCase autoTextCase;
  	@NonNull protected VoiceInputOps voiceInputOps = new VoiceInputOps(this, null, null, null, null);
  	@NonNull private String beforeSpeech = "";
@@ -40685,7 +40687,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  
  
  	@Override
-@@ -31,20 +48,25 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -31,20 +49,25 @@ abstract class VoiceHandler extends SuggestionHandler {
  			this,
  			this::onVoiceInputStarted,
  			this::onVoiceInputStopped,
@@ -40714,11 +40716,16 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  		return super.onNumber(key, hold, repeat);
  	}
  
-@@ -81,28 +103,126 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -81,28 +104,132 @@ abstract class VoiceHandler extends SuggestionHandler {
  			return;
  		}
  
 -		statusBar.setText(R.string.loading);
+-		suggestionOps.cancelDelayedAccept();
+-		mInputMode.onAcceptSuggestion(suggestionOps.acceptIncomplete());
+-		autoTextCase = new AutoTextCase(settings, new Sequences(), inputType);
+-		beforeSpeech = textField.getStringBeforeCursor();
+-		voiceInputOps.listen(mLanguage);
 +		startVoiceInput(null);
 +	}
 +
@@ -40733,11 +40740,6 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
 +		}
 +		voiceTarget = connection;
 +
--		suggestionOps.cancelDelayedAccept();
--		mInputMode.onAcceptSuggestion(suggestionOps.acceptIncomplete());
--		autoTextCase = new AutoTextCase(settings, new Sequences(), inputType);
--		beforeSpeech = textField.getStringBeforeCursor();
--		voiceInputOps.listen(mLanguage);
 +		voiceInputOps.listen(mLanguage, heldPress != null, () -> {
 +			statusBar.setText(heldPress != null ? R.string.voice_hold_preparing : R.string.loading);
 +			if (heldPress != null) statusBar.setAccessibilityText(R.string.voice_hold_preparing);
@@ -40823,6 +40825,12 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
 +		super.onDestroy();
 +	}
 +
++	@Override
++	public void onTrimMemory(int level) {
++		super.onTrimMemory(level);
++		if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) voiceInputOps.releaseIdleModel();
++	}
++
 +	protected void destroyVoiceInput() {
 +		voiceInputOps.destroy();
 +		clearVoiceTarget();
@@ -40851,7 +40859,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  	}
  
  
-@@ -115,40 +235,41 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -115,40 +242,41 @@ abstract class VoiceHandler extends SuggestionHandler {
  	}
  
  
@@ -40868,17 +40876,17 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
 +		}
 +		statusBar.setText(R.string.voice_input_stopping);
 +		statusBar.setAccessibilityText(R.string.voice_input_stopping);
-+	}
-+
+ 	}
+ 
+-
+-	private void onVoiceInputPartial(String text) {
+-		textField.setComposingText(autoCapitalize(text), 1);
 +	private boolean isVoiceEditorCurrent() {
 +		EditorInfo editor = getCurrentInputEditorInfo();
 +		return voiceTarget != null && voiceTarget == getCurrentInputConnection() && editor != null
 +			&& VoiceInputOps.isEditorAllowed(editor.inputType, editor.imeOptions);
  	}
  
--
--	private void onVoiceInputPartial(String text) {
--		textField.setComposingText(autoCapitalize(text), 1);
 +	private void onVoiceInputStopped(String text) {
 +		try {
 +			if (text != null && !text.trim().isEmpty() && isVoiceEditorCurrent()) {
@@ -40888,9 +40896,8 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
 +			clearVoiceTarget();
 +			resetVoiceUi();
 +		}
- 	}
++	}
  
--
  	private void onVoiceInputError(VoiceInputError error) {
 -		if (error.isStartTimeout()) {
 -			Logger.i(LOG_TAG, "Google SpeechRecognizer timed out. Enforcing alternative listening mode for the current session.");
@@ -41074,9 +41081,10 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.j
 +}
 \ No newline at end of file
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
+index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..0068b3fe4942ecc7dbb450f9fd21213591dd1465 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-@@ -1,38 +1,79 @@
+@@ -1,228 +1,475 @@
  package io.github.sspanak.tt9.ime.voice;
  
 +import android.Manifest;
@@ -41103,6 +41111,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +import java.io.IOException;
 +import java.util.concurrent.ExecutorService;
 +import java.util.concurrent.Executors;
++import java.util.concurrent.RejectedExecutionException;
  import java.util.function.Consumer;
  
  import io.github.sspanak.tt9.R;
@@ -41143,6 +41152,10 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +	private WhisperGGML whisperModel;
 +	private ModelData currentModel;
 +	private boolean usingWhistle;
++
++	/** A downloaded Whisper model is freed this long after the last dictation, so its RAM goes back to other apps. */
++	private static final long IDLE_UNLOAD_MS = 60_000L;
++	private final Runnable unloadIdleModel = this::releaseIdleModel;
  
  	@NonNull private final Consumer<String> onStopListening;
 -	@NonNull private final Consumer<String> onPartialResult;
@@ -41167,7 +41180,9 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
  
  
  	public VoiceInputOps(
-@@ -42,187 +83,367 @@ public class VoiceInputOps {
+ 		@NonNull Context ims,
+ 		@Nullable Runnable onStart,
+ 		@Nullable Consumer<String> onStop,
 -		@Nullable Consumer<String> onPartial,
 +		@Nullable Runnable onCaptureCapped,
  		@Nullable Consumer<VoiceInputError> onError
@@ -41225,6 +41240,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +
 +		Attempt attempt = new Attempt(language, held);
 +		active = attempt;
++		mainHandler.removeCallbacks(unloadIdleModel);
 +		attempt.preparationTimeout = () -> {
 +			if (active == attempt && attempt.capture.expirePreparation()) {
 +				finish(attempt, null, isScreenInteractive()
@@ -41358,15 +41374,15 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +	private void showToast(String message, int duration) {
 +		Toast.makeText(ims, message, duration).show();
 +	}
-+
-+	private boolean isScreenInteractive() {
-+		PowerManager power = ims.getSystemService(PowerManager.class);
-+		return power != null && power.isInteractive();
-+	}
  
 -	private void listen() {
 -		if (language == null) {
 -			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_INVALID_LANGUAGE));
++	private boolean isScreenInteractive() {
++		PowerManager power = ims.getSystemService(PowerManager.class);
++		return power != null && power.isInteractive();
++	}
++
 +	private void captureAndTranscribe(Attempt attempt, String langCode) {
 +		if (active != attempt) return;
 +		VoiceCapture capture;
@@ -41525,10 +41541,6 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 -				} else {
 -					Logger.e(LOG_TAG, "SpeechRecognizer destroy failed. " + e.getMessage() + ". Giving up and just nulling the reference.");
 -				}
--			}
--
--			speechRecognizer = null;
--			Logger.d(LOG_TAG, "SpeechRecognizer destroyed");
 +	/** Discard both audio and any queued result when the editor or keyboard changes. */
 +	public void cancel() {
 +		Attempt attempt = active;
@@ -41538,9 +41550,33 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +			mainHandler.removeCallbacks(attempt.cappedReleaseTimeout);
 +			attempt.pendingCappedResult = null;
 +			attempt.capture.discard();
++			if (!destroyed) {
++				mainHandler.removeCallbacks(unloadIdleModel);
++				mainHandler.postDelayed(unloadIdleModel, IDLE_UNLOAD_MS);
+ 			}
+-
+-			speechRecognizer = null;
+-			Logger.d(LOG_TAG, "SpeechRecognizer destroyed");
  		}
  	}
  
++	/**
++	 * Frees a downloaded Whisper model while no dictation is running; the next dictation loads it again.
++	 * Whistle stays loaded: its engine has no way to unload.
++	 */
++	public void releaseIdleModel() {
++		mainHandler.removeCallbacks(unloadIdleModel);
++		if (destroyed || active != null) return;
++		try {
++			// Runs after any transcription still on the executor, never during it.
++			executorService.execute(this::closeWhisperModel);
++		} catch (RejectedExecutionException e) {
++			Logger.w(LOG_TAG, "Could not schedule closing the voice model");
++		}
++	}
+ 
+-	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
+-		boolean isCurrentlyAllowed = !Boolean.TRUE.equals(isOfflineModeDisabled.get(language.getId()));
 +	private void deliverRecognition(Attempt attempt, @Nullable String text) {
 +		if (active != attempt) return;
 +		if (!isScreenInteractive()) {
@@ -41553,23 +41589,22 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +		}
 +	}
  
--	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
--		boolean isCurrentlyAllowed = !Boolean.TRUE.equals(isOfflineModeDisabled.get(language.getId()));
+-		if (yes != isCurrentlyAllowed) {
+-			isOfflineModeDisabled.put(language.getId(), !yes);
 +	private void finishRecognition(Attempt attempt, @Nullable String result) {
 +		if (result == null || result.trim().isEmpty()) {
 +			finishWithHoldFeedback(attempt, VoiceInputError.ERROR_NO_SPEECH);
 +		} else {
 +			finish(attempt, result, null);
-+		}
+ 		}
 +	}
-+
+ 
+-		return isCurrentlyAllowed != yes;
 +	private void finishWithHoldFeedback(Attempt attempt, int error) {
 +		if (active != attempt) return;
 +		finish(attempt, null, attempt.held && isScreenInteractive() ? new VoiceInputError(ims, error) : null);
-+	}
+ 	}
  
--		if (yes != isCurrentlyAllowed) {
--			isOfflineModeDisabled.put(language.getId(), !yes);
 +	private void finish(Attempt attempt, @Nullable String text, @Nullable VoiceInputError error) {
 +		if (active != attempt) return;
 +		cancel();
@@ -41577,33 +41612,32 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +			onListeningError.accept(error);
 +		} else {
 +			onStopListening.accept(isScreenInteractive() ? text : null);
- 		}
++		}
 +	}
  
--		return isCurrentlyAllowed != yes;
+-	public void enableOfflineMode() {
+-		isOfflineModeDisabled.replaceAll((i, v) -> false);
 +	public void destroy() {
 +		cancel();
++		mainHandler.removeCallbacks(unloadIdleModel);
 +		if (destroyed) return;
 +		destroyed = true;
 +		// Never close native models while the executor may still be transcribing.
 +		executorService.execute(this::closeWhisperModel);
 +		executorService.shutdown();
- 	}
++	}
  
+-		Logger.d(LOG_TAG, "Re-enabled offline voice input for all languages");
 +	// Legacy compatibility methods
 +	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
 +		// Always offline, nothing to do
 +		return false;
-+	}
- 
- 	public void enableOfflineMode() {
--		isOfflineModeDisabled.replaceAll((i, v) -> false);
--
--		Logger.d(LOG_TAG, "Re-enabled offline voice input for all languages");
-+		// Always offline, nothing to do
  	}
  
--
++	public void enableOfflineMode() {
++		// Always offline, nothing to do
++	}
+ 
 +	/**
 +	 * Upstream can hand over to an external voice input app (e.g. Futo Voice). This build always uses
 +	 * the built-in Whisper engine, so there is nothing to switch; the method only keeps callers compiling.
