@@ -89,6 +89,12 @@ def typed(nodes):
 def main():
     assert_installed()
     shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+    # The input method service registers a moment after "adb install" returns; wait for it.
+    deadline = time.monotonic() + 60
+    while IME not in shell("ime", "list", "-a", "-s").split():
+        assert time.monotonic() < deadline, "TT9 never appeared as an input method:\n" + \
+            shell("ime", "list", "-a", "-s") + "\n" + shell("dumpsys", "package", PACKAGE)[:3000]
+        time.sleep(1)
     shell("ime", "enable", IME)
     shell("ime", "set", IME)
     assert shell("settings", "get", "secure", "default_input_method") == IME
