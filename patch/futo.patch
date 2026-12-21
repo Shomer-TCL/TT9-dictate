@@ -41135,10 +41135,10 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.j
 +}
 \ No newline at end of file
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..ebeeaa0081ffc31f4bde30dc3e4f76e24143c115 100644
+index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..d1fcb8c08ae7ea258c95be1db89f1b6432e16ee7 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-@@ -1,228 +1,475 @@
+@@ -1,228 +1,476 @@
  package io.github.sspanak.tt9.ime.voice;
  
 +import android.Manifest;
@@ -41537,7 +41537,8 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..ebeeaa0081ffc31f4bde30dc3e4f76e2
 +				if (!attempt.capture.recording() || active != attempt) break;
 +				if (read < 0) throw new IllegalStateException("Microphone read failed");
 +				if (read == 0) {
-+					SystemClock.sleep(16);
++					// The recorder buffers several reads' worth, so a longer nap loses nothing and wakes the CPU less.
++					SystemClock.sleep(40);
 +					continue;
 +				}
 +				capture.append(buffer, read);
@@ -45236,10 +45237,10 @@ index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc
  		zombieChecks = SettingsStore.ZOMBIE_CHECK_MAX;
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..eb38077bf7178aa0d00f3305a9e3bbaf0d79a075
+index 0000000000000000000000000000000000000000..33966555a65721393c96d487ac02908dfec5a1d3
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,83 @@
 +package io.github.sspanak.tt9.ime.voice;
 +
 +import java.util.Arrays;
@@ -45254,7 +45255,9 @@ index 0000000000000000000000000000000000000000..eb38077bf7178aa0d00f3305a9e3bbaf
 +	/** Shorter takes are padded with silence to just over one second, the speech engines' minimum. */
 +	static final int PADDED_SAMPLES = SAMPLE_RATE + SAMPLE_RATE / 10;
 +
-+	private final float[] samples;
++	/** Raw 16-bit PCM, grown as the take gets longer (starting at one second), never past the limit. */
++	private final int limit;
++	private short[] samples;
 +	private int size;
 +
 +	VoiceCapture() {
@@ -45265,7 +45268,8 @@ index 0000000000000000000000000000000000000000..eb38077bf7178aa0d00f3305a9e3bbaf
 +		if (limit <= 0 || limit > MAX_SAMPLES) {
 +			throw new IllegalArgumentException("Invalid capture limit");
 +		}
-+		samples = new float[limit];
++		this.limit = limit;
++		samples = new short[Math.min(limit, SAMPLE_RATE)];
 +	}
 +
 +	/** Android InputType and EditorInfo flags, kept host-testable without the Android runtime. */
@@ -45282,14 +45286,16 @@ index 0000000000000000000000000000000000000000..eb38077bf7178aa0d00f3305a9e3bbaf
 +		if (samplesRead < 0 || samplesRead > buffer.length) {
 +			throw new IllegalArgumentException("Invalid AudioRecord read count");
 +		}
-+		int count = Math.min(samplesRead, samples.length - size);
-+		for (int i = 0; i < count; i++) {
-+			samples[size++] = buffer[i] / 32768.0f;
++		int count = Math.min(samplesRead, limit - size);
++		if (size + count > samples.length) {
++			samples = Arrays.copyOf(samples, Math.min(limit, Math.max(size + count, samples.length * 2)));
 +		}
++		System.arraycopy(buffer, 0, samples, size, count);
++		size += count;
 +	}
 +
 +	boolean isFull() {
-+		return size == samples.length;
++		return size == limit;
 +	}
 +
 +	int size() {
@@ -45301,12 +45307,21 @@ index 0000000000000000000000000000000000000000..eb38077bf7178aa0d00f3305a9e3bbaf
 +	}
 +
 +	float[] toArray() {
-+		return Arrays.copyOf(samples, size);
++		return toFloats(size);
 +	}
 +
 +	/** The take as the speech engines get it: a short take ends in silence up to {@link #PADDED_SAMPLES}. */
 +	float[] toTranscriptionArray() {
-+		return Arrays.copyOf(samples, Math.max(size, PADDED_SAMPLES));
++		return toFloats(Math.max(size, PADDED_SAMPLES));
++	}
++
++	/** Samples in -1..1; anything past the take is silence. */
++	private float[] toFloats(int length) {
++		float[] out = new float[length];
++		for (int i = 0; i < size; i++) {
++			out[i] = samples[i] / 32768.0f;
++		}
++		return out;
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceHold.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceHold.java
