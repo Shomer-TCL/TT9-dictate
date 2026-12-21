@@ -45,8 +45,8 @@ fi
 mv "$WHISTLE_FILE.part" "$WHISTLE_FILE"
 echo "Whistle model downloaded and verified ($(stat -c %s "$WHISTLE_FILE") bytes)"
 
-# 3. Manifest: add only the permissions. Version numbers stay upstream's
-#    (the original commit hardcoded versionCode 59, which breaks upgrades).
+# 3. Manifest: add only the permissions. The versionCode stays upstream's (the original commit hardcoded
+#    versionCode 59, which breaks upgrades); the versionName is set in step 6.
 python3 - "$MANIFEST" <<'PY'
 import re, sys
 p = sys.argv[1]
@@ -111,6 +111,23 @@ for f in English.yml Hebrew.yml Yiddish.yml; do
   [ -f "app/languages/definitions/$f" ] || { echo "::error::language definition $f missing"; exit 1; }
 done
 echo "Languages trimmed to: $(ls app/languages/definitions | tr '\n' ' ')"
+
+# 6. Shomer version name 0.1.0 (Dec 2026 restart). Upstream builds the name from its git tags; this pins it,
+#    so versionName, the About text and the APK file name all say 0.1.0. The versionCode stays upstream's
+#    commit count, because the word database's schema version (SQLiteOpener) and its migrations use it.
+python3 - <<'PY3'
+import sys
+p = "app/version-tools.gradle"
+s = open(p, encoding="utf-8").read()
+old = 'return "$versionTagsCount.$commitsSinceLastTag$betaString"'
+new = 'return "0.1.0"'
+if new not in s:
+    if s.count(old) != 1:
+        sys.exit("version name line not found in app/version-tools.gradle; edit apply_patch.sh step 6")
+    open(p, "w", encoding="utf-8").write(s.replace(old, new))
+    print("versionName pinned to 0.1.0")
+PY3
+git add app/version-tools.gradle
 
 # F11 and raw TCL key handling are part of the reviewed patch, not generated here.
 echo "apply_patch.sh: done"
