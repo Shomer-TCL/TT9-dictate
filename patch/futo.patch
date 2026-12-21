@@ -126,7 +126,7 @@ index 396563f19f4542af190fe1871fad9651e4514161..e61b99a6df9c152df4c49c93c5195c96
  		repeat = 0;
  
 diff --git a/app/build.gradle b/app/build.gradle
-index 595ea4bd6068168618dbdec0de9eba058a03f700..18b93cf0f95b4214028b9d970d3096f6c2772536 100644
+index 595ea4bd6068168618dbdec0de9eba058a03f700..90cc1a6db8ff7761a9d558ab9facc4b468ab47fc 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -158,7 +158,7 @@ android {
@@ -138,7 +138,19 @@ index 595ea4bd6068168618dbdec0de9eba058a03f700..18b93cf0f95b4214028b9d970d3096f6
  		buildFeatures.buildConfig = true
  		minSdk = 24
  		targetSdk = 37
-@@ -193,6 +193,15 @@ android {
+@@ -169,6 +169,11 @@ android {
+ 		buildConfigField 'String', 'DOCS_DIR', "\"${DOCS_DIR_NAME}\""
+ 		buildConfigField 'String', 'DONATION_URL', "\"${getDonationUrl()}\""
+ 
++		// The TCL Flip 2 is 32-bit ARM; build native code only for it.
++		ndk {
++			abiFilters 'armeabi-v7a'
++		}
++
+ 		// F-droid hacks
+ 		dependenciesInfo.includeInApk = false
+ 		vectorDrawables.generatedDensities = []
+@@ -193,6 +198,15 @@ android {
  		targetCompatibility JavaVersion.VERSION_17
  	}
  
@@ -154,7 +166,7 @@ index 595ea4bd6068168618dbdec0de9eba058a03f700..18b93cf0f95b4214028b9d970d3096f6
  	flavorDimensions = ['app']
  	productFlavors {
  		full {
-@@ -212,6 +221,21 @@ android {
+@@ -212,6 +226,21 @@ android {
  		}
  	}
  
@@ -39956,10 +39968,10 @@ index 0000000000000000000000000000000000000000..7005dcc6877f81eca39b10f6802caeeb
 \ No newline at end of file
 diff --git a/app/src/main/cpp/whistle.cmake b/app/src/main/cpp/whistle.cmake
 new file mode 100644
-index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6dcb9db4b
+index 0000000000000000000000000000000000000000..5c4ce5276bb88f6bd5b219c5a37a7bb02f949118
 --- /dev/null
 +++ b/app/src/main/cpp/whistle.cmake
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,153 @@
 +# ---------------------------------------------------------------------------
 +# Whistle (Cactus Compute, Apache-2.0): small on-device speech recognition.
 +# The engine is a prebuilt static library, wired up for arm64 and 32-bit ARM; every
@@ -39970,8 +39982,8 @@ index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6
 +target_compile_features(whistle PRIVATE cxx_std_17)
 +
 +# Each ABI is pinned to an immutable Hugging Face commit plus a SHA-256. A checksum mismatch always fails the build.
-+# arm64 must work (any download problem fails the build). 32-bit ARM is forgiving: if its engine cannot be fetched
-+# or does not link, the build carries on with the stub, so a 32-bit problem never breaks the app. The stub records
++# arm64 and 32-bit ARM (the TCL Flip 2's own ABI) must work: a download problem fails the build, and 32-bit ARM
++# must also pass a link test, so a Flip 2 build never quietly ships the stub. Other ABIs get the stub, which records
 +# why, and the app shows that reason to the user.
 +if(NOT NEEDLE_BASE_URL)
 +    set(NEEDLE_BASE_URL "https://huggingface.co/Cactus-Compute/needle3/resolve")
@@ -39981,6 +39993,7 @@ index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6
 +set(NEEDLE_FOLDER "")
 +set(NEEDLE_SHA256 "")
 +set(NEEDLE_REQUIRED FALSE)
++set(NEEDLE_LINK_CHECK FALSE)
 +set(WHISTLE_STUB_REASON "")
 +set(WHISTLE_COMPAT_SOURCES "")
 +set(WHISTLE_COMPAT_DEFS "")
@@ -40006,6 +40019,8 @@ index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6
 +    if(NEEDLE_ARMV7_SHA256)
 +        set(NEEDLE_SHA256 "${NEEDLE_ARMV7_SHA256}")
 +    endif()
++    set(NEEDLE_REQUIRED TRUE)
++    set(NEEDLE_LINK_CHECK TRUE)  # newer libc++ than our NDK: prove it links, and say why if it does not
 +else()
 +    set(WHISTLE_STUB_REASON "no engine is published for ${ANDROID_ABI}")
 +endif()
@@ -40047,8 +40062,8 @@ index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6
 +        endif()
 +    endif()
 +
-+    # A forgiving engine must also link cleanly here; if it does not, fall back to the stub rather than break the build.
-+    if(NEEDLE_READY AND NOT NEEDLE_REQUIRED)
++    # The engine must also link cleanly here. A required one stops the build; a forgiving one falls back to the stub.
++    if(NEEDLE_READY AND (NOT NEEDLE_REQUIRED OR NEEDLE_LINK_CHECK))
 +        file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/needle_link_test.cpp"
 +            "#include \"needle.h\"\nint main() { return needle_models() < 0 ? 1 : 0; }\n")
 +        try_compile(NEEDLE_LINKS "${CMAKE_CURRENT_BINARY_DIR}/needle_link_test"
@@ -40075,6 +40090,9 @@ index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6
 +                else()
 +                    set(NEEDLE_LINK_ERROR "unknown linker failure, see the build log")
 +                endif()
++            endif()
++            if(NEEDLE_REQUIRED)
++                message(FATAL_ERROR "Whistle engine for ${ANDROID_ABI} does not link: ${NEEDLE_LINK_ERROR}\n${NEEDLE_LINK_LOG}")
 +            endif()
 +            set(WHISTLE_STUB_REASON "engine did not link: ${NEEDLE_LINK_ERROR}")
 +            message(WARNING "Whistle engine for ${ANDROID_ABI} does not link here; building the stub instead.\n${NEEDLE_LINK_LOG}")
