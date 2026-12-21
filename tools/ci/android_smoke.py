@@ -109,7 +109,22 @@ def main():
     key("2")
     key("3")
     key("SPACE")
-    wait_until("text composed by TT9 from numeric key events", typed)
+    try:
+        wait_until("text composed by TT9 from numeric key events", typed, seconds=12)
+    except AssertionError:
+        # A fresh install has no dictionary loaded yet, so a predictive mode can type nothing.
+        # Show what the field holds, then step through the input modes with # and type again.
+        for attempt in range(3):
+            editor = text_editor(snapshot()) or {}
+            print("editor text after attempt", attempt, repr(editor.get("text", "")),
+                  "focused" if editor.get("focused") == "true" else "not focused", flush=True)
+            key("POUND")
+            time.sleep(1)
+            key("2")
+            time.sleep(1.5)
+            if typed(snapshot()):
+                break
+        wait_until("text composed by TT9 from numeric key events", typed)
     print("PASS: installed ARMv7 TT9, selected its IME, and typed synthetic text with numeric keys")
 
 
