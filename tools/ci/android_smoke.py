@@ -51,6 +51,19 @@ def wait_until(what, condition, seconds=30):
         if condition(nodes):
             return nodes
         time.sleep(0.4)
+    try:
+        print("resumed:", [line.strip() for line in shell("dumpsys", "activity", "activities").splitlines()
+                           if "ResumedActivity" in line][:2])
+        shell("rm", "-f", DUMP_PATH)
+        print(subprocess.run(("adb", "shell", "uiautomator dump " + DUMP_PATH + " 2>&1"), text=True,
+                             timeout=25, stdout=subprocess.PIPE).stdout.strip())
+        for node in ET.fromstring(adb("exec-out", "cat", DUMP_PATH)).iter("node"):
+            if node.get("text") or node.get("resource-id") or node.get("focused") == "true":
+                print("screen:", node.get("package", ""), node.get("resource-id", "").rsplit("/", 1)[-1],
+                      node.get("class", "").rsplit(".", 1)[-1], repr(node.get("text", "")[:60]),
+                      "focused" if node.get("focused") == "true" else "")
+    except Exception as error:
+        print("screen not readable:", error)
     raise AssertionError(f"Timed out waiting for {what}")
 
 
