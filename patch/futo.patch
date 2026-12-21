@@ -126,7 +126,7 @@ index 396563f19f4542af190fe1871fad9651e4514161..e61b99a6df9c152df4c49c93c5195c96
  		repeat = 0;
  
 diff --git a/app/build.gradle b/app/build.gradle
-index 595ea4bd6068168618dbdec0de9eba058a03f700..18b93cf0f95b4214028b9d970d3096f6c2772536 100644
+index 595ea4bd6068168618dbdec0de9eba058a03f700..90cc1a6db8ff7761a9d558ab9facc4b468ab47fc 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -158,7 +158,7 @@ android {
@@ -138,7 +138,19 @@ index 595ea4bd6068168618dbdec0de9eba058a03f700..18b93cf0f95b4214028b9d970d3096f6
  		buildFeatures.buildConfig = true
  		minSdk = 24
  		targetSdk = 37
-@@ -193,6 +193,15 @@ android {
+@@ -169,6 +169,11 @@ android {
+ 		buildConfigField 'String', 'DOCS_DIR', "\"${DOCS_DIR_NAME}\""
+ 		buildConfigField 'String', 'DONATION_URL', "\"${getDonationUrl()}\""
+ 
++		// The TCL Flip 2 is 32-bit ARM; build native code only for it.
++		ndk {
++			abiFilters 'armeabi-v7a'
++		}
++
+ 		// F-droid hacks
+ 		dependenciesInfo.includeInApk = false
+ 		vectorDrawables.generatedDensities = []
+@@ -193,6 +198,15 @@ android {
  		targetCompatibility JavaVersion.VERSION_17
  	}
  
@@ -154,7 +166,7 @@ index 595ea4bd6068168618dbdec0de9eba058a03f700..18b93cf0f95b4214028b9d970d3096f6
  	flavorDimensions = ['app']
  	productFlavors {
  		full {
-@@ -212,6 +221,21 @@ android {
+@@ -212,6 +226,21 @@ android {
  		}
  	}
  
@@ -39653,10 +39665,10 @@ index 0000000000000000000000000000000000000000..ec5443a227cac4743ebe8fb4eb8b401a
 +#endif
 diff --git a/app/src/main/cpp/voiceinput.cpp b/app/src/main/cpp/voiceinput.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..ec43742704bf0d5a343704bab22bd3e0bf195f39
+index 0000000000000000000000000000000000000000..1114202c2781f5a20b8955e89e779139feece0c9
 --- /dev/null
 +++ b/app/src/main/cpp/voiceinput.cpp
-@@ -0,0 +1,284 @@
+@@ -0,0 +1,285 @@
 +#include <string>
 +#include <vector>
 +#include <map>
@@ -39783,7 +39795,8 @@ index 0000000000000000000000000000000000000000..ec43742704bf0d5a343704bab22bd3e0
 +    wparams.print_special = false;
 +    wparams.print_timestamps = false;
 +    wparams.max_tokens = 256;
-+    wparams.n_threads = (int)num_procs;
++    // Leave one core free so the phone stays responsive while it transcribes.
++    wparams.n_threads = (int)num_procs - 1;
 +
 +    wparams.audio_ctx = std::min(1500, (int)ceil((double)num_samples / (double)(320.0)) + 32);
 +    wparams.temperature_inc = 0.0f;
@@ -39956,10 +39969,10 @@ index 0000000000000000000000000000000000000000..7005dcc6877f81eca39b10f6802caeeb
 \ No newline at end of file
 diff --git a/app/src/main/cpp/whistle.cmake b/app/src/main/cpp/whistle.cmake
 new file mode 100644
-index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6dcb9db4b
+index 0000000000000000000000000000000000000000..5c4ce5276bb88f6bd5b219c5a37a7bb02f949118
 --- /dev/null
 +++ b/app/src/main/cpp/whistle.cmake
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,153 @@
 +# ---------------------------------------------------------------------------
 +# Whistle (Cactus Compute, Apache-2.0): small on-device speech recognition.
 +# The engine is a prebuilt static library, wired up for arm64 and 32-bit ARM; every
@@ -39970,8 +39983,8 @@ index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6
 +target_compile_features(whistle PRIVATE cxx_std_17)
 +
 +# Each ABI is pinned to an immutable Hugging Face commit plus a SHA-256. A checksum mismatch always fails the build.
-+# arm64 must work (any download problem fails the build). 32-bit ARM is forgiving: if its engine cannot be fetched
-+# or does not link, the build carries on with the stub, so a 32-bit problem never breaks the app. The stub records
++# arm64 and 32-bit ARM (the TCL Flip 2's own ABI) must work: a download problem fails the build, and 32-bit ARM
++# must also pass a link test, so a Flip 2 build never quietly ships the stub. Other ABIs get the stub, which records
 +# why, and the app shows that reason to the user.
 +if(NOT NEEDLE_BASE_URL)
 +    set(NEEDLE_BASE_URL "https://huggingface.co/Cactus-Compute/needle3/resolve")
@@ -39981,6 +39994,7 @@ index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6
 +set(NEEDLE_FOLDER "")
 +set(NEEDLE_SHA256 "")
 +set(NEEDLE_REQUIRED FALSE)
++set(NEEDLE_LINK_CHECK FALSE)
 +set(WHISTLE_STUB_REASON "")
 +set(WHISTLE_COMPAT_SOURCES "")
 +set(WHISTLE_COMPAT_DEFS "")
@@ -40006,6 +40020,8 @@ index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6
 +    if(NEEDLE_ARMV7_SHA256)
 +        set(NEEDLE_SHA256 "${NEEDLE_ARMV7_SHA256}")
 +    endif()
++    set(NEEDLE_REQUIRED TRUE)
++    set(NEEDLE_LINK_CHECK TRUE)  # newer libc++ than our NDK: prove it links, and say why if it does not
 +else()
 +    set(WHISTLE_STUB_REASON "no engine is published for ${ANDROID_ABI}")
 +endif()
@@ -40047,8 +40063,8 @@ index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6
 +        endif()
 +    endif()
 +
-+    # A forgiving engine must also link cleanly here; if it does not, fall back to the stub rather than break the build.
-+    if(NEEDLE_READY AND NOT NEEDLE_REQUIRED)
++    # The engine must also link cleanly here. A required one stops the build; a forgiving one falls back to the stub.
++    if(NEEDLE_READY AND (NOT NEEDLE_REQUIRED OR NEEDLE_LINK_CHECK))
 +        file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/needle_link_test.cpp"
 +            "#include \"needle.h\"\nint main() { return needle_models() < 0 ? 1 : 0; }\n")
 +        try_compile(NEEDLE_LINKS "${CMAKE_CURRENT_BINARY_DIR}/needle_link_test"
@@ -40075,6 +40091,9 @@ index 0000000000000000000000000000000000000000..4ad2a88a6502228a9eebfe859c0fdef6
 +                else()
 +                    set(NEEDLE_LINK_ERROR "unknown linker failure, see the build log")
 +                endif()
++            endif()
++            if(NEEDLE_REQUIRED)
++                message(FATAL_ERROR "Whistle engine for ${ANDROID_ABI} does not link: ${NEEDLE_LINK_ERROR}\n${NEEDLE_LINK_LOG}")
 +            endif()
 +            set(WHISTLE_STUB_REASON "engine did not link: ${NEEDLE_LINK_ERROR}")
 +            message(WARNING "Whistle engine for ${ANDROID_ABI} does not link here; building the stub instead.\n${NEEDLE_LINK_LOG}")
@@ -40185,10 +40204,10 @@ index 0000000000000000000000000000000000000000..119983067a445507b901015a27439da5
 +#endif
 diff --git a/app/src/main/cpp/whistle_jni.cpp b/app/src/main/cpp/whistle_jni.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..099bb321a138aaa5b875a0aa5d8772382f2436c0
+index 0000000000000000000000000000000000000000..bd37034a26a880eaf8990dc4c2581af70d49222c
 --- /dev/null
 +++ b/app/src/main/cpp/whistle_jni.cpp
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,198 @@
 +// JNI bridge to Cactus Whistle (on-device speech recognition, Apache-2.0).
 +// The engine is a prebuilt static library that is only published for some ABIs.
 +// Where it is missing, WHISTLE_HAS_ENGINE is undefined and every call reports
@@ -40223,6 +40242,31 @@ index 0000000000000000000000000000000000000000..099bb321a138aaa5b875a0aa5d877238
 +std::string lastEngineError() {
 +    const char *error = needle_last_error();
 +    return (error == nullptr || error[0] == '\0') ? "Whistle engine operation failed" : error;
++}
++
++// Keeps the given model bytes and loads them, unless a speech model is already loaded.
++void loadModelBytes(JNIEnv *env, std::vector<unsigned char> bytes) {
++    std::lock_guard<std::mutex> lock(engineMutex);
++    if ((needle_models() & NEEDLE_SPEECH) != 0) {
++        return;  // already loaded; the engine holds a single process-wide speech model
++    }
++
++    // Ask the engine not to phone home. TT9 is a keyboard, so nothing it does should leave the device.
++    setenv("NEEDLE_TELEMETRY", "0", 1);
++    setenv("DO_NOT_TRACK", "1", 1);
++
++    loadedModelBytes = std::move(bytes);
++    if (needle_load(loadedModelBytes.data(), static_cast<unsigned long long>(loadedModelBytes.size())) < 0) {
++        const std::string error = lastEngineError();
++        loadedModelBytes.clear();
++        throwJava(env, error.c_str());
++        return;
++    }
++
++    if ((needle_models() & NEEDLE_SPEECH) == 0) {
++        loadedModelBytes.clear();
++        throwJava(env, "The Whistle file did not contain a speech model");
++    }
 +}
 +#endif
 +}  // namespace
@@ -40270,29 +40314,32 @@ index 0000000000000000000000000000000000000000..099bb321a138aaa5b875a0aa5d877238
 +        return;
 +    }
 +
-+    std::lock_guard<std::mutex> lock(engineMutex);
-+    if ((needle_models() & NEEDLE_SPEECH) != 0) {
-+        return;  // already loaded; the engine holds a single process-wide speech model
-+    }
++    loadModelBytes(env, std::move(bytes));
++#else
++    (void) modelBytes;
++    throwJava(env, "Whistle is not available on this CPU architecture");
++#endif
++}
 +
-+    // Ask the engine not to phone home. TT9 is a keyboard, so nothing it does should leave the device.
-+    setenv("NEEDLE_TELEMETRY", "0", 1);
-+    setenv("DO_NOT_TRACK", "1", 1);
-+
-+    loadedModelBytes = std::move(bytes);
-+    if (needle_load(loadedModelBytes.data(), static_cast<unsigned long long>(loadedModelBytes.size())) < 0) {
-+        const std::string error = lastEngineError();
-+        loadedModelBytes.clear();
-+        throwJava(env, error.c_str());
++// Same as loadModelNative, but reads a direct (memory-mapped) buffer, so no Java copy of the model is made.
++extern "C" JNIEXPORT void JNICALL
++Java_io_github_sspanak_tt9_ggml_WhistleNative_loadModelBufferNative(JNIEnv *env, jclass, jobject modelBuffer) {
++#ifdef WHISTLE_HAS_ENGINE
++    if (modelBuffer == nullptr) {
++        throwJava(env, "No Whistle model data was given");
 +        return;
 +    }
 +
-+    if ((needle_models() & NEEDLE_SPEECH) == 0) {
-+        loadedModelBytes.clear();
-+        throwJava(env, "The Whistle file did not contain a speech model");
++    const auto *data = static_cast<const unsigned char *>(env->GetDirectBufferAddress(modelBuffer));
++    const jlong length = env->GetDirectBufferCapacity(modelBuffer);
++    if (data == nullptr || length <= 0) {
++        throwJava(env, "Whistle model data is empty");
++        return;
 +    }
++
++    loadModelBytes(env, std::vector<unsigned char>(data, data + static_cast<size_t>(length)));
 +#else
-+    (void) modelBytes;
++    (void) modelBuffer;
 +    throwJava(env, "Whistle is not available on this CPU architecture");
 +#endif
 +}
@@ -40570,13 +40617,15 @@ index 0000000000000000000000000000000000000000..9ad80170a2a4e6eb1e06e9af5f21daf6
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ggml/WhistleNative.java b/app/src/main/java/io/github/sspanak/tt9/ggml/WhistleNative.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6720fc529
+index 0000000000000000000000000000000000000000..6f20fa9b02cce450b21995319fae96db0dfe0740
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ggml/WhistleNative.java
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,72 @@
 +package io.github.sspanak.tt9.ggml;
 +
 +import androidx.annotation.Keep;
++
++import java.nio.ByteBuffer;
 +
 +/**
 + * Thin JNI layer over Cactus Whistle. The engine keeps one process-wide speech model and is not
@@ -40628,6 +40677,11 @@ index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6
 +		loadModelNative(modelBytes);
 +	}
 +
++	/** Like {@link #loadModel(byte[])}, from a direct (e.g. memory-mapped) buffer, without a Java copy. */
++	public static void loadModel(ByteBuffer modelBytes) {
++		loadModelBufferNative(modelBytes);
++	}
++
 +	/** @param language 2-letter code, or null to detect it. Returns the engine's JSON reply. */
 +	public static String transcribe(float[] pcm16kMono, String language) {
 +		return transcribeNative(pcm16kMono, language);
@@ -40636,16 +40690,19 @@ index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6
 +	private static native String stubReasonNative();
 +	private static native boolean isSupportedNative();
 +	private static native void loadModelNative(byte[] modelBytes);
++	private static native void loadModelBufferNative(ByteBuffer modelBytes);
 +	private static native String transcribeNative(float[] pcm, String language);
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
+index 548c823ee1f672e225b500d022a939d61ea6fe42..f839f309ff3c7a4e64c4fbcece2d62fa05770260 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-@@ -1,18 +1,25 @@
+@@ -1,18 +1,26 @@
  package io.github.sspanak.tt9.ime;
  
  import android.Manifest;
 +import android.content.BroadcastReceiver;
++import android.content.ComponentCallbacks2;
 +import android.content.Context;
 +import android.content.Intent;
 +import android.content.IntentFilter;
@@ -40668,7 +40725,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  import io.github.sspanak.tt9.util.Ternary;
  
  abstract class VoiceHandler extends SuggestionHandler {
-@@ -21,6 +28,16 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -21,6 +29,16 @@ abstract class VoiceHandler extends SuggestionHandler {
  	@Nullable private AutoTextCase autoTextCase;
  	@NonNull protected VoiceInputOps voiceInputOps = new VoiceInputOps(this, null, null, null, null);
  	@NonNull private String beforeSpeech = "";
@@ -40685,7 +40742,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  
  
  	@Override
-@@ -31,20 +48,25 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -31,20 +49,25 @@ abstract class VoiceHandler extends SuggestionHandler {
  			this,
  			this::onVoiceInputStarted,
  			this::onVoiceInputStopped,
@@ -40714,11 +40771,16 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  		return super.onNumber(key, hold, repeat);
  	}
  
-@@ -81,28 +103,126 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -81,28 +104,132 @@ abstract class VoiceHandler extends SuggestionHandler {
  			return;
  		}
  
 -		statusBar.setText(R.string.loading);
+-		suggestionOps.cancelDelayedAccept();
+-		mInputMode.onAcceptSuggestion(suggestionOps.acceptIncomplete());
+-		autoTextCase = new AutoTextCase(settings, new Sequences(), inputType);
+-		beforeSpeech = textField.getStringBeforeCursor();
+-		voiceInputOps.listen(mLanguage);
 +		startVoiceInput(null);
 +	}
 +
@@ -40733,11 +40795,6 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
 +		}
 +		voiceTarget = connection;
 +
--		suggestionOps.cancelDelayedAccept();
--		mInputMode.onAcceptSuggestion(suggestionOps.acceptIncomplete());
--		autoTextCase = new AutoTextCase(settings, new Sequences(), inputType);
--		beforeSpeech = textField.getStringBeforeCursor();
--		voiceInputOps.listen(mLanguage);
 +		voiceInputOps.listen(mLanguage, heldPress != null, () -> {
 +			statusBar.setText(heldPress != null ? R.string.voice_hold_preparing : R.string.loading);
 +			if (heldPress != null) statusBar.setAccessibilityText(R.string.voice_hold_preparing);
@@ -40823,6 +40880,12 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
 +		super.onDestroy();
 +	}
 +
++	@Override
++	public void onTrimMemory(int level) {
++		super.onTrimMemory(level);
++		if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) voiceInputOps.releaseIdleModel();
++	}
++
 +	protected void destroyVoiceInput() {
 +		voiceInputOps.destroy();
 +		clearVoiceTarget();
@@ -40851,7 +40914,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
  	}
  
  
-@@ -115,40 +235,41 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -115,40 +242,41 @@ abstract class VoiceHandler extends SuggestionHandler {
  	}
  
  
@@ -40868,17 +40931,17 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
 +		}
 +		statusBar.setText(R.string.voice_input_stopping);
 +		statusBar.setAccessibilityText(R.string.voice_input_stopping);
-+	}
-+
+ 	}
+ 
+-
+-	private void onVoiceInputPartial(String text) {
+-		textField.setComposingText(autoCapitalize(text), 1);
 +	private boolean isVoiceEditorCurrent() {
 +		EditorInfo editor = getCurrentInputEditorInfo();
 +		return voiceTarget != null && voiceTarget == getCurrentInputConnection() && editor != null
 +			&& VoiceInputOps.isEditorAllowed(editor.inputType, editor.imeOptions);
  	}
  
--
--	private void onVoiceInputPartial(String text) {
--		textField.setComposingText(autoCapitalize(text), 1);
 +	private void onVoiceInputStopped(String text) {
 +		try {
 +			if (text != null && !text.trim().isEmpty() && isVoiceEditorCurrent()) {
@@ -40888,9 +40951,8 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app
 +			clearVoiceTarget();
 +			resetVoiceUi();
 +		}
- 	}
++	}
  
--
  	private void onVoiceInputError(VoiceInputError error) {
 -		if (error.isStartTimeout()) {
 -			Logger.i(LOG_TAG, "Google SpeechRecognizer timed out. Enforcing alternative listening mode for the current session.");
@@ -41074,9 +41136,10 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.j
 +}
 \ No newline at end of file
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
+index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..d1fcb8c08ae7ea258c95be1db89f1b6432e16ee7 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-@@ -1,38 +1,79 @@
+@@ -1,228 +1,476 @@
  package io.github.sspanak.tt9.ime.voice;
  
 +import android.Manifest;
@@ -41103,6 +41166,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +import java.io.IOException;
 +import java.util.concurrent.ExecutorService;
 +import java.util.concurrent.Executors;
++import java.util.concurrent.RejectedExecutionException;
  import java.util.function.Consumer;
  
  import io.github.sspanak.tt9.R;
@@ -41143,6 +41207,10 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +	private WhisperGGML whisperModel;
 +	private ModelData currentModel;
 +	private boolean usingWhistle;
++
++	/** A downloaded Whisper model is freed this long after the last dictation, so its RAM goes back to other apps. */
++	private static final long IDLE_UNLOAD_MS = 60_000L;
++	private final Runnable unloadIdleModel = this::releaseIdleModel;
  
  	@NonNull private final Consumer<String> onStopListening;
 -	@NonNull private final Consumer<String> onPartialResult;
@@ -41167,7 +41235,9 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
  
  
  	public VoiceInputOps(
-@@ -42,187 +83,367 @@ public class VoiceInputOps {
+ 		@NonNull Context ims,
+ 		@Nullable Runnable onStart,
+ 		@Nullable Consumer<String> onStop,
 -		@Nullable Consumer<String> onPartial,
 +		@Nullable Runnable onCaptureCapped,
  		@Nullable Consumer<VoiceInputError> onError
@@ -41225,6 +41295,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +
 +		Attempt attempt = new Attempt(language, held);
 +		active = attempt;
++		mainHandler.removeCallbacks(unloadIdleModel);
 +		attempt.preparationTimeout = () -> {
 +			if (active == attempt && attempt.capture.expirePreparation()) {
 +				finish(attempt, null, isScreenInteractive()
@@ -41358,15 +41429,15 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +	private void showToast(String message, int duration) {
 +		Toast.makeText(ims, message, duration).show();
 +	}
-+
-+	private boolean isScreenInteractive() {
-+		PowerManager power = ims.getSystemService(PowerManager.class);
-+		return power != null && power.isInteractive();
-+	}
  
 -	private void listen() {
 -		if (language == null) {
 -			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_INVALID_LANGUAGE));
++	private boolean isScreenInteractive() {
++		PowerManager power = ims.getSystemService(PowerManager.class);
++		return power != null && power.isInteractive();
++	}
++
 +	private void captureAndTranscribe(Attempt attempt, String langCode) {
 +		if (active != attempt) return;
 +		VoiceCapture capture;
@@ -41417,7 +41488,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 -		} catch (SecurityException e) {
 -			Logger.e(LOG_TAG, "SpeechRecognizer start failed due to a SecurityException. " + e.getMessage());
 -			onError(new VoiceInputError(ims, VoiceInputError.ERROR_CANNOT_BIND_TO_VOICE_SERVICE));
-+			float[] samples = capture.toArray();
++			float[] samples = capture.toTranscriptionArray();
 +			String result = usingWhistle
 +				? WhistleEngine.transcribe(samples, langCode, ignored -> {})
 +				: whisperModel.infer(samples, "", new String[]{langCode}, new String[]{}, DecodingMode.GREEDY.getValue(), true);
@@ -41467,7 +41538,8 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +				if (!attempt.capture.recording() || active != attempt) break;
 +				if (read < 0) throw new IllegalStateException("Microphone read failed");
 +				if (read == 0) {
-+					SystemClock.sleep(16);
++					// The recorder buffers several reads' worth, so a longer nap loses nothing and wakes the CPU less.
++					SystemClock.sleep(40);
 +					continue;
 +				}
 +				capture.append(buffer, read);
@@ -41525,10 +41597,6 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 -				} else {
 -					Logger.e(LOG_TAG, "SpeechRecognizer destroy failed. " + e.getMessage() + ". Giving up and just nulling the reference.");
 -				}
--			}
--
--			speechRecognizer = null;
--			Logger.d(LOG_TAG, "SpeechRecognizer destroyed");
 +	/** Discard both audio and any queued result when the editor or keyboard changes. */
 +	public void cancel() {
 +		Attempt attempt = active;
@@ -41538,9 +41606,33 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +			mainHandler.removeCallbacks(attempt.cappedReleaseTimeout);
 +			attempt.pendingCappedResult = null;
 +			attempt.capture.discard();
++			if (!destroyed) {
++				mainHandler.removeCallbacks(unloadIdleModel);
++				mainHandler.postDelayed(unloadIdleModel, IDLE_UNLOAD_MS);
+ 			}
+-
+-			speechRecognizer = null;
+-			Logger.d(LOG_TAG, "SpeechRecognizer destroyed");
  		}
  	}
  
++	/**
++	 * Frees a downloaded Whisper model while no dictation is running; the next dictation loads it again.
++	 * Whistle stays loaded: its engine has no way to unload.
++	 */
++	public void releaseIdleModel() {
++		mainHandler.removeCallbacks(unloadIdleModel);
++		if (destroyed || active != null) return;
++		try {
++			// Runs after any transcription still on the executor, never during it.
++			executorService.execute(this::closeWhisperModel);
++		} catch (RejectedExecutionException e) {
++			Logger.w(LOG_TAG, "Could not schedule closing the voice model");
++		}
++	}
+ 
+-	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
+-		boolean isCurrentlyAllowed = !Boolean.TRUE.equals(isOfflineModeDisabled.get(language.getId()));
 +	private void deliverRecognition(Attempt attempt, @Nullable String text) {
 +		if (active != attempt) return;
 +		if (!isScreenInteractive()) {
@@ -41553,23 +41645,22 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +		}
 +	}
  
--	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
--		boolean isCurrentlyAllowed = !Boolean.TRUE.equals(isOfflineModeDisabled.get(language.getId()));
+-		if (yes != isCurrentlyAllowed) {
+-			isOfflineModeDisabled.put(language.getId(), !yes);
 +	private void finishRecognition(Attempt attempt, @Nullable String result) {
 +		if (result == null || result.trim().isEmpty()) {
 +			finishWithHoldFeedback(attempt, VoiceInputError.ERROR_NO_SPEECH);
 +		} else {
 +			finish(attempt, result, null);
-+		}
+ 		}
 +	}
-+
+ 
+-		return isCurrentlyAllowed != yes;
 +	private void finishWithHoldFeedback(Attempt attempt, int error) {
 +		if (active != attempt) return;
 +		finish(attempt, null, attempt.held && isScreenInteractive() ? new VoiceInputError(ims, error) : null);
-+	}
+ 	}
  
--		if (yes != isCurrentlyAllowed) {
--			isOfflineModeDisabled.put(language.getId(), !yes);
 +	private void finish(Attempt attempt, @Nullable String text, @Nullable VoiceInputError error) {
 +		if (active != attempt) return;
 +		cancel();
@@ -41577,33 +41668,32 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.jav
 +			onListeningError.accept(error);
 +		} else {
 +			onStopListening.accept(isScreenInteractive() ? text : null);
- 		}
++		}
 +	}
  
--		return isCurrentlyAllowed != yes;
+-	public void enableOfflineMode() {
+-		isOfflineModeDisabled.replaceAll((i, v) -> false);
 +	public void destroy() {
 +		cancel();
++		mainHandler.removeCallbacks(unloadIdleModel);
 +		if (destroyed) return;
 +		destroyed = true;
 +		// Never close native models while the executor may still be transcribing.
 +		executorService.execute(this::closeWhisperModel);
 +		executorService.shutdown();
- 	}
++	}
  
+-		Logger.d(LOG_TAG, "Re-enabled offline voice input for all languages");
 +	// Legacy compatibility methods
 +	public boolean enableOfflineMode(@NonNull Language language, boolean yes) {
 +		// Always offline, nothing to do
 +		return false;
-+	}
- 
- 	public void enableOfflineMode() {
--		isOfflineModeDisabled.replaceAll((i, v) -> false);
--
--		Logger.d(LOG_TAG, "Re-enabled offline voice input for all languages");
-+		// Always offline, nothing to do
  	}
  
--
++	public void enableOfflineMode() {
++		// Always offline, nothing to do
++	}
+ 
 +	/**
 +	 * Upstream can hand over to an external voice input app (e.g. Futo Voice). This build always uses
 +	 * the built-in Whisper engine, so there is nothing to switch; the method only keeps callers compiling.
@@ -42664,12 +42754,13 @@ index 0000000000000000000000000000000000000000..686282449f7c205f3fa9e1fa325eaf8b
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ml/VoiceModelSetting.java b/app/src/main/java/io/github/sspanak/tt9/ml/VoiceModelSetting.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..c52027cf03189dfbfbf793804d65a4e2bd7bf7a4
+index 0000000000000000000000000000000000000000..91f8769399509400e140747959f04a8eea2bac59
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ml/VoiceModelSetting.java
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,36 @@
 +package io.github.sspanak.tt9.ml;
 +
++import android.app.ActivityManager;
 +import android.content.Context;
 +
 +import androidx.annotation.NonNull;
@@ -42688,15 +42779,27 @@ index 0000000000000000000000000000000000000000..c52027cf03189dfbfbf793804d65a4e2
 +	@NonNull
 +	public static ModelData get(@NonNull Context context) {
 +		String id = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY, WhisperModels.WHISTLE.id);
-+		return WhisperModels.findOrDefault(id);
++		ModelData model = WhisperModels.findOrDefault(id);
++		return isLowRamDevice(context) ? WhisperModels.lowRamSubstitute(model) : model;
++	}
++
++
++	/** True on phones like the 1 GB TCL Flip 2, where the Small models would not fit next to everything else. */
++	public static boolean isLowRamDevice(@NonNull Context context) {
++		ActivityManager am = context.getSystemService(ActivityManager.class);
++		if (am == null) return false;
++		if (am.isLowRamDevice()) return true;
++		ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
++		am.getMemoryInfo(info);
++		return info.totalMem > 0 && info.totalMem < 1536L * 1024 * 1024;
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ml/WhisperModels.java b/app/src/main/java/io/github/sspanak/tt9/ml/WhisperModels.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..81e1bdeac27b645fd61b39c3b3fab013fe56336b
+index 0000000000000000000000000000000000000000..5d4ec53059a71e94fb3e6916145420fe95e3fcd1
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ml/WhisperModels.java
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,155 @@
 +package io.github.sspanak.tt9.ml;
 +
 +import io.github.sspanak.tt9.ml.ModelData.Group;
@@ -42766,6 +42869,18 @@ index 0000000000000000000000000000000000000000..81e1bdeac27b645fd61b39c3b3fab013
 +			}
 +		}
 +		return null;
++	}
++
++	/** Small needs far more RAM than a 1 GB phone can spare, so low-RAM phones are not offered it. */
++	public static boolean isTooBigForLowRam(ModelData model) {
++		return model == ENGLISH_SMALL || model == MULTILINGUAL_SMALL;
++	}
++
++	/** On a low-RAM phone, the model to use instead of one that is too big: Base of the same group. */
++	public static ModelData lowRamSubstitute(ModelData model) {
++		if (model == ENGLISH_SMALL) return ENGLISH_BASE;
++		if (model == MULTILINGUAL_SMALL) return MULTILINGUAL_BASE;
++		return model;
 +	}
 +
 +	/** The model with the given id, or Whistle when there is no such model (a missing or outdated setting). */
@@ -42842,10 +42957,10 @@ index 0000000000000000000000000000000000000000..81e1bdeac27b645fd61b39c3b3fab013
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ml/WhistleEngine.java b/app/src/main/java/io/github/sspanak/tt9/ml/WhistleEngine.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..0c783fe5ef4691b74aac6f90fcf3dea2a99bd852
+index 0000000000000000000000000000000000000000..3c574024ef10f47bdd8fe0890bb42b8ab6d55bd9
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ml/WhistleEngine.java
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,205 @@
 +package io.github.sspanak.tt9.ml;
 +
 +import android.content.Context;
@@ -42863,6 +42978,8 @@ index 0000000000000000000000000000000000000000..0c783fe5ef4691b74aac6f90fcf3dea2
 +import java.io.FileNotFoundException;
 +import java.io.IOException;
 +import java.io.InputStream;
++import java.nio.MappedByteBuffer;
++import java.nio.channels.FileChannel;
 +import java.util.Arrays;
 +import java.util.List;
 +import java.util.function.Consumer;
@@ -42947,7 +43064,12 @@ index 0000000000000000000000000000000000000000..0c783fe5ef4691b74aac6f90fcf3dea2
 +			}
 +
 +			try {
-+				WhistleNative.loadModel(readAsset(context));
++				MappedByteBuffer mapped = mapAsset(context);
++				if (mapped != null) {
++					WhistleNative.loadModel(mapped);
++				} else {
++					WhistleNative.loadModel(readAsset(context));
++				}
 +				loaded = true;
 +				Logger.d(LOG_TAG, "Whistle loaded");
 +			} catch (IllegalStateException e) {
@@ -42999,6 +43121,21 @@ index 0000000000000000000000000000000000000000..0c783fe5ef4691b74aac6f90fcf3dea2
 +		} catch (JSONException e) {
 +			Logger.w(LOG_TAG, "Unreadable Whistle reply: " + e.getMessage());
 +			return "";
++		}
++	}
++
++	/** Maps the uncompressed asset straight from the APK, or returns null when it is compressed. */
++	@Nullable
++	private static MappedByteBuffer mapAsset(@NonNull Context context) throws IOException {
++		try (AssetFileDescriptor fd = context.getAssets().openFd(ASSET_NAME);
++			FileInputStream stream = fd.createInputStream();
++			FileChannel channel = stream.getChannel()) {
++			if (fd.getLength() <= 0) {
++				return null;
++			}
++			return channel.map(FileChannel.MapMode.READ_ONLY, fd.getStartOffset(), fd.getLength());
++		} catch (FileNotFoundException compressed) {
++			return null;
 +		}
 +	}
 +
@@ -43063,10 +43200,10 @@ index 98c3257eca19776989efc8d02ff2a95536b17475..be04b6215839b7531c41691010c225a1
  		super.onResume();
 diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/voice/DropDownVoiceModel.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/voice/DropDownVoiceModel.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..880470ec4460cf99229c399a8b8e00b3675357c7
+index 0000000000000000000000000000000000000000..664d595e854f46ec73e23525dd56a61d0775c2aa
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/voice/DropDownVoiceModel.java
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,102 @@
 +package io.github.sspanak.tt9.preferences.screens.voice;
 +
 +import android.content.Context;
@@ -43139,7 +43276,9 @@ index 0000000000000000000000000000000000000000..880470ec4460cf99229c399a8b8e00b3
 +
 +	private void fillOptions(@NonNull Context c) {
 +		values.clear();
++		boolean lowRam = VoiceModelSetting.isLowRamDevice(c);
 +		for (ModelData model : WhisperModels.ALL) {
++			if (lowRam && WhisperModels.isTooBigForLowRam(model)) continue;
 +			add(model.id, label(c, model));
 +		}
 +		commitOptions();
@@ -45099,10 +45238,10 @@ index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc
  		zombieChecks = SettingsStore.ZOMBIE_CHECK_MAX;
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
 new file mode 100644
-index 00000000..430c89c8
+index 0000000000000000000000000000000000000000..33966555a65721393c96d487ac02908dfec5a1d3
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,83 @@
 +package io.github.sspanak.tt9.ime.voice;
 +
 +import java.util.Arrays;
@@ -45112,8 +45251,14 @@ index 00000000..430c89c8
 +	static final int SAMPLE_RATE = 16_000;
 +	static final int MAX_SECONDS = 30;
 +	static final int MAX_SAMPLES = SAMPLE_RATE * MAX_SECONDS;
++	/** The shortest take that is transcribed: 0.4 s, enough for a quick "yes" or "ok". */
++	static final int MIN_SAMPLES = SAMPLE_RATE * 2 / 5;
++	/** Shorter takes are padded with silence to just over one second, the speech engines' minimum. */
++	static final int PADDED_SAMPLES = SAMPLE_RATE + SAMPLE_RATE / 10;
 +
-+	private final float[] samples;
++	/** Raw 16-bit PCM, grown as the take gets longer (starting at one second), never past the limit. */
++	private final int limit;
++	private short[] samples;
 +	private int size;
 +
 +	VoiceCapture() {
@@ -45124,7 +45269,8 @@ index 00000000..430c89c8
 +		if (limit <= 0 || limit > MAX_SAMPLES) {
 +			throw new IllegalArgumentException("Invalid capture limit");
 +		}
-+		samples = new float[limit];
++		this.limit = limit;
++		samples = new short[Math.min(limit, SAMPLE_RATE)];
 +	}
 +
 +	/** Android InputType and EditorInfo flags, kept host-testable without the Android runtime. */
@@ -45141,27 +45287,42 @@ index 00000000..430c89c8
 +		if (samplesRead < 0 || samplesRead > buffer.length) {
 +			throw new IllegalArgumentException("Invalid AudioRecord read count");
 +		}
-+		int count = Math.min(samplesRead, samples.length - size);
-+		for (int i = 0; i < count; i++) {
-+			samples[size++] = buffer[i] / 32768.0f;
++		int count = Math.min(samplesRead, limit - size);
++		if (size + count > samples.length) {
++			samples = Arrays.copyOf(samples, Math.min(limit, Math.max(size + count, samples.length * 2)));
 +		}
++		System.arraycopy(buffer, 0, samples, size, count);
++		size += count;
 +	}
 +
 +	boolean isFull() {
-+		return size == samples.length;
++		return size == limit;
 +	}
 +
 +	int size() {
 +		return size;
 +	}
 +
-+	/** Preserve the existing minimum: a take must contain more than one second of audio. */
 +	boolean hasEnoughAudio() {
-+		return size > SAMPLE_RATE;
++		return size >= MIN_SAMPLES;
 +	}
 +
 +	float[] toArray() {
-+		return Arrays.copyOf(samples, size);
++		return toFloats(size);
++	}
++
++	/** The take as the speech engines get it: a short take ends in silence up to {@link #PADDED_SAMPLES}. */
++	float[] toTranscriptionArray() {
++		return toFloats(Math.max(size, PADDED_SAMPLES));
++	}
++
++	/** Samples in -1..1; anything past the take is silence. */
++	private float[] toFloats(int length) {
++		float[] out = new float[length];
++		for (int i = 0; i < size; i++) {
++			out[i] = samples[i] / 32768.0f;
++		}
++		return out;
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceHold.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceHold.java
