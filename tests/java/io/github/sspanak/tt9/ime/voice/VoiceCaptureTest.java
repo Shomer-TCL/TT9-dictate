@@ -18,10 +18,14 @@ public final class VoiceCaptureTest {
 
 		VoiceCapture minimum = new VoiceCapture();
 		check(!minimum.hasEnoughAudio(), "empty take is too short");
-		minimum.append(new short[VoiceCapture.SAMPLE_RATE], VoiceCapture.SAMPLE_RATE);
-		check(!minimum.hasEnoughAudio(), "exactly one second is still too short");
-		minimum.append(new short[1], 1);
-		check(minimum.hasEnoughAudio(), "one sample above the existing minimum can be transcribed");
+		minimum.append(new short[VoiceCapture.MIN_SAMPLES - 1], VoiceCapture.MIN_SAMPLES - 1);
+		check(!minimum.hasEnoughAudio(), "just under 0.4 s is too short");
+		minimum.append(new short[]{16384}, 1);
+		check(minimum.hasEnoughAudio(), "0.4 s can be transcribed");
+		float[] padded = minimum.toTranscriptionArray();
+		check(padded.length == VoiceCapture.PADDED_SAMPLES && padded.length > VoiceCapture.SAMPLE_RATE, "short take padded past one second");
+		check(padded[VoiceCapture.MIN_SAMPLES - 1] == .5 && padded[VoiceCapture.MIN_SAMPLES] == 0 && padded[padded.length - 1] == 0, "padding is silence after the take");
+		check(minimum.toArray().length == VoiceCapture.MIN_SAMPLES, "raw take is not padded");
 
 		VoiceCapture defaultLimit = new VoiceCapture();
 		short[] chunk = new short[1600];

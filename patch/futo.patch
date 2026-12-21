@@ -41135,7 +41135,7 @@ diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputError.j
 +}
 \ No newline at end of file
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..0068b3fe4942ecc7dbb450f9fd21213591dd1465 100644
+index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..ebeeaa0081ffc31f4bde30dc3e4f76e24143c115 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 @@ -1,228 +1,475 @@
@@ -41487,7 +41487,7 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..0068b3fe4942ecc7dbb450f9fd212135
 -		} catch (SecurityException e) {
 -			Logger.e(LOG_TAG, "SpeechRecognizer start failed due to a SecurityException. " + e.getMessage());
 -			onError(new VoiceInputError(ims, VoiceInputError.ERROR_CANNOT_BIND_TO_VOICE_SERVICE));
-+			float[] samples = capture.toArray();
++			float[] samples = capture.toTranscriptionArray();
 +			String result = usingWhistle
 +				? WhistleEngine.transcribe(samples, langCode, ignored -> {})
 +				: whisperModel.infer(samples, "", new String[]{langCode}, new String[]{}, DecodingMode.GREEDY.getValue(), true);
@@ -45236,10 +45236,10 @@ index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc
  		zombieChecks = SettingsStore.ZOMBIE_CHECK_MAX;
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
 new file mode 100644
-index 00000000..430c89c8
+index 0000000000000000000000000000000000000000..eb38077bf7178aa0d00f3305a9e3bbaf0d79a075
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,69 @@
 +package io.github.sspanak.tt9.ime.voice;
 +
 +import java.util.Arrays;
@@ -45249,6 +45249,10 @@ index 00000000..430c89c8
 +	static final int SAMPLE_RATE = 16_000;
 +	static final int MAX_SECONDS = 30;
 +	static final int MAX_SAMPLES = SAMPLE_RATE * MAX_SECONDS;
++	/** The shortest take that is transcribed: 0.4 s, enough for a quick "yes" or "ok". */
++	static final int MIN_SAMPLES = SAMPLE_RATE * 2 / 5;
++	/** Shorter takes are padded with silence to just over one second, the speech engines' minimum. */
++	static final int PADDED_SAMPLES = SAMPLE_RATE + SAMPLE_RATE / 10;
 +
 +	private final float[] samples;
 +	private int size;
@@ -45292,13 +45296,17 @@ index 00000000..430c89c8
 +		return size;
 +	}
 +
-+	/** Preserve the existing minimum: a take must contain more than one second of audio. */
 +	boolean hasEnoughAudio() {
-+		return size > SAMPLE_RATE;
++		return size >= MIN_SAMPLES;
 +	}
 +
 +	float[] toArray() {
 +		return Arrays.copyOf(samples, size);
++	}
++
++	/** The take as the speech engines get it: a short take ends in silence up to {@link #PADDED_SAMPLES}. */
++	float[] toTranscriptionArray() {
++		return Arrays.copyOf(samples, Math.max(size, PADDED_SAMPLES));
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceHold.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceHold.java
