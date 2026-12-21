@@ -30,10 +30,14 @@ def key(name):
 def snapshot():
     shell("rm", "-f", DUMP_PATH)
     shell("uiautomator", "dump", DUMP_PATH)
-    return [
-        node.attrib for node in ET.fromstring(adb("exec-out", "cat", DUMP_PATH)).iter("node")
-        if node.get("package") == PACKAGE
-    ]
+    every = [node.attrib for node in ET.fromstring(adb("exec-out", "cat", DUMP_PATH)).iter("node")]
+    # A slow CI emulator sometimes shows "System UI isn't responding" over the app; let it wait.
+    for node in every:
+        if node.get("resource-id") == "android:id/aerr_wait":
+            print("tapping Wait on a system 'not responding' dialog", flush=True)
+            tap(node)
+            return []
+    return [node for node in every if node.get("package") == PACKAGE]
 
 
 def resource(nodes, name):
