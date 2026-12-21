@@ -40203,10 +40203,10 @@ index 0000000000000000000000000000000000000000..119983067a445507b901015a27439da5
 +#endif
 diff --git a/app/src/main/cpp/whistle_jni.cpp b/app/src/main/cpp/whistle_jni.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..099bb321a138aaa5b875a0aa5d8772382f2436c0
+index 0000000000000000000000000000000000000000..bd37034a26a880eaf8990dc4c2581af70d49222c
 --- /dev/null
 +++ b/app/src/main/cpp/whistle_jni.cpp
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,198 @@
 +// JNI bridge to Cactus Whistle (on-device speech recognition, Apache-2.0).
 +// The engine is a prebuilt static library that is only published for some ABIs.
 +// Where it is missing, WHISTLE_HAS_ENGINE is undefined and every call reports
@@ -40241,6 +40241,31 @@ index 0000000000000000000000000000000000000000..099bb321a138aaa5b875a0aa5d877238
 +std::string lastEngineError() {
 +    const char *error = needle_last_error();
 +    return (error == nullptr || error[0] == '\0') ? "Whistle engine operation failed" : error;
++}
++
++// Keeps the given model bytes and loads them, unless a speech model is already loaded.
++void loadModelBytes(JNIEnv *env, std::vector<unsigned char> bytes) {
++    std::lock_guard<std::mutex> lock(engineMutex);
++    if ((needle_models() & NEEDLE_SPEECH) != 0) {
++        return;  // already loaded; the engine holds a single process-wide speech model
++    }
++
++    // Ask the engine not to phone home. TT9 is a keyboard, so nothing it does should leave the device.
++    setenv("NEEDLE_TELEMETRY", "0", 1);
++    setenv("DO_NOT_TRACK", "1", 1);
++
++    loadedModelBytes = std::move(bytes);
++    if (needle_load(loadedModelBytes.data(), static_cast<unsigned long long>(loadedModelBytes.size())) < 0) {
++        const std::string error = lastEngineError();
++        loadedModelBytes.clear();
++        throwJava(env, error.c_str());
++        return;
++    }
++
++    if ((needle_models() & NEEDLE_SPEECH) == 0) {
++        loadedModelBytes.clear();
++        throwJava(env, "The Whistle file did not contain a speech model");
++    }
 +}
 +#endif
 +}  // namespace
@@ -40288,29 +40313,32 @@ index 0000000000000000000000000000000000000000..099bb321a138aaa5b875a0aa5d877238
 +        return;
 +    }
 +
-+    std::lock_guard<std::mutex> lock(engineMutex);
-+    if ((needle_models() & NEEDLE_SPEECH) != 0) {
-+        return;  // already loaded; the engine holds a single process-wide speech model
-+    }
++    loadModelBytes(env, std::move(bytes));
++#else
++    (void) modelBytes;
++    throwJava(env, "Whistle is not available on this CPU architecture");
++#endif
++}
 +
-+    // Ask the engine not to phone home. TT9 is a keyboard, so nothing it does should leave the device.
-+    setenv("NEEDLE_TELEMETRY", "0", 1);
-+    setenv("DO_NOT_TRACK", "1", 1);
-+
-+    loadedModelBytes = std::move(bytes);
-+    if (needle_load(loadedModelBytes.data(), static_cast<unsigned long long>(loadedModelBytes.size())) < 0) {
-+        const std::string error = lastEngineError();
-+        loadedModelBytes.clear();
-+        throwJava(env, error.c_str());
++// Same as loadModelNative, but reads a direct (memory-mapped) buffer, so no Java copy of the model is made.
++extern "C" JNIEXPORT void JNICALL
++Java_io_github_sspanak_tt9_ggml_WhistleNative_loadModelBufferNative(JNIEnv *env, jclass, jobject modelBuffer) {
++#ifdef WHISTLE_HAS_ENGINE
++    if (modelBuffer == nullptr) {
++        throwJava(env, "No Whistle model data was given");
 +        return;
 +    }
 +
-+    if ((needle_models() & NEEDLE_SPEECH) == 0) {
-+        loadedModelBytes.clear();
-+        throwJava(env, "The Whistle file did not contain a speech model");
++    const auto *data = static_cast<const unsigned char *>(env->GetDirectBufferAddress(modelBuffer));
++    const jlong length = env->GetDirectBufferCapacity(modelBuffer);
++    if (data == nullptr || length <= 0) {
++        throwJava(env, "Whistle model data is empty");
++        return;
 +    }
++
++    loadModelBytes(env, std::vector<unsigned char>(data, data + static_cast<size_t>(length)));
 +#else
-+    (void) modelBytes;
++    (void) modelBuffer;
 +    throwJava(env, "Whistle is not available on this CPU architecture");
 +#endif
 +}
@@ -40588,13 +40616,15 @@ index 0000000000000000000000000000000000000000..9ad80170a2a4e6eb1e06e9af5f21daf6
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ggml/WhistleNative.java b/app/src/main/java/io/github/sspanak/tt9/ggml/WhistleNative.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6720fc529
+index 0000000000000000000000000000000000000000..6f20fa9b02cce450b21995319fae96db0dfe0740
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ggml/WhistleNative.java
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,72 @@
 +package io.github.sspanak.tt9.ggml;
 +
 +import androidx.annotation.Keep;
++
++import java.nio.ByteBuffer;
 +
 +/**
 + * Thin JNI layer over Cactus Whistle. The engine keeps one process-wide speech model and is not
@@ -40646,6 +40676,11 @@ index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6
 +		loadModelNative(modelBytes);
 +	}
 +
++	/** Like {@link #loadModel(byte[])}, from a direct (e.g. memory-mapped) buffer, without a Java copy. */
++	public static void loadModel(ByteBuffer modelBytes) {
++		loadModelBufferNative(modelBytes);
++	}
++
 +	/** @param language 2-letter code, or null to detect it. Returns the engine's JSON reply. */
 +	public static String transcribe(float[] pcm16kMono, String language) {
 +		return transcribeNative(pcm16kMono, language);
@@ -40654,6 +40689,7 @@ index 0000000000000000000000000000000000000000..fb938eb0cf93bcc9bbced02376a5dbf6
 +	private static native String stubReasonNative();
 +	private static native boolean isSupportedNative();
 +	private static native void loadModelNative(byte[] modelBytes);
++	private static native void loadModelBufferNative(ByteBuffer modelBytes);
 +	private static native String transcribeNative(float[] pcm, String language);
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
@@ -42919,10 +42955,10 @@ index 0000000000000000000000000000000000000000..5d4ec53059a71e94fb3e6916145420fe
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ml/WhistleEngine.java b/app/src/main/java/io/github/sspanak/tt9/ml/WhistleEngine.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..0c783fe5ef4691b74aac6f90fcf3dea2a99bd852
+index 0000000000000000000000000000000000000000..3c574024ef10f47bdd8fe0890bb42b8ab6d55bd9
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ml/WhistleEngine.java
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,205 @@
 +package io.github.sspanak.tt9.ml;
 +
 +import android.content.Context;
@@ -42940,6 +42976,8 @@ index 0000000000000000000000000000000000000000..0c783fe5ef4691b74aac6f90fcf3dea2
 +import java.io.FileNotFoundException;
 +import java.io.IOException;
 +import java.io.InputStream;
++import java.nio.MappedByteBuffer;
++import java.nio.channels.FileChannel;
 +import java.util.Arrays;
 +import java.util.List;
 +import java.util.function.Consumer;
@@ -43024,7 +43062,12 @@ index 0000000000000000000000000000000000000000..0c783fe5ef4691b74aac6f90fcf3dea2
 +			}
 +
 +			try {
-+				WhistleNative.loadModel(readAsset(context));
++				MappedByteBuffer mapped = mapAsset(context);
++				if (mapped != null) {
++					WhistleNative.loadModel(mapped);
++				} else {
++					WhistleNative.loadModel(readAsset(context));
++				}
 +				loaded = true;
 +				Logger.d(LOG_TAG, "Whistle loaded");
 +			} catch (IllegalStateException e) {
@@ -43076,6 +43119,21 @@ index 0000000000000000000000000000000000000000..0c783fe5ef4691b74aac6f90fcf3dea2
 +		} catch (JSONException e) {
 +			Logger.w(LOG_TAG, "Unreadable Whistle reply: " + e.getMessage());
 +			return "";
++		}
++	}
++
++	/** Maps the uncompressed asset straight from the APK, or returns null when it is compressed. */
++	@Nullable
++	private static MappedByteBuffer mapAsset(@NonNull Context context) throws IOException {
++		try (AssetFileDescriptor fd = context.getAssets().openFd(ASSET_NAME);
++			FileInputStream stream = fd.createInputStream();
++			FileChannel channel = stream.getChannel()) {
++			if (fd.getLength() <= 0) {
++				return null;
++			}
++			return channel.map(FileChannel.MapMode.READ_ONLY, fd.getStartOffset(), fd.getLength());
++		} catch (FileNotFoundException compressed) {
++			return null;
 +		}
 +	}
 +
