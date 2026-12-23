@@ -89,7 +89,7 @@ index 7ca4d45a5691744673911b378ddceb8e691215b0..4fb4f71eae995b9b88ab2d5ab307ca6c
  }
  
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 37b6bc94f69e1e5d32928e42650442e85aa7b8d8..fe0332dd2fc83f6e95cb7ec28ecfbaac5c6b65f8 100644
+index 37b6bc94f69e1e5d32928e42650442e85aa7b8d8..d567d1dbb0f390ac16c69290117b9e005581a4f3 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -8,7 +8,28 @@
@@ -121,6 +121,19 @@ index 37b6bc94f69e1e5d32928e42650442e85aa7b8d8..fe0332dd2fc83f6e95cb7ec28ecfbaac
  		<intent>
  			<action android:name="android.speech.RecognitionService" /> <!-- allows voice input on Android >= 11 -->
  		</intent>
+@@ -86,6 +107,12 @@
+ 			</intent-filter>
+ 		</activity>
+ 
++		<activity
++			android:label="@string/pref_licenses"
++			android:name="io.github.sspanak.tt9.preferences.LicensesActivity"
++			android:exported="false"
++			android:theme="@style/TTheme.Preferences" />
++
+ 		<activity
+ 			android:label="@string/pref_privacy_policy"
+ 			android:name="io.github.sspanak.tt9.preferences.PrivacyPolicyActivity"
 diff --git a/app/src/main/cpp/CMakeLists.txt b/app/src/main/cpp/CMakeLists.txt
 new file mode 100644
 index 0000000000000000000000000000000000000000..c8ec0df73de8066afffb84d4701fa8b46c22f14c
@@ -44374,6 +44387,55 @@ index 0000000000000000000000000000000000000000..3c574024ef10f47bdd8fe0890bb42b8a
 +		}
 +	}
 +}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/LicensesActivity.java b/app/src/main/java/io/github/sspanak/tt9/preferences/LicensesActivity.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..2449135eadaa920c1149a8fd5a2067dd6280bf5b
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/LicensesActivity.java
+@@ -0,0 +1,43 @@
++package io.github.sspanak.tt9.preferences;
++
++import android.text.TextUtils;
++
++import java.io.BufferedReader;
++import java.io.IOException;
++import java.io.InputStreamReader;
++import java.nio.charset.StandardCharsets;
++
++import io.github.sspanak.tt9.ui.WebViewActivity;
++import io.github.sspanak.tt9.util.Logger;
++import io.github.sspanak.tt9.util.colors.TextSystemColor;
++
++/** The notices and license texts that go with every copy of the keyboard. The build puts them in assets/licenses. */
++public class LicensesActivity extends WebViewActivity {
++	private static final String[] FILES = {"NOTICE.txt", "FUTO_LICENSE.md", "LICENSE.txt"};
++
++	public LicensesActivity() {
++		transparentBackground = true;
++	}
++
++	@Override
++	protected String getText() {
++		final StringBuilder text = new StringBuilder();
++		for (String file : FILES) {
++			try (BufferedReader reader = new BufferedReader(new InputStreamReader(getAssets().open("licenses/" + file), StandardCharsets.UTF_8))) {
++				for (String line = reader.readLine(); line != null; line = reader.readLine()) {
++					text.append(TextUtils.htmlEncode(line)).append('\n');
++				}
++			} catch (IOException e) {
++				Logger.e(getClass().getSimpleName(), "Missing " + file);
++			}
++			text.append("\n\n");
++		}
++		return "<html><head><meta name=\"viewport\" content=\"width=device-width\"></head><body style=\"" + new TextSystemColor(this).toCssColor()
++			+ "\"><div style=\"white-space: pre-wrap; overflow-wrap: break-word; font: 14px sans-serif\">" + text + "</div></body></html>";
++	}
++
++	@Override
++	protected String getMimeType() {
++		return "text/html";
++	}
++}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/PreferencesActivity.java b/app/src/main/java/io/github/sspanak/tt9/preferences/PreferencesActivity.java
 index 60ccbb7fdee445842606252143f8bd8f914bf454..cf5f4ed95d09329460e1b90067c037724df9f674 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/preferences/PreferencesActivity.java
@@ -46332,10 +46394,18 @@ index 0000000000000000000000000000000000000000..1a5ddd12f17308db9be49ae9eb005160
 +    <string name="add_word_confirmation_unavailable">לא ניתן להציג אישור להוספת המילה. דבר לא נוסף. נסו שוב.</string>
 +</resources>
 diff --git a/app/src/main/res/values-iw/strings.xml b/app/src/main/res/values-iw/strings.xml
-index 7904470fa1f184fc54ede478f6f04b375eab4ffb..341a2501e391b7f82e4dc0788f10e5dcbe593a66 100644
+index 7904470fa1f184fc54ede478f6f04b375eab4ffb..7cbf89bc14da5d27d9bb814d63e044d821561414 100644
 --- a/app/src/main/res/values-iw/strings.xml
 +++ b/app/src/main/res/values-iw/strings.xml
-@@ -169,6 +169,7 @@
+@@ -85,6 +85,7 @@
+ 	<string name="pref_predict_word_pairs_summary">לזכור ביטויים נפוצים כדי לשפר את דיוק ההצעות.</string>
+ 	<string name="pref_predictive_auto_accept">בחירת מילים אוטומטית</string>
+ 	<string name="pref_privacy_policy">מדיניות פרטיות</string>
++	<string name="pref_licenses">רישיונות</string>
+ 	<string name="pref_quick_switch_language_summary">לחיצה על מקש השפה תעביר אוטומטית לשפה הבאה במקום להציג חלון קופץ עם כל השפות הפעילות.</string>
+ 	<string name="pref_show_suggestions_abc_summary">הצגת אותיות אפשריות בסרגל ההצעות בעת לחיצה על מקש.</string>
+ 	<string name="pref_status_icon">סמל מצב</string>
+@@ -169,6 +170,7 @@
  	<string name="delete_words_deleted_confirm_deletion_title">אישור מחיקה</string>
  	<string name="delete_words_deleted_confirm_deletion_question">האם אתה בטוח שברצונך להסיר את \"%1$s\"?</string>
  	<string name="delete_words_deleted_x">\"%1$s\" נמחקה.</string>
@@ -46343,7 +46413,7 @@ index 7904470fa1f184fc54ede478f6f04b375eab4ffb..341a2501e391b7f82e4dc0788f10e5dc
  	<string name="dictionary_update_message">עדכון למילון זמין עבור \"%1$s\"</string>
  	<string name="dictionary_update_update">טען</string>
  	<string name="donate_title">תרומה</string>
-@@ -195,6 +196,13 @@
+@@ -195,6 +197,13 @@
  	<string name="key_volume_mute">כפתור השתק</string>
  	<string name="virtual_key_space_korean">רווח</string>
  	<string name="voice_input_listening">האזנה</string>
@@ -46368,7 +46438,7 @@ index 0000000000000000000000000000000000000000..30deb814b837a24d74d9b41bf06fe789
 +    <string name="add_word_confirmation_unavailable">Could not show Add word confirmation. Nothing was added. Try again.</string>
 +</resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index da04d389423b79a0b17703586f895c4c3dae4545..b2fc5a0a2f49c648ab522febec1415ed740a6241 100644
+index da04d389423b79a0b17703586f895c4c3dae4545..7bede46f66b7ecd47754ea1c43a46ef72683e447 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -2,7 +2,7 @@
@@ -46380,7 +46450,15 @@ index da04d389423b79a0b17703586f895c4c3dae4545..b2fc5a0a2f49c648ab522febec1415ed
  	<string name="system_night_mode" translatable="false">n</string>
  
  	<string name="app_settings">TT9 Settings</string>
-@@ -228,6 +228,7 @@
+@@ -161,6 +161,7 @@
+ 	<string name="pref_predict_word_pairs_summary">Remember commonly used phrases to improve the suggestions accuracy.</string>
+ 	<string name="pref_predictive_auto_accept">Automatic Word Selection</string>
+ 	<string name="pref_privacy_policy">Privacy Policy</string>
++	<string name="pref_licenses">Licenses</string>
+ 	<string name="pref_quick_switch_language">Quick Switch Languages</string>
+ 	<string name="pref_quick_switch_language_summary">Pressing the Language key switches to the next language automatically, instead of showing a popup with all enabled languages.</string>
+ 	<string name="pref_hack_send_with_enter_in_chat_apps">Send with OK in Chat Apps</string>
+@@ -228,6 +229,7 @@
  	<string name="delete_words_deleted_confirm_deletion_title">Confirm Deletion</string>
  	<string name="delete_words_deleted_confirm_deletion_question">Are you sure you want to delete \"%1$s\"?</string>
  	<string name="delete_words_deleted_x">\"%1$s\" was deleted.</string>
@@ -46388,7 +46466,7 @@ index da04d389423b79a0b17703586f895c4c3dae4545..b2fc5a0a2f49c648ab522febec1415ed
  
  	<string name="dictionary_update_message">Dictionary update available for \"%1$s\".</string>
  	<string name="dictionary_update_update">Load</string>
-@@ -360,8 +361,17 @@
+@@ -360,8 +362,17 @@
  	<string name="virtual_key_shift" translatable="false">Shift</string>
  	<string name="virtual_key_space_korean">Space</string>
  
@@ -46440,7 +46518,7 @@ index 0000000000000000000000000000000000000000..31a5b714ffa335aff5ceb98aae4a7c8b
 +	<string name="voice_model_wait">%1$s is downloading (%2$d%%). Try voice input again when it is done.</string>
 +</resources>
 diff --git a/app/src/main/res/xml/prefs.xml b/app/src/main/res/xml/prefs.xml
-index c2c35b24b966438ec86ce02293671187aea0223f..4b3a97791cf939cfb642ea6a0552300153a8973e 100644
+index c2c35b24b966438ec86ce02293671187aea0223f..6e208c8b7ee9fa3ed96a10b7822f28520bff8ea0 100644
 --- a/app/src/main/res/xml/prefs.xml
 +++ b/app/src/main/res/xml/prefs.xml
 @@ -8,7 +8,7 @@
@@ -46463,7 +46541,7 @@ index c2c35b24b966438ec86ce02293671187aea0223f..4b3a97791cf939cfb642ea6a05523001
  	<Preference
  		app:fragment="io.github.sspanak.tt9.preferences.SetupScreen"
  		app:key="screen_setup"
-@@ -46,7 +50,7 @@
+@@ -46,10 +50,20 @@
  			app:summary="@string/english_only">
  			<intent
  				android:action="android.intent.action.VIEW"
@@ -46472,6 +46550,19 @@ index c2c35b24b966438ec86ce02293671187aea0223f..4b3a97791cf939cfb642ea6a05523001
  				android:targetClass="io.github.sspanak.tt9.preferences.PrivacyPolicyActivity" />
  		</Preference>
  
++		<Preference
++			app:key="screen_licenses"
++			app:title="@string/pref_licenses"
++			app:summary="@string/english_only">
++			<intent
++				android:action="android.intent.action.VIEW"
++				android:targetPackage="com.shomer.keyboard"
++				android:targetClass="io.github.sspanak.tt9.preferences.LicensesActivity" />
++		</Preference>
++
+ 		<Preference
+ 			app:key="version_info"
+ 			app:title="@string/app_name" />
 diff --git a/app/src/main/res/xml/prefs_screen_debug.xml b/app/src/main/res/xml/prefs_screen_debug.xml
 index 063d52f70d011cc1cc4c3cdbe0302b03d88a02ed..92a92ea72be0ad0b0730d823fe624dec1a188fd6 100644
 --- a/app/src/main/res/xml/prefs_screen_debug.xml

@@ -58,6 +58,9 @@ shopt -s nullglob
 apks=("$RUNNER_TEMP"/tt9/app/build/outputs/apk/full/debug/*.apk)
 (( ${#apks[@]} == 1 ))
 unzip -Z1 "${apks[0]}" | grep -Fx 'lib/armeabi-v7a/libwhistle.so' >/dev/null
+for text in NOTICE.txt FUTO_LICENSE.md LICENSE.txt; do
+  unzip -Z1 "${apks[0]}" | grep -Fx "assets/licenses/$text"
+done
 adb install --abi armeabi-v7a "${apks[0]}"
 python3 tools/ci/android_smoke.py
 bash tools/ci/fixtures/build.sh "$RUNNER_TEMP/fixtures"

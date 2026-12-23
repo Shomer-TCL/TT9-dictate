@@ -333,6 +333,21 @@ def debug_page():
     check(lines.count("s per second") >= 2 and "bicycle" not in lines.lower(), "the speed log has a line per dictation, and no words")
 
 
+def licenses():
+    shell("am", "force-stop", PACKAGE)
+    adb("root")
+    start("-n", PACKAGE + "/io.github.sspanak.tt9.preferences.LicensesActivity")
+    time.sleep(6)
+    shot("licenses-1")
+    shell("uiautomator", "dump", "/data/local/tmp/licenses.xml")
+    page = shell("cat", "/data/local/tmp/licenses.xml")
+    check("FUTO" in page and "Traditional T9" in page, "the keyboard's Licenses page shows the notices")
+    key("DPAD_DOWN")
+    key("DPAD_DOWN")
+    time.sleep(1)
+    shot("licenses-2-scrolled")
+
+
 adb("root")
 time.sleep(3)
 adb("wait-for-device")
@@ -341,7 +356,7 @@ print("platform key:", re.findall(r"signatures=.*", shell("dumpsys", "package", 
 shell("logcat", "-G", "8M")
 shell("wm", "size", "240x320")
 shell("wm", "density", "120")
-for part in (favorites, dictation, debug_page):
+for part in (favorites, dictation, debug_page, licenses):
     try:
         part()
     except Exception as error:

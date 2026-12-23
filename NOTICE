@@ -32,8 +32,9 @@ Third-party material that the patch adds or the build downloads
   https://github.com/futo-org/voice-input, which is under the FUTO Source First
   License 1.0 (earlier the FUTO Temporary License). That license is NOT an open
   source license: non-commercial use and free-of-charge distribution only. Its
-  terms are in FUTO_LICENSE.md. See
-  "Open licensing questions" below.
+  terms are in FUTO_LICENSE.md, which is also inside the APK (assets/licenses) and
+  shown in the keyboard's settings under Licenses. The code here is modified, not
+  FUTO's own release. See "Open licensing questions" below.
 
 * FUTO ACFT Whisper models, https://github.com/futo-org/whisper-acft (MIT License),
   fine-tuned from OpenAI Whisper (MIT License). Not bundled: downloaded from FUTO's
@@ -73,6 +74,8 @@ Open licensing questions
 * The FUTO-derived voice-input bridge: if it is a derivative of FUTO's code, the
   FUTO Source First License applies to it, which forbids commercial use and
   charging for copies and requires its license text to go along with every copy.
+  Known: Shomer is a non-commercial hobby project and is distributed free of
+  charge, per its owner, December 23, 2026.
 * libneedle.a is a closed binary; its Apache-2.0 tag comes from the Hugging Face
   model card only.
 * The Hebrew wordlist is AGPL, a different license from the app's Apache-2.0.

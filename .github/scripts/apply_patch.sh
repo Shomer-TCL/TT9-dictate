@@ -35,6 +35,12 @@ WHISTLE_FILE="app/src/main/ml/whistle.cact.not.tflite"
 mkdir -p app/src/main/ml app/src/main/res/raw
 cp "$ME/patch/binaries/cert.der" app/src/main/res/raw/
 
+# The notices and license texts travel inside every APK (src/main/ml is an assets folder) and show in Settings > Licenses.
+mkdir -p app/src/main/ml/licenses
+cp "$ME/NOTICE" app/src/main/ml/licenses/NOTICE.txt
+cp "$ME/FUTO_LICENSE.md" app/src/main/ml/licenses/FUTO_LICENSE.md
+cp "$ME/LICENSE" app/src/main/ml/licenses/LICENSE.txt
+
 curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors -o "$WHISTLE_FILE.part" "$WHISTLE_URL" \
   || { echo "::error::Could not download the Whistle model from $WHISTLE_URL"; rm -f "$WHISTLE_FILE.part"; exit 1; }
 if ! echo "$WHISTLE_SHA256  $WHISTLE_FILE.part" | sha256sum -c --status -; then

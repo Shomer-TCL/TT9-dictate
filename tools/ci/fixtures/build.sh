@@ -6,6 +6,10 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 out="${1:?output dir}"
 mkdir -p "$out/classes"
+# The key Gradle signed the debug keyboard with; its place depends on the runner image.
+debug="$(find "$HOME" -name debug.keystore -path '*android*' 2>/dev/null | head -1)"
+[[ -n "$debug" ]] || { echo "No debug.keystore under $HOME" >&2; exit 1; }
+echo "test key: $debug"
 jar="$ANDROID_HOME/platforms/android-34/android.jar"
 tools="$ANDROID_HOME/build-tools/35.0.0"
 javac --release 11 -cp "$jar" -d "$out/classes" "$here/Main.java"
@@ -41,6 +45,6 @@ XML
   if [[ $app == other ]]; then
     "$tools/apksigner" sign --ks "$out/other.jks" --ks-pass pass:android "$out/$app.apk"
   else
-    "$tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android "$out/$app.apk"
+    "$tools/apksigner" sign --ks "$debug" --ks-pass pass:android "$out/$app.apk"
   fi
 done
