@@ -386,8 +386,8 @@ def licenses():
     shot("licenses-1")
     page = ""
     for _ in range(4):  # the page's text shows up in a dump only some time after the first one asked for it
-        shell("uiautomator", "dump", "/data/local/tmp/licenses.xml")
-        page = shell("cat", "/data/local/tmp/licenses.xml")
+        # The dump tool itself is sometimes killed on a busy emulator; the next try reads the page.
+        page = shell("uiautomator dump /data/local/tmp/licenses.xml || echo the dump tool ended early; cat /data/local/tmp/licenses.xml || true")
         if "FUTO" in page:
             break
         time.sleep(3)
