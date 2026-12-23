@@ -45076,6 +45076,19 @@ index 2bed1df64ede27cfa0328c6ae241377fd09afa83..3cb439fb7127f507b0cc5881d1411811
  		CharSequence prettyOtherFunction = otherHotkey != null ? otherHotkey.getTitle() : otherFunctionId;
  		String question = getContext().getString(
  			R.string.function_already_assigned,
+diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceVoiceInputHotkey.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceVoiceInputHotkey.java
+index 738adf23504d59d67474b6ac74ebbbd4ad0adead..59e6886d70cc55d0d9413fc890af2def2eaedcf7 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceVoiceInputHotkey.java
++++ b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/hotkeys/PreferenceVoiceInputHotkey.java
+@@ -15,7 +15,7 @@ public class PreferenceVoiceInputHotkey extends PreferenceHotkey {
+ 
+ 	@Override
+ 	public void populate() {
+-		boolean isAvailable = new VoiceInputOps(getContext(), null, null, null, null).isAvailable();
++		boolean isAvailable = new VoiceInputOps(getContext(), null, null, null, null, null).isAvailable();
+ 		setVisible(isAvailable);
+ 		if (isAvailable) {
+ 			super.populate();
 diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceChars0.java b/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceChars0.java
 index 5a90f219732145d18ebfb0d54e5d7866ebcec2bb..7c72707b5fe2a13b368f2dc52034223dbcb8e0f5 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/preferences/screens/keychars/PreferenceChars0.java
