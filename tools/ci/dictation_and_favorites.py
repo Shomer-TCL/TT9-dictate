@@ -178,32 +178,31 @@ def dictation():
     print("LET GO AFTER 6 s:", repr(text), flush=True)
     check("bicycle" in text.lower(), "letting go writes what was said so far")
 
-    # Back stops it: written text stays, nothing comes after.
-    empty_editor()
-    clear_log()
-    f11(True)
-    wait_log("Dictating from the test recording", 40)
-    deadline = time.monotonic() + 120
-    before = ""
-    while time.monotonic() < deadline and not words(before):
-        before = field()
-    key("BACK")
-    time.sleep(12)
-    f11(False)
-    after = wait_field_after_back()
-    print("BEFORE BACK:", repr(before), "AFTER:", repr(after), flush=True)
-    check(bool(words(before)) and after.startswith(before.strip()[:20]), "Back keeps the text already written")
-    check(len(words(after)) <= len(words(before)) + 25 and "elephant" not in after.lower(), "Back stops the dictation")
-    check("KEEP_SCREEN_ON" not in ime_window(), "the screen may sleep again")
+    # Back, a number key and leaving the text box stop it: written text stays, nothing comes after.
+    for name in ("BACK", "5", "HOME"):
+        empty_editor()
+        clear_log()
+        f11(True)
+        wait_log("Dictating from the test recording", 40)
+        deadline = time.monotonic() + 120
+        before = ""
+        while time.monotonic() < deadline and not words(before):
+            before = field()
+        key(name)
+        time.sleep(12)
+        f11(False)
+        after = field()
+        time.sleep(8)
+        later = field()
+        print(f"BEFORE {name}:", repr(before), "AFTER:", repr(after), "LATER:", repr(later), flush=True)
+        check(bool(words(before)) and after.startswith(before[:20]), f"{name} keeps the text already written")
+        check(after == later and len(words(after)) <= len(words(before)) + 2, f"{name} stops the dictation")
+        check("KEEP_SCREEN_ON" not in ime_window(), f"{name}: the screen may sleep again")
+        shot(f"dictation-4-after-{name.lower()}")
     shell(f"run-as {PACKAGE} rm -f files/test-voice.pcm")
-
-
-def wait_field_after_back():
-    first = field()
-    time.sleep(8)
-    second = field()
-    check(first == second, "nothing more is written after Back", f"{first!r} then {second!r}")
-    return second
+    key("HOME")
+    time.sleep(2)
+    check("signal com.shomer.test.same" in pressed(), "after a dictation, the button on the home screen sends its signal again")
 
 
 def ime_window():
@@ -239,6 +238,10 @@ def pressed():
 
 
 def favorites():
+    # Stopping the keyboard by force, as the parts before do, makes Android pick another one.
+    print("keyboard in use:", shell("settings", "get", "secure", "default_input_method"), flush=True)
+    shell("ime", "set", IME)
+    time.sleep(4)
     choose(None)
     signals = {"signal com.shomer.test.same", "signal com.shomer.test.tag"}
 
