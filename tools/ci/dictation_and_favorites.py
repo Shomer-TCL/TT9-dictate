@@ -99,14 +99,18 @@ def field():
     return texts[-1].strip() if texts else ""
 
 
+def keyboard():
+    return shell("settings", "get", "secure", "default_input_method")
+
+
 def empty_editor():
-    shell("am", "force-stop", PACKAGE)
+    # Only the test app is stopped by force. Doing that to the keyboard makes Android pick another one a moment later.
     shell("am", "force-stop", TEST + "other")
     time.sleep(1)
-    shell("ime", "set", IME)
     start("-n", TEST + "other/com.shomer.test.Main\\$Field")
     time.sleep(6)
     check(resumed() == TEST + "other", "the text box is open", resumed())
+    check(keyboard() == IME, "the Shomer keyboard is in use", keyboard())
 
 
 def words(text):
@@ -124,7 +128,11 @@ def dictation():
     clear_log()
     f11(True)
     began = time.monotonic()
-    check(wait_log("Dictating from the test recording", 40), "holding Favorites in a text box starts dictation")
+    started = wait_log("Dictating from the test recording", 40)
+    print("in use while holding:", keyboard(), flush=True)
+    if not started:
+        (SHOTS / "logcat-first-hold.txt").write_text(log())
+    check(started, "holding Favorites in a text box starts dictation")
     check(re.search(r"FavTest.*signal", log()) is None, "in a text box no app gets the Favorites signal")
     first = None
     while time.monotonic() - began < 150 and first is None:
@@ -199,6 +207,41 @@ def dictation():
         check(after == later and len(words(after)) <= len(words(before)) + 2, f"{name} stops the dictation")
         check("KEEP_SCREEN_ON" not in ime_window(), f"{name}: the screen may sleep again")
         shot(f"dictation-4-after-{name.lower()}")
+    # The keyboard's process dies, as it may on a phone short of memory. Android starts it again by itself.
+    empty_editor()
+    old = shell("pidof", PACKAGE)
+    shell("kill", "-9", old)
+    time.sleep(8)
+    print("killed", old, "now", shell("pidof", PACKAGE), keyboard(), flush=True)
+    clear_log()
+    f11(True)
+    started = wait_log("Dictating from the test recording", 40)
+    time.sleep(6)
+    f11(False)
+    if not started:
+        (SHOTS / "logcat-after-kill.txt").write_text(log())
+    check(started and wait_log(r"Speed: ", 200), "the first dictation of a freshly started keyboard works")
+    time.sleep(2)
+    check("bicycle" in field().lower(), "and writes its words")
+
+    # What an earlier version of this test did: stop the keyboard by force, then select it one second later.
+    shell("am", "force-stop", PACKAGE)
+    time.sleep(1)
+    print("1 s after a force-stop:", keyboard(), flush=True)
+    shell("ime", "set", IME)
+    for _ in range(8):
+        print("  then:", keyboard(), flush=True)
+        time.sleep(1)
+    shell("ime", "set", IME)
+    time.sleep(4)
+
+    empty_editor()
+    clear_log()
+    f11(True)
+    wait_log("Dictating from the test recording", 40)
+    time.sleep(6)
+    f11(False)
+    check(wait_log(r"Speed: ", 200), "a normal dictation ends")
     shell(f"run-as {PACKAGE} rm -f files/test-voice.pcm")
     key("HOME")
     time.sleep(2)
@@ -233,16 +276,25 @@ def pressed():
     text = log()
     lines = re.findall(r"FavTest *\( *\d+\): (.*)", text)
     print("  apps:", lines, "| keyboard:", re.findall(r"FavoritesButton *\( *\d+\): (.*)", text),
-          "| open:", resumed(), flush=True)
+          "| open:", resumed(), "| in use:", keyboard().split("/")[0], flush=True)
     return [line.strip() for line in lines]
 
 
 def favorites():
-    # Stopping the keyboard by force, as the parts before do, makes Android pick another one.
-    print("keyboard in use:", shell("settings", "get", "secure", "default_input_method"), flush=True)
-    shell("ime", "set", IME)
-    time.sleep(4)
     choose(None)
+    check(keyboard() == IME, "the Shomer keyboard is in use", keyboard())
+    others = [each for each in shell("ime", "list", "-s").split() if each != IME]
+    check(bool(others), "there is another keyboard to compare with")
+    if others:
+        shell("ime", "set", others[0])
+        time.sleep(4)
+        key("HOME")
+        check(pressed() == [], "with another keyboard selected the button sends no signal")
+        start("-n", TEST + "other/com.shomer.test.Main")
+        time.sleep(2)
+        check(pressed() == ["key com.shomer.test.other"], "but the open app still gets the key")
+        shell("ime", "set", IME)
+        time.sleep(4)
     signals = {"signal com.shomer.test.same", "signal com.shomer.test.tag"}
 
     key("HOME")
@@ -329,8 +381,6 @@ def debug_page():
 
 
 def licenses():
-    shell("am", "force-stop", PACKAGE)
-    adb("root")
     start("-n", PACKAGE + "/io.github.sspanak.tt9.preferences.LicensesActivity")
     time.sleep(6)
     shot("licenses-1")
@@ -352,6 +402,7 @@ adb("root")
 time.sleep(3)
 adb("wait-for-device")
 DEVICE = keyboard_device()
+shell("ime", "set", IME)
 print("platform key:", re.findall(r"signatures=.*", shell("dumpsys", "package", "android"))[:1])
 shell("logcat", "-G", "8M")
 for each in ("same", "other", "tag"):
