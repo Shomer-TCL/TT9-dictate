@@ -284,11 +284,13 @@ def favorites():
 
     # The phone's keyboard may start apps from the background because the ROM signs it with the platform key.
     # This emulator's platform key is not ours, so first see Android refuse, then allow it for the test.
+    print("START_ACTIVITIES_FROM_BACKGROUND:", re.findall(r"prot=\S+", shell(
+        "dumpsys", "package", "permission", "android.permission.START_ACTIVITIES_FROM_BACKGROUND")), flush=True)
     key("HOME")
     time.sleep(2)
     pressed()
     print("without the permission the chosen app opened:", resumed() == TEST + "same", flush=True)
-    shell("settings", "put", "global", "background_activity_starts_enabled", "1")
+    shell("device_config", "put", "activity_manager", "default_background_activity_starts_enabled", "true")
     key("HOME")
     time.sleep(6)
     pressed()
@@ -320,14 +322,20 @@ def favorites():
           "the lock screen is showing")
     got = pressed()
     check(got == [], "lock screen: nothing happens", str(got))
-    shell("locksettings", "clear", "--old", "1234")
     shell("wm", "dismiss-keyguard")
+    time.sleep(2)
+    shell("input", "text", "1234")
+    key("ENTER")
+    time.sleep(3)
+    shell("locksettings", "clear", "--old", "1234")
+    key("HOME")
     choose(None)
 
 
 def debug_page():
-    start("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PACKAGE)
-    time.sleep(2)
+    start("-n", PACKAGE + "/io.github.sspanak.tt9.preferences.PreferencesActivity")
+    time.sleep(4)
+    shot("settings")
     lines = shell(f"run-as {PACKAGE} cat files/dictation-speed.txt")
     print("SPEED LOG ON THE PHONE:\n" + lines, flush=True)
     check(lines.count("s per second") >= 2 and "bicycle" not in lines.lower(), "the speed log has a line per dictation, and no words")

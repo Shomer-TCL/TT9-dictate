@@ -61,7 +61,12 @@ unzip -Z1 "${apks[0]}" | grep -Fx 'lib/armeabi-v7a/libwhistle.so' >/dev/null
 for text in NOTICE.txt FUTO_LICENSE.md LICENSE.txt; do
   unzip -Z1 "${apks[0]}" | grep -Fx "assets/licenses/$text"
 done
+# A throwaway key made for this run only: it signs the test keyboard and the test app that must share its signature.
+test_key="$RUNNER_TEMP/throwaway.jks"
+keytool -genkeypair -keystore "$test_key" -storepass android -keypass android -alias test \
+  -dname CN=throwaway -keyalg RSA -validity 30
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$test_key" --ks-pass pass:android "${apks[0]}"
 adb install --abi armeabi-v7a "${apks[0]}"
 python3 tools/ci/android_smoke.py
-bash tools/ci/fixtures/build.sh "$RUNNER_TEMP/fixtures"
+bash tools/ci/fixtures/build.sh "$RUNNER_TEMP/fixtures" "$test_key"
 python3 tools/ci/dictation_and_favorites.py "$RUNNER_TEMP/fixtures" shots

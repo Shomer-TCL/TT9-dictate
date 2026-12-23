@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
-# Usage: build.sh <output dir>. Builds the small test apps for the Favorites button:
+# Usage: build.sh <output dir> <throwaway keystore the test keyboard is signed with>. Builds the small test apps for the Favorites button:
 #   same  signed with the keyboard's test key          other  signed with another key
 #   tag   same key, and handles the button itself
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 out="${1:?output dir}"
+debug="${2:?throwaway keystore}"
 mkdir -p "$out/classes"
-# The key Gradle signed the debug keyboard with; its place depends on the runner image.
-debug="$(find "$HOME" -name debug.keystore -path '*android*' 2>/dev/null | head -1)"
-[[ -n "$debug" ]] || { echo "No debug.keystore under $HOME" >&2; exit 1; }
-echo "test key: $debug"
 jar="$ANDROID_HOME/platforms/android-34/android.jar"
 tools="$ANDROID_HOME/build-tools/35.0.0"
 javac --release 11 -cp "$jar" -d "$out/classes" "$here/Main.java"
