@@ -52668,3 +52668,158 @@ index 32ac91f9a1153ff2c23d88006ce5c0ed7170d02d..9798506fd920dc19a50a1f569497862c
 +		}
 +	}
  }
+diff --git a/app/src/main/java/io/github/sspanak/tt9/hacks/EarlyInitProvider.java b/app/src/main/java/io/github/sspanak/tt9/hacks/EarlyInitProvider.java
+index cbd61610..74af96ea 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/hacks/EarlyInitProvider.java
++++ b/app/src/main/java/io/github/sspanak/tt9/hacks/EarlyInitProvider.java
+@@ -1,5 +1,6 @@
+ package io.github.sspanak.tt9.hacks;
+ 
++import android.app.Application;
+ import android.content.ContentProvider;
+ import android.content.ContentValues;
+ import android.content.Context;
+@@ -31,6 +32,11 @@ public class EarlyInitProvider extends ContentProvider {
+ 		final Thread.UncaughtExceptionHandler defaultHandler = Thread.getDefaultUncaughtExceptionHandler();
+ 		Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> crashHandler(defaultHandler, thread, throwable));
+ 		scheduleRemoveCrashHandler(defaultHandler);
++		// TCL Flip 2: no TCL MenuBar in any activity (Settings, dialogs); the keyboard window is not an activity
++		Context context = getContext();
++		if (context != null && context.getApplicationContext() instanceof Application) {
++			TclMenuBar.install((Application) context.getApplicationContext());
++		}
+ 		return true;
+ 	}
+ 
+diff --git a/app/src/main/java/io/github/sspanak/tt9/hacks/TclMenuBar.java b/app/src/main/java/io/github/sspanak/tt9/hacks/TclMenuBar.java
+new file mode 100644
+index 00000000..c1e2073f
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/hacks/TclMenuBar.java
+@@ -0,0 +1,126 @@
++package io.github.sspanak.tt9.hacks;
++
++import android.app.Activity;
++import android.app.Application;
++import android.os.Build;
++import android.os.Bundle;
++import android.view.View;
++import android.view.ViewGroup;
++import android.view.Window;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import java.util.Collections;
++import java.util.Set;
++import java.util.WeakHashMap;
++
++/**
++ * Keeps the TCL flip phone's "MenuBar" out of every activity window of this app (Settings and the
++ * small dialog activities). The keyboard itself is an input method window, not an activity, so it
++ * is not touched.
++ *
++ * On this ROM every Activity.setContentView() adds TCL's own soft-key strip, an
++ * android.widget.MenuBar (id 0x01020062, full width x 30 px, at the bottom), as the last,
++ * top-most child of the DecorView. Its labels are filled only by apps that use TCL's private
++ * MenuBar API, so here it is a dead strip over the bottom of the screen. The app is built for
++ * this phone only, so this is always on:
++ *  1. request TCL's window feature 15 (FEATURE_NO_MENUBAR) before the content is set;
++ *  2. call Activity.removeMenuBar() after it;
++ *  3. a layout-time guard sets any MenuBar that shows up again to GONE.
++ * On any other phone each step is a harmless no-op.
++ */
++public final class TclMenuBar {
++	/** TCL addition to Window: FEATURE_MENUBAR = 14, FEATURE_NO_MENUBAR = 15. */
++	public static final int FEATURE_NO_MENUBAR = 15;
++	/** com.android.internal.R.id.decor_menu_bar. */
++	public static final int MENUBAR_ID = 0x01020062;
++	private static final String MENUBAR_CLASS = "android.widget.MenuBar";
++	private static final Set<Activity> guarded = Collections.newSetFromMap(new WeakHashMap<>());
++	private static boolean installed = false;
++
++	private TclMenuBar() {}
++
++	/** Call once per process with the Application. Safe to call again. */
++	public static synchronized void install(@Nullable Application app) {
++		if (app == null || installed) {
++			return;
++		}
++		installed = true;
++		app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
++			// API 29+: before the activity's own onCreate, so before setContentView.
++			@Override public void onActivityPreCreated(@NonNull Activity activity, @Nullable Bundle state) { beforeContent(activity); }
++			@Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {
++				if (Build.VERSION.SDK_INT < 29) beforeContent(activity);
++			}
++			@Override public void onActivityPostCreated(@NonNull Activity activity, @Nullable Bundle state) { afterContent(activity); }
++			@Override public void onActivityStarted(@NonNull Activity activity) {}
++			@Override public void onActivityResumed(@NonNull Activity activity) { afterContent(activity); }
++			@Override public void onActivityPaused(@NonNull Activity activity) {}
++			@Override public void onActivityStopped(@NonNull Activity activity) {}
++			@Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {}
++			@Override public void onActivityDestroyed(@NonNull Activity activity) { guarded.remove(activity); }
++		});
++	}
++
++	/** Call before the content is set. Throws nothing, also when the content is already set. */
++	public static void beforeContent(@NonNull Activity activity) {
++		try {
++			activity.requestWindowFeature(FEATURE_NO_MENUBAR);
++		} catch (Throwable ignored) {
++		}
++	}
++
++	/** Call after the content is set; safe to call again (one layout guard per activity). */
++	public static void afterContent(@NonNull Activity activity) {
++		try {
++			Activity.class.getMethod("removeMenuBar").invoke(activity);
++		} catch (Throwable ignored) {
++		}
++		hide(activity);
++		Window window = activity.getWindow();
++		View decor = window != null ? window.peekDecorView() : null;
++		if (decor == null || !guarded.add(activity)) {
++			return;
++		}
++		try {
++			decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> hide(activity));
++		} catch (Throwable t) {
++			guarded.remove(activity);
++		}
++	}
++
++	/** Hides every TCL MenuBar in the window. Returns how many were visible. */
++	public static int hide(@NonNull Activity activity) {
++		Window window = activity.getWindow();
++		View decor = window != null ? window.peekDecorView() : null;
++		return decor == null ? 0 : hideIn(decor);
++	}
++
++	private static int hideIn(View v) {
++		if (isMenuBar(v)) {
++			if (v.getVisibility() == View.GONE) {
++				return 0;
++			}
++			v.setVisibility(View.GONE);
++			return 1;
++		}
++		int n = 0;
++		if (v instanceof ViewGroup) {
++			ViewGroup g = (ViewGroup) v;
++			for (int i = 0; i < g.getChildCount(); i++) {
++				n += hideIn(g.getChildAt(i));
++			}
++		}
++		return n;
++	}
++
++	public static boolean isMenuBar(@NonNull View v) {
++		for (Class<?> c = v.getClass(); c != null; c = c.getSuperclass()) {
++			if (MENUBAR_CLASS.equals(c.getName())) {
++				return true;
++			}
++		}
++		return v.getId() == MENUBAR_ID && v.getClass().getName().contains("MenuBar");
++	}
++}
