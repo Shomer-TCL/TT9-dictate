@@ -43,7 +43,7 @@ jobs:
       - name: Check published toolchain pins and build the Full debug keyboard
         run: |
           set -euo pipefail
-          sdkmanager 'platforms;android-37.0' 'platform-tools' 'ndk;28.2.13676358' 'cmake;3.22.1'
+          sdkmanager 'platforms;android-37.0' 'platforms;android-34' 'build-tools;35.0.0' 'platform-tools' 'ndk;28.2.13676358' 'cmake;3.22.1'
           pin="$(cat .github/upstream-commit)"
           [[ "$pin" =~ ^[0-9a-f]{40}$ ]]
           git clone --filter=blob:none --no-checkout https://github.com/sspanak/tt9.git "$RUNNER_TEMP/tt9"
@@ -55,3 +55,9 @@ jobs:
             buildDefinition buildDictionaryDownloads copyDownloadsToAssets assembleFullDebug
       - name: Select and exercise TT9 on a clean emulator
         run: bash tools/ci/android-e2e.sh
+      - name: Keep the screenshots and the keyboard's log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e
+          path: shots

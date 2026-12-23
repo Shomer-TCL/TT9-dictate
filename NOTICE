@@ -31,7 +31,8 @@ Third-party material that the patch adds or the build downloads
   and in voiceinput.cpp partly match, FUTO's voice input app,
   https://github.com/futo-org/voice-input, which is under the FUTO Source First
   License 1.0 (earlier the FUTO Temporary License). That license is NOT an open
-  source license: non-commercial use and free-of-charge distribution only. See
+  source license: non-commercial use and free-of-charge distribution only. Its
+  terms are in FUTO_LICENSE.md. See
   "Open licensing questions" below.
 
 * FUTO ACFT Whisper models, https://github.com/futo-org/whisper-acft (MIT License),
@@ -48,6 +49,9 @@ Third-party material that the patch adds or the build downloads
 
 * res/raw/cert.der: the root certificate of "The Security Appliance" (Thinkwell
   Designs), bundled so model downloads work behind that filtering appliance.
+
+* tests/voice/long-take.*: synthetic speech for the emulator test, made with Piper
+  and its LJ Speech voice (public domain recordings). Not part of the app.
 
 Dictionaries kept from upstream (English, Hebrew, Yiddish)
 ----------------------------------------------------------

@@ -17,8 +17,11 @@ timeout 120 "$java" --add-modules jdk.httpserver -cp "$out" io.github.sspanak.tt
 
 voice=io/github/sspanak/tt9/ime/voice
 "$javac" --release 17 -d "$out" \
-  "$up/app/src/main/java/$voice/VoiceCapture.java" "$root/tests/java/$voice/VoiceCaptureTest.java"
+  "$up/app/src/main/java/$voice/"{VoiceCapture,VoiceCutter,VoiceJoin,VoiceSpeed}.java \
+  "$root/tests/java/$voice/"{VoiceCaptureTest,VoiceCutterTest,VoiceTextTest}.java
 timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceCaptureTest
+timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceCutterTest
+timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceTextTest
 
 "$javac" --release 17 -d "$out" \
   "$up/app/src/main/java/$voice/VoiceHold.java" "$root/tests/java/$voice/VoiceHoldTest.java"
@@ -27,3 +30,8 @@ timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceHoldTest
 "$javac" --release 17 -d "$out" \
   "$up/app/src/main/java/$voice/VoiceCaptureRun.java" "$root/tests/java/$voice/VoiceCaptureRunTest.java"
 timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceCaptureRunTest
+
+favorites=io/github/sspanak/tt9/ime/favorites
+"$javac" --release 17 -d "$out" \
+  "$up/app/src/main/java/$favorites/FavoritesRules.java" "$root/tests/java/$favorites/FavoritesRulesTest.java"
+timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.favorites.FavoritesRulesTest

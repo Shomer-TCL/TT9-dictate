@@ -18,9 +18,11 @@ upstream `sspanak/tt9` release tag.
   The download is kept only if its SHA-256 matches. The app asks for `INTERNET` (those downloads) and
   `BLUETOOTH` / `BLUETOOTH_CONNECT` (headset microphones).
 - **Hold F11 to dictate.** The ROM maps the phone's Favorites button to F11. Holding it starts dictation with the built-in model;
-  a matching release inserts the completed transcript into the same editor. Capture is capped at 30 seconds;
-  an interrupted hold or editor change discards it. Dictation is disabled in password and private fields.
-  The TCL keycode 292 is caught too.
+  the text is written while you speak, in pieces: at the first short pause after 3 to 5 seconds, or by 9 seconds without one.
+  Letting go writes the rest. It stops by itself after 15 seconds of silence or 10 minutes. An interrupted hold or editor
+  change drops only what is not written yet. Dictation is disabled in password and private fields.
+  The TCL keycode 292 is caught too. Settings > Debug > Dictation Speed shows how long the phone took (times only, no words).
+- **Favorites outside a text box** goes to the apps: see [docs/FAVORITES_BUTTON.md](docs/FAVORITES_BUTTON.md).
 - **Default layout "Suggestion list only"** on phones with a hardware keypad.
 - **Focus outline in Settings.** The settings row that has the D-pad focus gets an accent outline, so it is easy to see on the
   small screen. Moving between rows (one row per press), OK and the number-key shortcuts stay upstream's.
@@ -38,6 +40,8 @@ upstream `sspanak/tt9` release tag.
   The upstream Java namespace is unchanged. Normal use does not require platform signing or a
   `privapp-permissions` XML entry. Android binds the exported IME through its protected
   `BIND_INPUT_METHOD` service gate; it is not an additional permission grant to the app.
+  Only one thing needs the platform signature: opening the app chosen for the Favorites button
+  (`START_ACTIVITIES_FROM_BACKGROUND`).
 - The reviewed Flip 2 build includes 32-bit **armeabi-v7a** native voice code. Use an Android build with
   32-bit ARM application support (API 24+); a 64-bit-only install cannot substitute for it. The APK
   selected here is the upstream **Full** build flavor with the reviewed Shomer patch, not a Lite or
@@ -65,7 +69,8 @@ This produces an **unsigned** candidate and build evidence, not a release. Revie
 as source changes; a conflict or test failure is a stop, not permission to rewrite the patch automatically.
 The separate **Android end-to-end checks** workflow uses the same pinned preparation and host tests,
 builds the Full debug variant, and selects TT9 on a fresh Android 11 emulator with 32-bit ARM translation.
-It checks synthetic text entry only: no microphone, on-device recognition, account, or network access at
+It types synthetic text, dictates a synthetic recording longer than a minute (there is no microphone on
+the emulator), and presses the Favorites button with small test apps. No account or network access at
 runtime, and no retained or published APK. The normal debug build uses the runner's test key, never a
 release key. Release signing and distribution remain manual and separate after device and license review.
 
@@ -75,7 +80,7 @@ Cactus Needle archive. These integrity checks do not grant redistribution rights
 ## Before signing or distributing
 
 - On a spare 32-bit Flip 2, verify that a short Favorites/F11 hold inserts text once, key repeat doesn’t
-  start a second recording, and a long hold stops at the recording limit.
+  start a second recording, and a long hold writes piece by piece and stops after a long silence.
 - With test text, verify the microphone stops when you close the lid, hide or switch keyboards,
   change the focused editor, or switch to a password/PIN field. An interrupted recording must not
   insert text into the next editor. Repeat with the built-in mic and a Bluetooth headset.

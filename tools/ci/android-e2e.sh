@@ -60,3 +60,5 @@ apks=("$RUNNER_TEMP"/tt9/app/build/outputs/apk/full/debug/*.apk)
 unzip -Z1 "${apks[0]}" | grep -Fx 'lib/armeabi-v7a/libwhistle.so' >/dev/null
 adb install --abi armeabi-v7a "${apks[0]}"
 python3 tools/ci/android_smoke.py
+bash tools/ci/fixtures/build.sh "$RUNNER_TEMP/fixtures"
+python3 tools/ci/dictation_and_favorites.py "$RUNNER_TEMP/fixtures" shots

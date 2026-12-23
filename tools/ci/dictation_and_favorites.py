@@ -1,0 +1,358 @@
+"""Dictation longer than a minute, and the Favorites button, on the ephemeral CI emulator.
+
+The emulator has no microphone: the debug build reads files/test-voice.pcm instead (synthetic speech), at the
+speed of speech. Everything behind that is the shipped code. Every check runs; failures are listed at the end.
+"""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+from android_smoke import EDITOR, IME, PACKAGE, adb, key, shell, start, tap, text_editor, wait_until
+
+FIXTURES, SHOTS = Path(sys.argv[1]), Path(sys.argv[2])
+SHOTS.mkdir(exist_ok=True)
+VOICE = Path(__file__).resolve().parents[2] / "tests/voice/long-take.ulaw"
+TEST = "com.shomer.test."
+CHOSEN = "shomer_favorites_app"
+RATE = 16000
+failures = []
+
+
+def check(ok, what, detail=""):
+    print(("PASS: " if ok else "FAIL: ") + what + ("" if ok or not detail else f" ({detail})"), flush=True)
+    if not ok:
+        failures.append(what)
+
+
+def shot(name):
+    (SHOTS / f"{name}.png").write_bytes(subprocess.run(("adb", "exec-out", "screencap", "-p"), check=True,
+                                                       timeout=30, stdout=subprocess.PIPE).stdout)
+
+
+def log():
+    return subprocess.run(("adb", "logcat", "-d", "-v", "time"), timeout=60, stdout=subprocess.PIPE,
+                          check=True).stdout.decode("utf-8", "replace")
+
+
+def clear_log():
+    adb("logcat", "-c")
+
+
+def wait_log(pattern, seconds):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if re.search(pattern, log()):
+            return True
+        time.sleep(1)
+    return False
+
+
+# ── A real key, held down and let go ─────────────────────────────────────────────────────────
+
+def keyboard_device():
+    """The emulator's own keyboard: its F11 goes the whole way through Android, like the phone's button."""
+    device = None
+    for line in shell("getevent", "-pl").splitlines():
+        found = re.search(r"add device \d+: (\S+)", line)
+        if found:
+            device = found[1]
+        if "KEY_F11" in line and device:
+            return device
+    raise AssertionError("no input device with F11")
+
+
+def f11(down):
+    shell(f"sendevent {DEVICE} 1 87 {int(down)} && sendevent {DEVICE} 0 0 0")
+
+
+def press_favorites():
+    f11(True)
+    time.sleep(0.15)
+    f11(False)
+
+
+# ── Dictation ───────────────────────────────────────────────────────────────────────────────
+
+def pcm():
+    def sample(byte):
+        byte = ~byte & 0xFF
+        value = (((byte & 0x0F) << 3) + 0x84 << (byte >> 4 & 7)) - 0x84
+        return (-value if byte & 0x80 else value).to_bytes(2, "little", signed=True)
+    table = [sample(byte) for byte in range(256)]
+    return b"".join(table[byte] for byte in VOICE.read_bytes())
+
+
+def record_from(sound):
+    local = Path(os.environ["RUNNER_TEMP"]) / "test-voice.pcm"
+    local.write_bytes(sound)
+    adb("push", str(local), "/data/local/tmp/test-voice.pcm")
+    shell("chmod", "644", "/data/local/tmp/test-voice.pcm")
+    shell(f"run-as {PACKAGE} sh -c 'mkdir -p files && cp /data/local/tmp/test-voice.pcm files/test-voice.pcm'")
+
+
+def field():
+    for _ in range(4):
+        nodes = subprocess_safe_snapshot()
+        editor = text_editor(nodes)
+        if editor is not None:
+            return editor.get("text", "")
+        time.sleep(1)
+    return ""
+
+
+def subprocess_safe_snapshot():
+    from android_smoke import snapshot
+    try:
+        return snapshot()
+    except Exception as error:  # a busy screen can't be read; the caller tries again
+        print("screen not readable:", error)
+        return []
+
+
+def empty_editor():
+    shell("am", "force-stop", PACKAGE)
+    time.sleep(1)
+    shell("ime", "set", IME)
+    start("-n", EDITOR)
+    nodes = wait_until("the test text field", text_editor)
+    tap(text_editor(nodes))
+    wait_until("focus in the test field", lambda ui: (text_editor(ui) or {}).get("focused") == "true")
+    time.sleep(3)
+
+
+def words(text):
+    return re.findall(r"[a-z]+", text.lower())
+
+
+def dictation():
+    sound = pcm()
+    seconds = len(sound) / 2 / RATE
+    print(f"the take is {seconds:.0f} s long", flush=True)
+    shell("pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO")
+    record_from(sound)
+
+    empty_editor()
+    clear_log()
+    f11(True)
+    began = time.monotonic()
+    check(wait_log("Dictating from the test recording", 40), "holding Favorites in a text box starts dictation")
+    check(re.search("FavTest: signal", log()) is None, "in a text box no app gets the Favorites signal")
+    first = None
+    while time.monotonic() - began < 150 and first is None:
+        text = field()
+        if text.strip() and not text.startswith("Text ("):
+            first = time.monotonic() - began
+            print(f"first words after {first:.0f} s of holding: {text!r}", flush=True)
+    shot("dictation-1-writing")
+    check(first is not None, "words are written while the button is still held")
+    check("KEEP_SCREEN_ON" in shell("dumpsys", "window", "windows"), "the screen is kept on")
+    # The take runs out, 15 s of silence follow, and the button is still held.
+    ended = wait_log("Dictation ended: long silence", max(1, seconds + 90 - (time.monotonic() - began)))
+    check(ended, "dictation stops by itself after a long silence")
+    shot("dictation-2-stopped")
+    all_written = wait_log(r"Speed: ", 420)
+    f11(False)
+    check(all_written, "every piece is written, however long the phone takes")
+    time.sleep(3)
+    text = field()
+    shot("dictation-3-done")
+    print("WRITTEN:", repr(text), flush=True)
+    everything = log()
+    pieces = [int(ms) for ms in re.findall(r"Piece recorded: (\d+) ms", everything)]
+    print("PIECES (ms):", pieces, flush=True)
+    print("SPEED:", re.findall(r"Speed: .*", everything), flush=True)
+    check(len(pieces) >= 8 and max(pieces, default=0) <= 9200, "the take is cut into pieces of at most 9 s")
+    check(sum(pieces) > seconds * 700, "the pieces hold the whole take")
+    said = words((VOICE.parent / "long-take.txt").read_text())
+    got = words(text)
+    marks = ["bicycle", "apples", "chicago", "bridge", "boat", "thursday", "kitchen", "boston", "gloves",
+             "umbrella", "coffee", "elephant"]
+    found = [mark for mark in marks if mark in got]
+    check(len(found) >= 10, "words from the start, middle and end are there", f"missing {set(marks) - set(found)}")
+    places = [got.index(mark) for mark in found]
+    check(places == sorted(places), "in the order they were said", str(places))
+    common = sum(min(said.count(word), got.count(word)) for word in set(said))
+    print(f"ACCURACY: {common} of {len(said)} words said are in the text", flush=True)
+    check(common >= len(said) * 0.75, "most words are right", f"{common} of {len(said)}")
+    check("  " not in text and not re.search(r"[a-z][.,][A-Za-z]", text), "pieces are joined with one space")
+
+    # Let go in the middle: what was said so far is written.
+    empty_editor()
+    clear_log()
+    f11(True)
+    wait_log("Dictating from the test recording", 40)
+    time.sleep(6)
+    f11(False)
+    check(wait_log(r"Speed: ", 200), "letting go finishes the dictation")
+    time.sleep(2)
+    text = field()
+    print("LET GO AFTER 6 s:", repr(text), flush=True)
+    check("bicycle" in text.lower(), "letting go writes what was said so far")
+
+    # Back stops it: written text stays, nothing comes after.
+    empty_editor()
+    clear_log()
+    f11(True)
+    wait_log("Dictating from the test recording", 40)
+    deadline = time.monotonic() + 120
+    before = ""
+    while time.monotonic() < deadline and not words(before):
+        before = field()
+    key("BACK")
+    time.sleep(12)
+    f11(False)
+    after = wait_field_after_back()
+    print("BEFORE BACK:", repr(before), "AFTER:", repr(after), flush=True)
+    check(bool(words(before)) and after.startswith(before.strip()[:20]), "Back keeps the text already written")
+    check(len(words(after)) <= len(words(before)) + 25 and "elephant" not in after.lower(), "Back stops the dictation")
+    check("KEEP_SCREEN_ON" not in ime_window(), "the screen may sleep again")
+    shell(f"run-as {PACKAGE} rm -f files/test-voice.pcm")
+
+
+def wait_field_after_back():
+    first = field()
+    time.sleep(8)
+    second = field()
+    check(first == second, "nothing more is written after Back", f"{first!r} then {second!r}")
+    return second
+
+
+def ime_window():
+    windows = shell("dumpsys", "window", "windows")
+    found = re.search(r"Window #\d+ Window\{\S+ \S+ InputMethod\}.*?(?=\n\s*Window #|\Z)", windows, re.S)
+    return found[0] if found else ""
+
+
+# ── The Favorites button ────────────────────────────────────────────────────────────────────
+
+def resumed():
+    found = re.search(r"mResumedActivity: .*? (\S+)/", shell("dumpsys", "activity", "activities"))
+    return found[1] if found else ""
+
+
+def choose(app):
+    if app:
+        shell("settings", "put", "secure", CHOSEN, app)
+    else:
+        shell("settings", "delete", "secure", CHOSEN)
+
+
+def pressed():
+    """One press: the test apps' own log lines, and the keyboard's."""
+    clear_log()
+    press_favorites()
+    time.sleep(4)
+    text = log()
+    lines = re.findall(r"FavTest *\( *\d+\): (.*)", text)
+    print("  apps:", lines, "| keyboard:", re.findall(r"FavoritesButton *\( *\d+\): (.*)", text),
+          "| open:", resumed(), flush=True)
+    return [line.strip() for line in lines]
+
+
+def favorites():
+    for app in ("same", "other", "tag"):
+        adb("install", str(FIXTURES / f"{app}.apk"))
+    choose(None)
+    signals = {"signal com.shomer.test.same", "signal com.shomer.test.tag"}
+
+    key("HOME")
+    time.sleep(2)
+    home = resumed()
+    got = pressed()
+    check(set(got) == signals, "home screen: closed apps with the Shomer key get the signal, never opened before", str(got))
+    check("signal com.shomer.test.other" not in got, "an app with another key gets nothing")
+    check(resumed() == home, "nothing opens until an app is chosen")
+    for app in ("same", "tag"):
+        shell("am", "force-stop", TEST + app)
+    check(set(pressed()) == signals, "force-stopped apps get the signal too")
+
+    start("-n", TEST + "other/com.shomer.test.Main")
+    time.sleep(2)
+    got = pressed()
+    check("key com.shomer.test.other" in got, "an open app gets the key itself (F11), whatever its signature", str(got))
+    check(signals <= set(got), "and the signal goes out as well")
+
+    start("-n", TEST + "tag/com.shomer.test.Main")
+    time.sleep(2)
+    choose(TEST + "same")
+    got = pressed()
+    check(got == ["key com.shomer.test.tag"], "an open app with the tag keeps the button to itself", str(got))
+    check(resumed() == TEST + "tag", "and the chosen app stays closed")
+
+    # The phone's keyboard may start apps from the background because the ROM signs it with the platform key.
+    # This emulator's platform key is not ours, so first see Android refuse, then allow it for the test.
+    key("HOME")
+    time.sleep(2)
+    pressed()
+    print("without the permission the chosen app opened:", resumed() == TEST + "same", flush=True)
+    shell("settings", "put", "global", "background_activity_starts_enabled", "1")
+    key("HOME")
+    time.sleep(6)
+    pressed()
+    check(resumed() == TEST + "same", "home screen: the chosen app opens", resumed())
+    shot("favorites-1-chosen-app")
+    got = pressed()
+    check(got.count("key com.shomer.test.same") == 1 and resumed() == TEST + "same", "pressed inside the chosen app: only its key", str(got))
+
+    for never in ("com.android.settings", "com.android.chrome"):
+        choose(never)
+        key("HOME")
+        time.sleep(2)
+        pressed()
+        check(resumed() == home, f"{never} never opens, even if it is written in the setting", resumed())
+    choose("com.example.gone")
+    pressed()
+    check(resumed() == home, "an app that is gone opens nothing")
+
+    choose(TEST + "same")
+    shell("locksettings", "set-pin", "1234")
+    key("SLEEP")
+    time.sleep(2)
+    got = pressed()
+    check(got == [], "screen off: nothing happens", str(got))
+    key("WAKEUP")
+    time.sleep(2)
+    shot("favorites-2-locked")
+    check("mDreamingLockscreen=true" in shell("dumpsys", "window") or "isStatusBarKeyguard=true" in shell("dumpsys", "window"),
+          "the lock screen is showing")
+    got = pressed()
+    check(got == [], "lock screen: nothing happens", str(got))
+    shell("locksettings", "clear", "--old", "1234")
+    shell("wm", "dismiss-keyguard")
+    choose(None)
+
+
+def debug_page():
+    start("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PACKAGE)
+    time.sleep(2)
+    lines = shell(f"run-as {PACKAGE} cat files/dictation-speed.txt")
+    print("SPEED LOG ON THE PHONE:\n" + lines, flush=True)
+    check(lines.count("s per second") >= 2 and "bicycle" not in lines.lower(), "the speed log has a line per dictation, and no words")
+
+
+adb("root")
+time.sleep(3)
+adb("wait-for-device")
+DEVICE = keyboard_device()
+print("platform key:", re.findall(r"signatures=.*", shell("dumpsys", "package", "android"))[:1])
+shell("logcat", "-G", "8M")
+shell("wm", "size", "240x320")
+shell("wm", "density", "120")
+for part in (favorites, dictation, debug_page):
+    try:
+        part()
+    except Exception as error:
+        check(False, f"{part.__name__} ran to its end", repr(error))
+        try:
+            shot(f"failed-{part.__name__}")
+        except Exception:
+            pass
+        f11(False)
+(SHOTS / "logcat.txt").write_text("\n".join(line for line in log().splitlines()
+                                            if re.search("Voice|Favorites|FavTest|AndroidRuntime|TT9|tt9", line)))
+if failures:
+    sys.exit("FAILED:\n  " + "\n  ".join(failures))
+print("PASS: long dictation and the Favorites button")

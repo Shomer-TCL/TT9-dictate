@@ -23,37 +23,19 @@ public final class VoiceCaptureRunTest {
 		check(!startupTimeout.mayOpen() && !startupTimeout.started(), "expired startup cannot open the microphone");
 		check(!startupTimeout.requestRelease(), "late key-up after timeout cannot finish startup");
 
-		VoiceCaptureRun capped = new VoiceCaptureRun();
-		check(capped.started(), "capture started before cap");
-		check(!capped.expirePreparation() && capped.recording(), "late preparation timer cannot shorten capture");
-		capped.cap();
-		check(!capped.recording() && capped.hasResult() && capped.awaitingCappedRelease(), "cap preserves audio, stops reads, and does not authorize held insertion");
-		capped.cap();
-		check(capped.requestRelease() && capped.hasResult() && !capped.awaitingCappedRelease(), "matching release authorizes preserved result");
-		capped.cap();
-		check(!capped.awaitingCappedRelease(), "late duplicate cap cannot undo valid release");
+		VoiceCaptureRun ended = new VoiceCaptureRun();
+		check(!ended.endByItself(), "a take that is not live cannot end by itself");
+		check(ended.started(), "capture started before its end");
+		check(!ended.expirePreparation() && ended.recording(), "late preparation timer cannot shorten capture");
+		check(ended.endByItself() && !ended.recording() && ended.hasResult(), "long silence or the limit stops reads and keeps the speech");
+		check(!ended.endByItself(), "it ends once");
+		check(ended.requestRelease() && ended.hasResult(), "the late key-up changes nothing");
+		ended.discard();
+		check(!ended.hasResult() && !ended.requestRelease(), "cancel wins over what is still waiting");
 
-		VoiceCaptureRun canceledAtCap = new VoiceCaptureRun();
-		check(canceledAtCap.started(), "second capture started");
-		canceledAtCap.cap();
-		canceledAtCap.discard();
-		check(!canceledAtCap.requestRelease() && !canceledAtCap.hasResult(), "lifecycle cancel wins over queued result and late release");
-		canceledAtCap.cap();
-		check(!canceledAtCap.expirePreparation() && !canceledAtCap.hasResult(), "canceled attempt cannot report a stale timeout or result");
-
-		VoiceCaptureRun lostRelease = new VoiceCaptureRun();
-		check(lostRelease.started() && !lostRelease.expireCappedRelease(), "release grace cannot expire live capture");
-		lostRelease.cap();
-		check(lostRelease.expireCappedRelease() && !lostRelease.hasResult(), "a missing release discards queued text");
-		check(!lostRelease.expireCappedRelease() && !lostRelease.requestRelease(), "a late stale release cannot restore expired text");
-		check(!capped.expireCappedRelease(), "a valid release wins over its queued grace timeout");
-
-		VoiceCaptureRun releaseAtCap = new VoiceCaptureRun();
-		check(releaseAtCap.started() && releaseAtCap.requestRelease(), "release racing the last sample is recorded");
-		releaseAtCap.cap();
-		check(releaseAtCap.hasResult() && !releaseAtCap.awaitingCappedRelease(), "sample cap does not invalidate a valid release");
-		releaseAtCap.discard();
-		check(!releaseAtCap.hasResult(), "discard wins over release racing the cap");
+		VoiceCaptureRun releasedFirst = new VoiceCaptureRun();
+		check(releasedFirst.started() && releasedFirst.requestRelease(), "release racing the limit is recorded");
+		check(!releasedFirst.endByItself() && releasedFirst.hasResult(), "the limit does not undo a release");
 
 		VoiceCaptureRun stalled = new VoiceCaptureRun();
 		CountDownLatch driverEntered = new CountDownLatch(1);
