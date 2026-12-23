@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-from android_smoke import EDITOR, IME, PACKAGE, adb, key, shell, start, tap, text_editor, wait_until
+from android_smoke import IME, PACKAGE, adb, key, shell, start
 
 FIXTURES, SHOTS = Path(sys.argv[1]), Path(sys.argv[2])
 SHOTS.mkdir(exist_ok=True)
@@ -94,33 +94,19 @@ def record_from(sound):
 
 
 def field():
-    for _ in range(4):
-        nodes = subprocess_safe_snapshot()
-        editor = text_editor(nodes)
-        if editor is not None:
-            return editor.get("text", "")
-        time.sleep(1)
-    return ""
-
-
-def subprocess_safe_snapshot():
-    from android_smoke import snapshot
-    try:
-        return snapshot()
-    except Exception as error:  # a busy screen can't be read; the caller tries again
-        print("screen not readable:", error)
-        return []
+    """What is in the test app's text box now; the app logs every change."""
+    texts = re.findall(r"FieldTest *\( *\d+\): \[(.*)\]", log())
+    return texts[-1].strip() if texts else ""
 
 
 def empty_editor():
     shell("am", "force-stop", PACKAGE)
+    shell("am", "force-stop", TEST + "other")
     time.sleep(1)
     shell("ime", "set", IME)
-    start("-n", EDITOR)
-    nodes = wait_until("the test text field", text_editor)
-    tap(text_editor(nodes))
-    wait_until("focus in the test field", lambda ui: (text_editor(ui) or {}).get("focused") == "true")
-    time.sleep(3)
+    start("-n", TEST + "other/com.shomer.test.Main\\$Field")
+    time.sleep(6)
+    check(resumed() == TEST + "other", "the text box is open", resumed())
 
 
 def words(text):
@@ -139,11 +125,11 @@ def dictation():
     f11(True)
     began = time.monotonic()
     check(wait_log("Dictating from the test recording", 40), "holding Favorites in a text box starts dictation")
-    check(re.search("FavTest: signal", log()) is None, "in a text box no app gets the Favorites signal")
+    check(re.search(r"FavTest.*signal", log()) is None, "in a text box no app gets the Favorites signal")
     first = None
     while time.monotonic() - began < 150 and first is None:
         text = field()
-        if text.strip() and not text.startswith("Text ("):
+        if text:
             first = time.monotonic() - began
             print(f"first words after {first:.0f} s of holding: {text!r}", flush=True)
     shot("dictation-1-writing")
@@ -253,8 +239,6 @@ def pressed():
 
 
 def favorites():
-    for app in ("same", "other", "tag"):
-        adb("install", str(FIXTURES / f"{app}.apk"))
     choose(None)
     signals = {"signal com.shomer.test.same", "signal com.shomer.test.tag"}
 
@@ -347,8 +331,13 @@ def licenses():
     start("-n", PACKAGE + "/io.github.sspanak.tt9.preferences.LicensesActivity")
     time.sleep(6)
     shot("licenses-1")
-    shell("uiautomator", "dump", "/data/local/tmp/licenses.xml")
-    page = shell("cat", "/data/local/tmp/licenses.xml")
+    page = ""
+    for _ in range(4):  # the page's text shows up in a dump only some time after the first one asked for it
+        shell("uiautomator", "dump", "/data/local/tmp/licenses.xml")
+        page = shell("cat", "/data/local/tmp/licenses.xml")
+        if "FUTO" in page:
+            break
+        time.sleep(3)
     check("FUTO" in page and "Traditional T9" in page, "the keyboard's Licenses page shows the notices")
     key("DPAD_DOWN")
     key("DPAD_DOWN")
@@ -362,9 +351,11 @@ adb("wait-for-device")
 DEVICE = keyboard_device()
 print("platform key:", re.findall(r"signatures=.*", shell("dumpsys", "package", "android"))[:1])
 shell("logcat", "-G", "8M")
+for each in ("same", "other", "tag"):
+    adb("install", str(FIXTURES / f"{each}.apk"))
 shell("wm", "size", "240x320")
 shell("wm", "density", "120")
-for part in (favorites, dictation, debug_page, licenses):
+for part in (dictation, debug_page, licenses, favorites):
     try:
         part()
     except Exception as error:

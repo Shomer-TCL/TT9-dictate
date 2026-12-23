@@ -29,6 +29,7 @@ for app in same other tag; do
 				<category android:name="android.intent.category.LAUNCHER" />
 			</intent-filter>
 		</activity>
+		<activity android:name="com.shomer.test.Main\$Field" android:exported="true" />
 		<receiver android:name="com.shomer.test.Main\$Receiver" android:exported="true"
 			android:permission="com.shomer.permission.FAVORITES_BUTTON">
 			<intent-filter><action android:name="com.shomer.action.FAVORITES_BUTTON" /></intent-filter>
