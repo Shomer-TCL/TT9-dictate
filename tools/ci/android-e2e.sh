@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Which part to test: main, wake-bar, silence-whistle, silence-whisper-english or silence-whisper-hebrew.
+part="${1:-main}"
 trap 'echo "android-e2e.sh: line $LINENO failed: $BASH_COMMAND" >&2' ERR
 
 # Fresh, account-free Android 11 image with an ARM native bridge. Never use a physical phone.
@@ -72,15 +74,7 @@ keytool -genkeypair -keystore "$test_key" -storepass android -keypass android -a
 "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$test_key" --ks-pass pass:android "${apks[0]}"
 bash tools/ci/fixtures/build.sh "$RUNNER_TEMP/fixtures" "$test_key"
 
-# CONTROL-0.1.2 begin
-curl -fsSL -o "$RUNNER_TEMP/old.apk" https://github.com/Shomer-TCL/TT9-dictate/releases/download/v0.1.2/shomer-keyboard-0.1.2.apk
-adb install --abi armeabi-v7a "$RUNNER_TEMP/old.apk"
-sleep 8
-adb shell ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9
-python3 tools/ci/wake_bar_silence.py "$RUNNER_TEMP/fixtures" shots old || true
-for app in com.shomer.keyboard com.shomer.test.same com.shomer.test.other com.shomer.test.tag; do adb uninstall "$app"; done
-# CONTROL-0.1.2 end
-
+if [[ $part == silence-* ]]; then
 # Recorded noises from ESC-50 (https://github.com/karolpiczak/ESC-50, CC BY-NC): fetched for this run, never kept.
 mkdir -p "$RUNNER_TEMP/noise"
 while read -r file name; do
@@ -104,16 +98,22 @@ done <<'NOISES'
 1-155858-A-25.wav footsteps-1
 1-1791-A-26.wav laughing-1
 NOISES
+fi
+if [[ $part == silence-whisper* ]]; then
 # The small Whisper model the keyboard downloads for Hebrew. The checksum decides, not the server's certificate.
 model=tiny_acft_q8_0.bin
 for server in dl.voiceinput.futo.org voiceinput.futo.org; do
   curl -fsSLk --retry 2 -o "$RUNNER_TEMP/$model" "https://$server/VoiceInput/$model" && break
 done
 echo "07aa4d514144deacf5ffec5cacb36c93dee272fda9e64ac33a801f8cd5cbd953  $RUNNER_TEMP/$model" | sha256sum -c
+fi
 
 adb install --abi armeabi-v7a "${apks[0]}"
-python3 tools/ci/android_smoke.py
-result=0
-python3 tools/ci/dictation_and_favorites.py "$RUNNER_TEMP/fixtures" shots || result=1
-python3 tools/ci/wake_bar_silence.py "$RUNNER_TEMP/fixtures" shots || result=1
-exit "$result"
+if [[ $part == main ]]; then
+  result=0
+  # First, while the screen still has the emulator's own size: the test page is longer than a flip phone's screen.
+  python3 tools/ci/android_smoke.py || result=1
+  python3 tools/ci/dictation_and_favorites.py "$RUNNER_TEMP/fixtures" shots || result=1
+  exit "$result"
+fi
+python3 tools/ci/wake_bar_silence.py "$RUNNER_TEMP/fixtures" shots "$part"

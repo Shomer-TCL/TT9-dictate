@@ -405,7 +405,13 @@ def prepare():
     time.sleep(3)
     adb("wait-for-device")
     DEVICE = keyboard_device()
+    # The input method service registers a moment after "adb install" returns.
+    deadline = time.monotonic() + 60
+    while IME not in shell("ime", "list", "-a", "-s").split() and time.monotonic() < deadline:
+        time.sleep(1)
+    shell("ime", "enable", IME)
     shell("ime", "set", IME)
+    shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
     print("platform key:", re.findall(r"signatures=.*", shell("dumpsys", "package", "android"))[:1])
     shell("logcat", "-G", "8M")
     for each in ("same", "other", "tag"):

@@ -18,8 +18,13 @@ permissions:
 
 jobs:
   android-11:
+    name: ${{ matrix.part }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [main, wake-bar, silence-whistle, silence-whisper-english, silence-whisper-hebrew]
     env:
       ANDROID_SERIAL: emulator-5554
     steps:
@@ -54,10 +59,10 @@ jobs:
           ./gradlew --no-daemon --no-build-cache --console=plain clean generateDocs validateLanguages \
             buildDefinition buildDictionaryDownloads copyDownloadsToAssets assembleFullDebug
       - name: Select and exercise TT9 on a clean emulator
-        run: bash tools/ci/android-e2e.sh
+        run: bash tools/ci/android-e2e.sh ${{ matrix.part }}
       - name: Keep the screenshots and the keyboard's log
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: e2e
+          name: e2e-${{ matrix.part }}
           path: shots

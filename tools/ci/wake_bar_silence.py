@@ -4,7 +4,9 @@
 2. no empty bar under the keyboard, on an Android that behaves like TCL's;
 3. dictation writes nothing for silence and noise, and still writes a "thank you" that somebody says.
 
-"old" as third argument: only shows what release 0.1.2 did with a hidden keyboard. It checks nothing.
+The third argument is the part to test. Each runs on an emulator of its own, because recordings play in real time.
+Release 0.1.2 on such an emulator: Favorites held 5 s with the keyboard hidden, and it stayed hidden
+(Actions run 51515954070).
 """
 import array
 import os
@@ -56,20 +58,6 @@ def hidden_box():
           re.findall(r"mGlobalConfig=\{[^}]*", shell("dumpsys", "activity", "activities"))[:1], flush=True)
     check(not shown(), "the text box has the focus and the keyboard is hidden")
     clear_log()
-
-
-def old():
-    shell("pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO")
-    shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "0")
-    hidden_box()
-    shot("old-1-before")
-    f11(True)
-    time.sleep(5)
-    print("OLD RELEASE, Favorites held 5 s in a text box: keyboard shown:", shown(), "| microphone:", recording_now(), flush=True)
-    shot("old-2-held")
-    f11(False)
-    time.sleep(3)
-    base.failures.clear()
 
 
 def wake():
@@ -322,27 +310,36 @@ ENGLISH, HEBREW = identity("EN"), identity("IWIL")
 
 
 def silence_whistle():
+    shell("pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO")
     table("Whistle", lambda kind, name: True)
 
 
-def silence_whisper():
+def whisper(language):
+    shell("pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO")
     base.adb("push", str(MODEL), "/data/local/tmp/model.bin")
     shell("chmod", "644", "/data/local/tmp/model.bin")
-    shell(f"run-as {PACKAGE} cp /data/local/tmp/model.bin files/{MODEL.name}")
-    settings("multi-tiny", ENGLISH)
+    shell(f"run-as {PACKAGE} sh -c 'mkdir -p files && cp /data/local/tmp/model.bin files/{MODEL.name}'")
+    settings("multi-tiny", language)
+
+
+def used():
+    return str(re.findall("Voice model for.*", log()))
+
+
+def silence_whisper_english():
+    whisper(ENGLISH)
     table("Whisper English", lambda kind, name: True)
-    check("Voice model for" in log() and "run=multi-tiny" in log(), "this was Whisper", str(re.findall("Voice model for.*", log())))
-    settings("multi-tiny", HEBREW)
+    check("(en): run=multi-tiny" in used(), "this was Whisper in English", used())
+
+
+def silence_whisper_hebrew():
+    whisper(HEBREW)
     table("Whisper Hebrew", lambda kind, name: kind in ("quiet", "noise"), english=False)
-    check(re.search(r"\(he\): run=multi-tiny|\(iw\): run=multi-tiny", log()) is not None, "this was Hebrew",
-          str(re.findall("Voice model for.*", log())))
-    settings("whistle", ENGLISH)
-    shell(f"run-as {PACKAGE} rm -f files/{MODEL.name}")
+    check(re.search(r"\((he|iw)\): run=multi-tiny", used()) is not None, "this was Whisper in Hebrew", used())
 
 
+PARTS = {"wake-bar": (bar, wake), "silence-whistle": (silence_whistle,),
+         "silence-whisper-english": (silence_whisper_english,), "silence-whisper-hebrew": (silence_whisper_hebrew,)}
 base.prepare()
 shell("wm", "density", "160")  # as on the phone
-if len(sys.argv) > 3 and sys.argv[3] == "old":
-    base.run((old,), "log-old", "shown what 0.1.2 does")
-else:
-    base.run((bar, wake, silence_whistle, silence_whisper), "log-wake-bar-silence", "PASS: waking, the bar, and silence")
+base.run(PARTS[sys.argv[3]], "log-" + sys.argv[3], "PASS: " + sys.argv[3])
