@@ -36,7 +36,11 @@ public class Main extends Activity {
 		@Override protected void onCreate(Bundle state) {
 			super.onCreate(state);
 			EditText field = new EditText(this);
-			field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+			// --ez password true: a private field. --ez hidden true: the box has the focus, but nobody asked for the keyboard.
+			boolean password = getIntent().getBooleanExtra("password", false);
+			boolean hidden = getIntent().getBooleanExtra("hidden", false);
+			field.setInputType(InputType.TYPE_CLASS_TEXT
+				| (password ? InputType.TYPE_TEXT_VARIATION_PASSWORD : InputType.TYPE_TEXT_FLAG_MULTI_LINE));
 			field.setGravity(Gravity.TOP);
 			field.addTextChangedListener(new TextWatcher() {
 				@Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
@@ -46,7 +50,8 @@ public class Main extends Activity {
 				}
 			});
 			setContentView(field);
-			getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+			getWindow().setSoftInputMode((hidden ? WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+				: WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
 				| WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 			field.requestFocus();
 		}

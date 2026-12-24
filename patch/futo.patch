@@ -32046,10 +32046,10 @@ index 0000000000000000000000000000000000000000..4ebb301627a6aa2b80bfb7ebf3fe1f78
 +
 diff --git a/app/src/main/cpp/ggml/whisper.cpp b/app/src/main/cpp/ggml/whisper.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..4a1605d9db307217ab5c8c2283dffd008ab1b03c
+index 0000000000000000000000000000000000000000..aa4907d699c206044a16268969551e7347cf5fc9
 --- /dev/null
 +++ b/app/src/main/cpp/ggml/whisper.cpp
-@@ -0,0 +1,6760 @@
+@@ -0,0 +1,6786 @@
 +#include "whisper.h"
 +
 +#ifdef WHISPER_USE_COREML
@@ -32825,6 +32825,9 @@ index 0000000000000000000000000000000000000000..4a1605d9db307217ab5c8c2283dffd00
 +};
 +
 +struct whisper_state {
++    // Shomer: how sure the model was that the last recording holds no speech (0..1), or -1 when not measured
++    float no_speech_prob = -1.0f;
++
 +    int64_t t_sample_us = 0;
 +    int64_t t_encode_us = 0;
 +    int64_t t_decode_us = 0;
@@ -37085,6 +37088,7 @@ index 0000000000000000000000000000000000000000..4a1605d9db307217ab5c8c2283dffd00
 +    auto & result_all = state->result_all;
 +
 +    result_all.clear();
++    state->no_speech_prob = -1.0f;
 +    TIME_END(clearing)
 +
 +    // TODO: Mel spectrogram can be passed from java code
@@ -37404,6 +37408,13 @@ index 0000000000000000000000000000000000000000..4a1605d9db307217ab5c8c2283dffd00
 +
 +                whisper_batch_prep_legacy(state->batch, prompt.data(), prompt.size(), 0, 0);
 +
++                // Shomer: the answer after the "start of transcript" token tells whether there is speech at all
++                int sot_index = -1;
++                for (int i = 0; i < (int) prompt.size(); i++) {
++                    if (prompt[i] == whisper_token_sot(ctx)) sot_index = i;
++                }
++                if (sot_index >= 0) state->batch.logits[sot_index] = 1;
++
 +                if (!whisper_decode_internal(*ctx, *state, state->batch, params.n_threads, params.abort_callback, params.abort_callback_user_data)) {
 +                    WHISPER_LOG_ERROR("%s: failed to decode\n", __func__);
 +                    return -7;
@@ -37411,6 +37422,17 @@ index 0000000000000000000000000000000000000000..4a1605d9db307217ab5c8c2283dffd00
 +
 +                {
 +                    const int64_t t_start_sample_us = ggml_time_us();
++
++                    if (sot_index >= 0) {
++                        const float * sot_logits = state->logits.data() + (size_t) sot_index*ctx->vocab.n_vocab;
++                        float highest = -INFINITY;
++                        for (int i = 0; i < ctx->vocab.n_vocab; i++) highest = std::max(highest, sot_logits[i]);
++                        double sum = 0.0;
++                        for (int i = 0; i < ctx->vocab.n_vocab; i++) sum += std::exp((double) (sot_logits[i] - highest));
++                        const float no_speech = (float) (std::exp((double) (sot_logits[ctx->vocab.token_nosp] - highest))/sum);
++                        // with several windows, one with speech is enough
++                        state->no_speech_prob = state->no_speech_prob < 0.0f ? no_speech : std::min(state->no_speech_prob, no_speech);
++                    }
 +
 +                    state->decoders[0].i_batch = prompt.size() - 1;
 +
@@ -38110,6 +38132,10 @@ index 0000000000000000000000000000000000000000..4a1605d9db307217ab5c8c2283dffd00
 +    WHISPER_LOG_WARN("%s: the transcription quality may be degraded near these boundaries\n", __func__);
 +
 +    return ret;
++}
++
++float whisper_full_no_speech_prob(struct whisper_context * ctx) {
++    return ctx->state->no_speech_prob;
 +}
 +
 +int whisper_full_n_segments_from_state(struct whisper_state * state) {
@@ -38813,10 +38839,10 @@ index 0000000000000000000000000000000000000000..4a1605d9db307217ab5c8c2283dffd00
 \ No newline at end of file
 diff --git a/app/src/main/cpp/ggml/whisper.h b/app/src/main/cpp/ggml/whisper.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..82c79eb6493de485845f1c3d3bc9250e3ece31ec
+index 0000000000000000000000000000000000000000..7a73b8bb685c3bc16f7787a4fd6243e88a0deb7b
 --- /dev/null
 +++ b/app/src/main/cpp/ggml/whisper.h
-@@ -0,0 +1,633 @@
+@@ -0,0 +1,636 @@
 +#ifndef WHISPER_H
 +#define WHISPER_H
 +
@@ -39389,6 +39415,9 @@ index 0000000000000000000000000000000000000000..82c79eb6493de485845f1c3d3bc9250e
 +// Number of generated text segments
 +// A segment can be a few words, a sentence, or even a paragraph.
 +WHISPER_API int whisper_full_n_segments           (struct whisper_context * ctx);
++// Shomer: probability that the last whisper_full() was given no speech, or -1 when it was not measured
++WHISPER_API float whisper_full_no_speech_prob(struct whisper_context * ctx);
++
 +WHISPER_API int whisper_full_n_segments_from_state(struct whisper_state * state);
 +
 +// Language id associated with the context's default state
@@ -39584,13 +39613,15 @@ index 0000000000000000000000000000000000000000..ec5443a227cac4743ebe8fb4eb8b401a
 +#endif
 diff --git a/app/src/main/cpp/voiceinput.cpp b/app/src/main/cpp/voiceinput.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..1114202c2781f5a20b8955e89e779139feece0c9
+index 0000000000000000000000000000000000000000..71e749d2f6a4561fd1954b1ac6c0293b9f4d3de7
 --- /dev/null
 +++ b/app/src/main/cpp/voiceinput.cpp
-@@ -0,0 +1,285 @@
+@@ -0,0 +1,319 @@
 +#include <string>
 +#include <vector>
 +#include <map>
++#include <algorithm>
++#include <cmath>
 +#include <jni.h>
 +#include <bits/sysconf.h>
 +#include "ggml/whisper.h"
@@ -39643,6 +39674,10 @@ index 0000000000000000000000000000000000000000..1114202c2781f5a20b8955e89e779139
 +
 +    std::vector<int> last_forbidden_languages;
 +    std::map<int, std::string> partial_results;
++
++    // About the last inference: is there no speech, and how sure were the words (average log probability)
++    float no_speech = -1.0f;
++    float confidence = 0.0f;
 +};
 +
 +static jlong WhisperGGML_open(JNIEnv *env, jclass clazz, jstring model_dir) {
@@ -39827,9 +39862,19 @@ index 0000000000000000000000000000000000000000..1114202c2781f5a20b8955e89e779139
 +
 +    for (int i = 0; i < n_segments; i++) {
 +        auto seg = std::string(whisper_full_get_segment_text(state->context, i));
-+        if(seg == " you" && i == n_segments - 1) continue;
-+        output.append(seg);
++        output.append(seg); // invented phrases are judged by the sound, in SpeechCheck and InventedText
 +    }
++
++    double sum = 0.0;
++    int count = 0;
++    for (int i = 0; i < n_segments; i++) {
++        for (int j = 0; j < whisper_full_n_tokens(state->context, i); j++) {
++            sum += std::log(std::max(1e-10f, whisper_full_get_token_p(state->context, i, j)));
++            count++;
++        }
++    }
++    state->confidence = count > 0 ? (float)(sum / count) : 0.0f;
++    state->no_speech = res == 0 ? whisper_full_no_speech_prob(state->context) : -1.0f;
 +
 +    if(std::find(forbidden_languages.begin(),
 +                 forbidden_languages.end(),
@@ -39839,6 +39884,14 @@ index 0000000000000000000000000000000000000000..1114202c2781f5a20b8955e89e779139
 +
 +    jstring jstr = string2jstring(env, output.c_str());
 +    return jstr;
++}
++
++static jfloat WhisperGGML_noSpeech(JNIEnv *env, jclass clazz, jlong handle) {
++    return reinterpret_cast<WhisperModelState *>(handle)->no_speech;
++}
++
++static jfloat WhisperGGML_confidence(JNIEnv *env, jclass clazz, jlong handle) {
++    return reinterpret_cast<WhisperModelState *>(handle)->confidence;
 +}
 +
 +static void WhisperGGML_close(JNIEnv *env, jclass clazz, jlong handle) {
@@ -39861,6 +39914,16 @@ index 0000000000000000000000000000000000000000..1114202c2781f5a20b8955e89e779139
 +                const_cast<char *>("inferNative"),
 +                const_cast<char *>("(J[FLjava/lang/String;[Ljava/lang/String;[Ljava/lang/String;IZ)Ljava/lang/String;"),
 +                reinterpret_cast<void *>(WhisperGGML_infer)
++        },
++        {
++                const_cast<char *>("noSpeechNative"),
++                const_cast<char *>("(J)F"),
++                reinterpret_cast<void *>(WhisperGGML_noSpeech)
++        },
++        {
++                const_cast<char *>("confidenceNative"),
++                const_cast<char *>("(J)F"),
++                reinterpret_cast<void *>(WhisperGGML_confidence)
 +        },
 +        {
 +                const_cast<char *>("closeNative"),
@@ -40631,10 +40694,10 @@ index 0000000000000000000000000000000000000000..b6520109616629f70a327531054bd48a
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ggml/WhisperGGML.java b/app/src/main/java/io/github/sspanak/tt9/ggml/WhisperGGML.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..9ad80170a2a4e6eb1e06e9af5f21daf616112ebe
+index 0000000000000000000000000000000000000000..bc9db46691ed500b25a335bc6d5fc1f2190a5ce9
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ggml/WhisperGGML.java
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,114 @@
 +package io.github.sspanak.tt9.ggml;
 +
 +import androidx.annotation.Keep;
@@ -40717,6 +40780,16 @@ index 0000000000000000000000000000000000000000..9ad80170a2a4e6eb1e06e9af5f21daf6
 +		return result;
 +	}
 +
++	/** After {@link #infer}: how sure the model is that nobody spoke, 0 to 1, or -1 when it was not measured. */
++	public float noSpeech() {
++		return handle == 0L ? -1 : noSpeechNative(handle);
++	}
++
++	/** After {@link #infer}: the average log probability of what it wrote. 0 is certain, below -1 is a guess. */
++	public float confidence() {
++		return handle == 0L ? 0 : confidenceNative(handle);
++	}
++
 +	public void close() {
 +		if (handle != 0L) {
 +			closeNative(handle);
@@ -40735,6 +40808,8 @@ index 0000000000000000000000000000000000000000..9ad80170a2a4e6eb1e06e9af5f21daf6
 +
 +	private static native long openFromBufferNative(Buffer buffer);
 +	private native String inferNative(long handle, float[] samples, String prompt, String[] languages, String[] bailLanguages, int decodingMode, boolean suppressNonSpeechTokens);
++	private static native float noSpeechNative(long handle);
++	private static native float confidenceNative(long handle);
 +	private static native void closeNative(long handle);
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ggml/WhistleNative.java b/app/src/main/java/io/github/sspanak/tt9/ggml/WhistleNative.java
@@ -40838,9 +40913,125 @@ index cbd616108549892ef2278619ae4b8f02b4cee555..74af96ead37a212db64fc7a0959add28
  		return true;
  	}
  
+diff --git a/app/src/main/java/io/github/sspanak/tt9/hacks/TclImeRoom.java b/app/src/main/java/io/github/sspanak/tt9/hacks/TclImeRoom.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..f910269fb22df57b2d2c91bb03050e5918774675
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/hacks/TclImeRoom.java
+@@ -0,0 +1,110 @@
++package io.github.sspanak.tt9.hacks;
++
++import android.content.Context;
++import android.os.Build;
++import android.view.View;
++import android.view.ViewGroup;
++import android.view.ViewTreeObserver;
++import android.view.Window;
++import android.view.WindowInsets;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import java.io.File;
++
++import io.github.sspanak.tt9.BuildConfig;
++import io.github.sspanak.tt9.util.Logger;
++
++/**
++ * Takes away the empty bar under the keyboard on the TCL flip phone.
++ *
++ * TCL changed Android 11's DecorView: it keeps 30 px free at the bottom of every input method window for its own
++ * soft-key bar (a fixed bottom margin on the view that holds the window's content), but never puts the bar there.
++ * The margin is made as big as the navigation bar really is: 0 on that phone. Where the margin is not bigger than
++ * the navigation bar, as on every other phone, nothing is touched.
++ *
++ * It is corrected in the same pass that sets it, before the window is measured, so the keyboard does not jump.
++ */
++public final class TclImeRoom {
++	private static final String LOG_TAG = TclImeRoom.class.getSimpleName();
++	/** Debug build only: this file makes an emulator behave like TCL's Android; the same name with "-off" leaves the bar there. */
++	private static final String TEST_FILE = "test-tcl-room";
++	private static final int TCL_ROOM = 30;
++
++	private TclImeRoom() {}
++
++	/** Call after InputMethodService.onCreate(), which sets the insets listener this one stands in for. */
++	public static void install(@NonNull Context context, @Nullable Window window) {
++		if (window == null || Build.VERSION.SDK_INT != Build.VERSION_CODES.R) {
++			return;
++		}
++
++		final View decor = window.getDecorView();
++		decor.setOnApplyWindowInsetsListener((view, insets) -> {
++			// What Android's own listener does: a hidden navigation bar still counts.
++			final int bars = WindowInsets.Type.navigationBars();
++			final WindowInsets result = view.onApplyWindowInsets(
++				new WindowInsets.Builder(insets).setInsets(bars, insets.getInsetsIgnoringVisibility(bars)).build()
++			);
++			imitateTcl(context, view);
++			if (!isLeftAlone(context)) correct(view, insets);
++			return result;
++		});
++
++		// TCL's code also runs when only a flag or a colour of the window changes. Skip such a frame and lay out again.
++		decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
++			@Override public boolean onPreDraw() {
++				return isLeftAlone(context) || !correct(decor, decor.getRootWindowInsets());
++			}
++		});
++	}
++
++	/** Returns true when there was room to take away. */
++	private static boolean correct(@NonNull View decor, @Nullable WindowInsets insets) {
++		final ViewGroup.MarginLayoutParams params = contentParams(decor);
++		if (params == null || insets == null) {
++			return false;
++		}
++		final int bar = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
++		if (params.bottomMargin <= bar) {
++			return false;
++		}
++		Logger.d(LOG_TAG, "Empty room under the keyboard: " + params.bottomMargin + " px, now " + bar);
++		params.bottomMargin = bar;
++		contentRoot(decor).setLayoutParams(params);
++		return true;
++	}
++
++	/** The decor's own child that holds the content. */
++	@Nullable
++	private static View contentRoot(@NonNull View decor) {
++		View view = decor.findViewById(android.R.id.content);
++		while (view != null && view.getParent() != decor) {
++			view = view.getParent() instanceof View ? (View) view.getParent() : null;
++		}
++		return view;
++	}
++
++	@Nullable
++	private static ViewGroup.MarginLayoutParams contentParams(@NonNull View decor) {
++		final View root = contentRoot(decor);
++		return root != null && root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
++			? (ViewGroup.MarginLayoutParams) root.getLayoutParams() : null;
++	}
++
++	private static void imitateTcl(@NonNull Context context, @NonNull View decor) {
++		if (!BuildConfig.DEBUG || !new File(context.getFilesDir(), TEST_FILE).isFile()) {
++			return;
++		}
++		final ViewGroup.MarginLayoutParams params = contentParams(decor);
++		if (params != null) {
++			params.bottomMargin = TCL_ROOM;
++			contentRoot(decor).setLayoutParams(params);
++		}
++	}
++
++	private static boolean isLeftAlone(@NonNull Context context) {
++		return BuildConfig.DEBUG && new File(context.getFilesDir(), TEST_FILE + "-off").isFile();
++	}
++}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/hacks/TclMenuBar.java b/app/src/main/java/io/github/sspanak/tt9/hacks/TclMenuBar.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..c1e2073fc820660e579be987694c70ec931fef97
+index 0000000000000000000000000000000000000000..e3acfc47111d46d9d9e3b8a1af9d1fed7792a5da
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/hacks/TclMenuBar.java
 @@ -0,0 +1,126 @@
@@ -40863,8 +41054,8 @@ index 0000000000000000000000000000000000000000..c1e2073fc820660e579be987694c70ec
 +
 +/**
 + * Keeps the TCL flip phone's "MenuBar" out of every activity window of this app (Settings and the
-+ * small dialog activities). The keyboard itself is an input method window, not an activity, so it
-+ * is not touched.
++ * small dialog activities). The keyboard itself is an input method window, not an activity:
++ * TCL adds no bar there, only the empty room for one, which {@link TclImeRoom} takes away.
 + *
 + * On this ROM every Activity.setContentView() adds TCL's own soft-key strip, an
 + * android.widget.MenuBar (id 0x01020062, full width x 30 px, at the bottom), as the last,
@@ -40971,22 +41162,23 @@ index 0000000000000000000000000000000000000000..c1e2073fc820660e579be987694c70ec
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
-index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..20e7020a230d4c5a8a45523834500014eec8b380 100644
+index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..caea061b7b4dcba2c323b599c5de27e343355b3d 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/KeyPadHandler.java
-@@ -1,8 +1,11 @@
+@@ -1,8 +1,12 @@
  package io.github.sspanak.tt9.ime;
  
  import android.view.KeyEvent;
 +import android.view.inputmethod.EditorInfo;
  
++import io.github.sspanak.tt9.hacks.TclImeRoom;
 +import io.github.sspanak.tt9.ime.favorites.FavoritesButton;
  import io.github.sspanak.tt9.ime.helpers.Key;
 +import io.github.sspanak.tt9.ime.voice.VoiceHold;
  import io.github.sspanak.tt9.preferences.screens.debug.DropDownInputHandlingMode;
  import io.github.sspanak.tt9.preferences.settings.SettingsStore;
  import io.github.sspanak.tt9.util.Timer;
-@@ -12,8 +15,9 @@ abstract class KeyPadHandler extends UiHandler {
+@@ -12,8 +16,9 @@ abstract class KeyPadHandler extends UiHandler {
  	// debounce handling
  	private final static String DEBOUNCE_TIMER = "debounce_";
  
@@ -40998,9 +41190,22 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..20e7020a230d4c5a8a45523834500014
  
  	private int lastKeyCode = 0;
  	private int keyRepeatCounter = 0;
-@@ -53,9 +57,23 @@ abstract class KeyPadHandler extends UiHandler {
+@@ -29,6 +34,7 @@ abstract class KeyPadHandler extends UiHandler {
+ 	@Override
+ 	public void onCreate() {
+ 		super.onCreate();
++		TclImeRoom.install(this, getWindow() == null ? null : getWindow().getWindow());
+ 		settings = new SettingsStore(getApplicationContext());
+ 
+ 		onInit();
+@@ -52,10 +58,28 @@ abstract class KeyPadHandler extends UiHandler {
+ 			return super.onKeyDown(keyCode, event);
  		}
  
++		if (isShomerFavDictationKey(keyCode) && event.getRepeatCount() == 0 && !event.isCanceled() && shouldBeOff()) {
++			getFinalContext().wakeUpInTextBox(); // stays off anywhere else
++		}
++
  		if (shouldBeOff()) {
 +			// Outside a text box the button belongs to the apps. The key itself still goes on to the open app.
 +			if (isShomerFavDictationKey(keyCode) && event.getRepeatCount() == 0 && !event.isCanceled()) {
@@ -41022,7 +41227,7 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..20e7020a230d4c5a8a45523834500014
  //		Logger.d("onKeyDown", "Key: " + event + " repeat?: " + event.getRepeatCount() + " long-time: " + event.isLongPress());
  
  		// "backspace" key must repeat its function when held down, so we handle it in a special way
-@@ -112,7 +130,7 @@ abstract class KeyPadHandler extends UiHandler {
+@@ -112,7 +136,7 @@ abstract class KeyPadHandler extends UiHandler {
  			return true;
  		}
  
@@ -41031,7 +41236,7 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..20e7020a230d4c5a8a45523834500014
  		if (Key.isNumber(keyCode)) {
  			numKeyRepeatCounter = 0;
  			lastNumKeyCode = 0;
-@@ -126,7 +144,7 @@ abstract class KeyPadHandler extends UiHandler {
+@@ -126,7 +150,7 @@ abstract class KeyPadHandler extends UiHandler {
  			return true;
  		}
  
@@ -41040,7 +41245,7 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..20e7020a230d4c5a8a45523834500014
  		return false;
  	}
  
-@@ -138,6 +156,16 @@ abstract class KeyPadHandler extends UiHandler {
+@@ -138,6 +162,16 @@ abstract class KeyPadHandler extends UiHandler {
  	 */
  	@Override
  	public boolean onKeyUp(int keyCode, KeyEvent event) {
@@ -41057,7 +41262,7 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..20e7020a230d4c5a8a45523834500014
  		if (debounceKey(keyCode, event)) {
  			return true;
  		}
-@@ -154,9 +182,14 @@ abstract class KeyPadHandler extends UiHandler {
+@@ -154,9 +188,14 @@ abstract class KeyPadHandler extends UiHandler {
  
  //		Logger.d("onKeyUp", "Key: " + keyCode + " repeat?: " + event.getRepeatCount());
  
@@ -41075,7 +41280,7 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..20e7020a230d4c5a8a45523834500014
  			return true;
  		}
  
-@@ -185,6 +218,21 @@ abstract class KeyPadHandler extends UiHandler {
+@@ -185,6 +224,21 @@ abstract class KeyPadHandler extends UiHandler {
  	}
  
  
@@ -41098,14 +41303,25 @@ index c931bd46f6a5e0af6d52eb8575d2d56b1d411da0..20e7020a230d4c5a8a45523834500014
  		return onHotkey(keyCode * (hold ? -1 : 1), repeat, validateOnly);
  	}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/TraditionalT9.java b/app/src/main/java/io/github/sspanak/tt9/ime/TraditionalT9.java
-index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc87dd04d7 100644
+index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..9dd269e5f614833461bedf681d73f70457a39da8 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/TraditionalT9.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/TraditionalT9.java
-@@ -65,9 +65,10 @@ public class TraditionalT9 extends PremiumHandler {
+@@ -14,7 +14,9 @@ import java.util.concurrent.Future;
+ import io.github.sspanak.tt9.db.DataStore;
+ import io.github.sspanak.tt9.db.words.DictionaryLoader;
+ import io.github.sspanak.tt9.hacks.InputType;
++import io.github.sspanak.tt9.ime.modes.InputMode;
+ import io.github.sspanak.tt9.ime.modes.InputModeKind;
++import io.github.sspanak.tt9.ime.voice.VoiceInputOps;
+ import io.github.sspanak.tt9.languages.LanguageCollection;
+ import io.github.sspanak.tt9.preferences.settings.SettingsStore;
+ import io.github.sspanak.tt9.ui.UI;
+@@ -65,9 +67,11 @@ public class TraditionalT9 extends PremiumHandler {
  
  	@Override
  	public void onStartInput(EditorInfo inputField, boolean restarting) {
-+		cancelVoiceInput();
++		// Showing our window for a held Favorites button may restart the same text box.
++		if (!isDictationWaitingIn(inputField)) cancelVoiceInput();
  		Logger.i(
  			LOG_TAG,
 -			"===> Start Up; packageName: " + inputField.packageName + " inputType: " + inputField.inputType + " actionId: " + inputField.actionId + " imeOptions: " + inputField.imeOptions + " privateImeOptions: " + inputField.privateImeOptions + " extras: " + inputField.extras
@@ -41113,7 +41329,7 @@ index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc
  		);
  		onStart(inputField, restarting);
  	}
-@@ -81,6 +82,7 @@ public class TraditionalT9 extends PremiumHandler {
+@@ -81,6 +85,7 @@ public class TraditionalT9 extends PremiumHandler {
  
  	@Override
  	public void onFinishInputView(boolean finishingInput) {
@@ -41121,7 +41337,7 @@ index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc
  		super.onFinishInputView(finishingInput);
  		onFinishTyping(finishingInput);
  	}
-@@ -88,6 +90,7 @@ public class TraditionalT9 extends PremiumHandler {
+@@ -88,6 +93,7 @@ public class TraditionalT9 extends PremiumHandler {
  
  	@Override
  	public void onFinishInput() {
@@ -41129,7 +41345,36 @@ index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc
  		super.onFinishInput();
  		onStop();
  	}
-@@ -191,7 +194,7 @@ public class TraditionalT9 extends PremiumHandler {
+@@ -171,6 +177,28 @@ public class TraditionalT9 extends PremiumHandler {
+ 	}
+ 
+ 
++	/**
++	 * The keyboard may be off although a normal text box has the focus. Then Favorites must not be taken for a press
++	 * outside a text box. Private fields, dialers, calculators and places without a text box stay as they are.
++	 */
++	void wakeUpInTextBox() {
++		final EditorInfo field = getCurrentInputEditorInfo();
++		if (
++			isDead || field == null || getCurrentInputConnection() == null
++			|| !VoiceInputOps.isEditorAllowed(field.inputType, field.imeOptions)
++			|| !SystemSettings.isTT9Selected(this)
++		) {
++			return;
++		}
++
++		setInputField(field);
++		if (determineInputModeId() != InputMode.MODE_PASSTHROUGH) {
++			Logger.i(LOG_TAG, "The keyboard was off in a text box. Starting it.");
++			onStart(field, false);
++		}
++	}
++
++
+ 	private void onAfterStart(EditorInfo field) {
+ 		final InputType newInputType = new InputType(this, field);
+ 
+@@ -191,7 +219,7 @@ public class TraditionalT9 extends PremiumHandler {
  
  	@Override
  	protected void onStop() {
@@ -41138,7 +41383,7 @@ index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc
  		onFinishTyping(true);
  		statusBar.setText(mInputMode);
  
-@@ -277,6 +280,7 @@ public class TraditionalT9 extends PremiumHandler {
+@@ -277,6 +305,7 @@ public class TraditionalT9 extends PremiumHandler {
  
  	@Override
  	protected void cleanUp() {
@@ -41146,11 +41391,35 @@ index 7131dea72a6c98c8fa30961043fe6de0e975f3f5..57b93f5f23966ab483e45298f2d188cc
  		stopHeartbeatCheck();
  		zombieDetector.removeCallbacksAndMessages(null);
  		zombieChecks = SettingsStore.ZOMBIE_CHECK_MAX;
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/UiHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/UiHandler.java
+index 10671e9f4f2562d05331bfb94eb77ec0a3d633b7..117e797e0618a2a212e796cdb57c33c13f257c8f 100644
+--- a/app/src/main/java/io/github/sspanak/tt9/ime/UiHandler.java
++++ b/app/src/main/java/io/github/sspanak/tt9/ime/UiHandler.java
+@@ -186,6 +186,19 @@ abstract class UiHandler extends AbstractHandler {
+ 	}
+ 
+ 
++	/**
++	 * Shows the window for a dictation. Explicit, because Android ignores the softer request on a phone with keys,
++	 * unless "show the on-screen keyboard" is on for them.
++	 */
++	protected void showForDictation() {
++		if (DeviceInfo.AT_LEAST_ANDROID_9) {
++			requestShowSelf(0);
++		} else {
++			showWindow(true);
++		}
++	}
++
++
+ 	/**
+ 	 * Shows the IME window using brutal force, ignoring IME flags and state, and any (invalid) app
+ 	 * requests for passthrough mode. Note that this should not be randomly used, because it will
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-index 548c823ee1f672e225b500d022a939d61ea6fe42..3ba5293263ad4f21e3119612d5baacb4ab86c164 100644
+index 548c823ee1f672e225b500d022a939d61ea6fe42..f59c5b7cf1db652b389ee3dbd4cbf718cc80e0d9 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/VoiceHandler.java
-@@ -1,26 +1,46 @@
+@@ -1,16 +1,31 @@
  package io.github.sspanak.tt9.ime;
  
  import android.Manifest;
@@ -41159,6 +41428,8 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..3ba5293263ad4f21e3119612d5baacb4
 +import android.content.Context;
 +import android.content.Intent;
 +import android.content.IntentFilter;
++import android.os.Handler;
++import android.os.Looper;
  import android.view.KeyEvent;
 +import android.view.inputmethod.EditorInfo;
 +import android.view.inputmethod.InputConnection;
@@ -41166,6 +41437,8 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..3ba5293263ad4f21e3119612d5baacb4
  import androidx.annotation.NonNull;
  import androidx.annotation.Nullable;
 +import androidx.core.content.ContextCompat;
++
++import java.util.Objects;
  
  import io.github.sspanak.tt9.R;
 +import io.github.sspanak.tt9.ime.helpers.InputConnectionAsync;
@@ -41176,10 +41449,9 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..3ba5293263ad4f21e3119612d5baacb4
  import io.github.sspanak.tt9.ime.voice.VoiceInputOps;
 +import io.github.sspanak.tt9.ime.voice.VoiceJoin;
  import io.github.sspanak.tt9.ui.dialogs.RequestPermissionDialog;
--import io.github.sspanak.tt9.util.Logger;
+ import io.github.sspanak.tt9.util.Logger;
  import io.github.sspanak.tt9.util.Ternary;
- 
- abstract class VoiceHandler extends SuggestionHandler {
+@@ -19,8 +34,23 @@ abstract class VoiceHandler extends SuggestionHandler {
  	private final static String LOG_TAG = VoiceHandler.class.getSimpleName();
  
  	@Nullable private AutoTextCase autoTextCase;
@@ -41190,6 +41462,11 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..3ba5293263ad4f21e3119612d5baacb4
 +	@Nullable private InputConnection voiceTarget;
 +	// ShomerFavDictation: only a matching uncanceled release can finish a held recording.
 +	private final VoiceHold voiceHold = new VoiceHold();
++	// A held Favorites button waits here while the keyboard's hidden window is coming up.
++	@Nullable private VoiceHold.Press waitingHold;
++	@Nullable private EditorInfo waitingField;
++	private final Handler waitingHandler = new Handler(Looper.getMainLooper());
++	private static final long WINDOW_WAIT_MS = 800;
 +	private boolean screenOffReceiverRegistered;
 +	private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
 +		@Override
@@ -41200,7 +41477,7 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..3ba5293263ad4f21e3119612d5baacb4
  
  
  	@Override
-@@ -30,21 +50,27 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -30,21 +60,27 @@ abstract class VoiceHandler extends SuggestionHandler {
  		voiceInputOps = new VoiceInputOps(
  			this,
  			this::onVoiceInputStarted,
@@ -41231,7 +41508,7 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..3ba5293263ad4f21e3119612d5baacb4
  		return super.onNumber(key, hold, repeat);
  	}
  
-@@ -81,74 +107,209 @@ abstract class VoiceHandler extends SuggestionHandler {
+@@ -81,74 +117,265 @@ abstract class VoiceHandler extends SuggestionHandler {
  			return;
  		}
  
@@ -41276,26 +41553,82 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..3ba5293263ad4f21e3119612d5baacb4
 +			stopVoiceInput(); // Preserve the Favorites shortcut for stopping palette dictation.
 +			return;
 +		}
-+		startVoiceInput(candidate);
++
++		final EditorInfo editor = getCurrentInputEditorInfo();
++		if (isInputViewShown() || editor == null || getCurrentInputConnection() == null
++			|| !VoiceInputOps.isEditorAllowed(editor.inputType, editor.imeOptions)) {
++			startVoiceInput(candidate);
++			return;
++		}
++
++		// Android gives a keyboard the microphone only while it is asked to show, and nothing could be seen
++		// of the dictation. So bring the window up first; onWindowShown() goes on.
++		Logger.d(LOG_TAG, "Favorites held with the keyboard hidden. Showing it.");
++		waitingHold = candidate;
++		waitingField = editor;
++		voiceHold.arm(candidate);
++		waitingHandler.postDelayed(this::startWaitingHold, WINDOW_WAIT_MS); // also when the window never comes
++		showForDictation();
++	}
++
++	/** True while a held Favorites button waits for the window, and the given field is still the one it was pressed in. */
++	protected boolean isDictationWaitingIn(@Nullable EditorInfo field) {
++		return waitingHold != null && waitingField != null && field != null
++			&& field.fieldId == waitingField.fieldId && field.inputType == waitingField.inputType
++			&& Objects.equals(field.packageName, waitingField.packageName)
++			&& VoiceInputOps.isEditorAllowed(field.inputType, field.imeOptions);
++	}
++
++	private void startWaitingHold() {
++		final VoiceHold.Press press = waitingHold;
++		if (press == null) return;
++		final boolean sameField = isDictationWaitingIn(getCurrentInputEditorInfo());
++		stopWaiting();
++		if (!sameField || !voiceHold.owns(press)) {
++			cancelVoiceInput();
++			return;
++		}
++		startVoiceInput(press);
++		if (!voiceInputOps.isListening()) voiceHold.cancel(); // refused, and the reason is on the screen
++	}
++
++	private void stopWaiting() {
++		waitingHandler.removeCallbacksAndMessages(null);
++		waitingHold = null;
++		waitingField = null;
++	}
++
++	@Override
++	public void onWindowShown() {
++		super.onWindowShown();
++		if (waitingHold != null) waitingHandler.post(this::startWaitingHold); // after Android has finished showing it
 +	}
 +
 +	boolean releaseHoldDictation(VoiceHold.Press candidate, long eventTime, boolean valid) {
 +		switch (voiceHold.release(candidate, eventTime, valid)) {
 +			case UNRELATED -> { return false; }
 +			case CANCEL -> cancelVoiceInput();
-+			case FINISH -> stopVoiceInput();
++			case FINISH -> {
++				if (waitingHold != null) {
++					cancelVoiceInput();
++					statusBar.setError(new VoiceInputError(this, VoiceInputError.ERROR_HOLD_RELEASED_BEFORE_READY).toString());
++				} else {
++					stopVoiceInput();
++				}
++			}
 +		}
 +		return true;
 +	}
 +
 +	protected void cancelVoiceInput() {
-+		final boolean wasActive = voiceInputOps.isListening() || voiceTarget != null;
++		final boolean wasActive = voiceInputOps.isListening() || voiceTarget != null || waitingHold != null;
 +		voiceInputOps.cancel();
 +		clearVoiceTarget();
 +		if (wasActive) resetVoiceUi();
 +	}
 +
 +	private void clearVoiceTarget() {
++		stopWaiting();
 +		voiceHold.cancel();
 +		voiceTarget = null;
 +		autoTextCase = null;
@@ -41411,23 +41744,23 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..3ba5293263ad4f21e3119612d5baacb4
 +		}
 +		statusBar.setText(R.string.voice_input_stopping);
 +		statusBar.setAccessibilityText(R.string.voice_input_stopping);
- 	}
- 
++	}
++
 +	private boolean isVoiceEditorCurrent() {
 +		EditorInfo editor = getCurrentInputEditorInfo();
 +		return voiceTarget != null && voiceTarget == getCurrentInputConnection() && editor != null
 +			&& VoiceInputOps.isEditorAllowed(editor.inputType, editor.imeOptions);
-+	}
+ 	}
  
--	private void onVoiceInputPartial(String text) {
--		textField.setComposingText(autoCapitalize(text), 1);
 +	/** One finished piece of the dictation, in order. More may follow. */
 +	private void onVoiceInputPiece(String text) {
 +		if (!isVoiceEditorCurrent()) {
 +			cancelVoiceInput();
 +			return;
 +		}
-+
+ 
+-	private void onVoiceInputPartial(String text) {
+-		textField.setComposingText(autoCapitalize(text), 1);
 +		String before = textField.getStringBeforeCursor();
 +		if (InputConnectionAsync.TIMEOUT_SENTINEL.equals(before)) before = lastVoicePiece;
 +		// The space at the join goes in first, so capital letters are worked out for the words alone.
@@ -41629,6 +41962,256 @@ index 0000000000000000000000000000000000000000..fb4de8c4402643e01964498e4debd6fb
 +	 */
 +	static boolean mayOpen(String chosen, String front, boolean isBrowser) {
 +		return chosen != null && !chosen.isEmpty() && !isBrowser && !NEVER.contains(chosen) && !chosen.equals(front);
++	}
++}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/InventedText.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/InventedText.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..6955e5da5e103d4caf22bfc17f0e9abe197b834d
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/InventedText.java
+@@ -0,0 +1,69 @@
++package io.github.sspanak.tt9.ime.voice;
++
++import java.text.Normalizer;
++import java.util.Arrays;
++import java.util.HashSet;
++import java.util.Locale;
++import java.util.Set;
++
++/**
++ * Speech models learned from films, and write a film's closing words when they hear no speech. The words alone prove
++ * nothing, because people do say "thank you", so they are refused only when the sound had no sure voice in it.
++ * Pure Java, unit-tested.
++ */
++final class InventedText {
++	/** The model's own measure, with the limits its makers use. */
++	private static final float NO_SPEECH = 0.6f;
++	private static final float GUESS = -1f;
++
++	private static final Set<String> CLOSING_WORDS = new HashSet<>(Arrays.asList(
++		"thank you", "thank you very much", "thank you so much", "thank you all", "thanks", "thanks a lot",
++		"thank you for watching", "thanks for watching", "thank you for listening", "thanks for listening",
++		"thank you for your attention", "thank you for your time", "please subscribe", "subscribe",
++		"you", "bye", "bye bye", "goodbye", "the end",
++		// Hebrew
++		"תודה", "תודה רבה", "תודה רבה לכם", "תודה לכם", "תודה על הצפייה", "תודה שצפיתם", "תודה על ההקשבה", "ביי", "להתראות",
++		"כתוביות",
++		// Yiddish
++		"דאנק", "א דאנק", "אַ דאַנק", "דאנקע", "שכוח", "יישר כוח", "יישר כח", "א גרויסן דאנק", "א שיינעם דאנק",
++		// The other languages of the built-in model
++		"danke", "danke schön", "vielen dank", "merci", "merci beaucoup", "gracias", "muchas gracias", "grazie",
++		"grazie mille", "dank je", "dank je wel", "bedankt", "dziękuję", "dziękuję bardzo"
++	));
++	private static final Set<String> BARE = new HashSet<>();
++	static {
++		for (String words : CLOSING_WORDS) BARE.add(bare(words));
++	}
++
++	private InventedText() {}
++
++	/**
++	 * @param noSpeech   the model's own chance that nobody spoke, or a negative number when it has no such measure
++	 * @param confidence the average log probability of the words
++	 */
++	static boolean is(String text, SpeechCheck sound, float noSpeech, float confidence) {
++		if (bare(text).isEmpty()) return sound.verdict != SpeechCheck.Verdict.SPEECH; // only dots or notes
++		if (sound.sure) return false;
++		if (isClosingWords(text)) return sound.verdict != SpeechCheck.Verdict.SPEECH || noSpeech > NO_SPEECH;
++		return sound.verdict != SpeechCheck.Verdict.SPEECH && noSpeech > NO_SPEECH && confidence < GUESS;
++	}
++
++	/** The same phrase again and again is no better: "Thank you. Thank you." */
++	static boolean isClosingWords(String text) {
++		final String words = bare(text);
++		if (BARE.contains(words)) return true;
++		for (String one : BARE) {
++			if (!one.isEmpty() && (words + " ").replace(one + " ", "").isEmpty()) return true;
++		}
++		return false;
++	}
++
++	/** Small letters and single spaces only: no marks, no vowel points. */
++	private static String bare(String text) {
++		return Normalizer.normalize(text, Normalizer.Form.NFKD)
++			.replaceAll("\\p{M}+", "")
++			.toLowerCase(Locale.ROOT)
++			.replaceAll("[^\\p{L}\\p{N}]+", " ")
++			.trim();
++	}
++}
+diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/SpeechCheck.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/SpeechCheck.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..48532df1c58c7f5aea0f1b68d724c775bdd26ccd
+--- /dev/null
++++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/SpeechCheck.java
+@@ -0,0 +1,169 @@
++package io.github.sspanak.tt9.ime.voice;
++
++import java.util.Arrays;
++
++/**
++ * Looks for a human voice in a piece of a recording, before any speech model hears it. Speech models are known to
++ * invent a polite phrase ("Thank you.") when they are given silence, so silence must not reach them.
++ *
++ * A voice is told by its tone: the vocal cords make a sound that repeats 75 to 400 times a second, for a tenth of a
++ * second or more, and stands out from the room. Key clicks, bumps and hiss have no such tone.
++ * Pure Java, unit-tested, and cheap: a few million multiplications for the longest piece.
++ */
++final class SpeechCheck {
++	enum Verdict {
++		/** Silence, hiss or clicks. Nothing to write. */
++		NOTHING,
++		/** Some sound, but no sure voice (a whisper, a cough, a bang). Written, unless it looks invented. */
++		DOUBTFUL,
++		/** Somebody spoke. Always written. */
++		SPEECH
++	}
++
++	private static final int FRAME = VoiceCutter.FRAME;
++	/** The tone is looked for in a recording made four times coarser: 4000 samples a second. */
++	private static final int COARSE = 4;
++	private static final int COARSE_RATE = VoiceCapture.SAMPLE_RATE / COARSE;
++	private static final int TONE_WINDOW = COARSE_RATE / 25; // 40 ms
++	private static final int SHORTEST_PERIOD = COARSE_RATE / 400;
++	private static final int LONGEST_PERIOD = COARSE_RATE / 75;
++	private static final double TONE = 0.6;
++	/** A tone that falls this much between its repeats. Rumble does not fall, it only drifts. */
++	private static final double TONE_DIP = 0.3;
++
++	/** Frames of 20 ms. The shortest spoken "yes" has about 0.12 s of tone. */
++	private static final int SPEECH_RUN = 4;
++	private static final int SPEECH_FRAMES = 6;
++	private static final int SURE_RUN = 6;
++	private static final int SURE_FRAMES = 9;
++	private static final int DOUBT_FRAMES = 8;
++	private static final int DOUBT_TONES = 2;
++	/** Below this (about -72 dB) there is only digital noise. */
++	private static final double FAINTEST = 8;
++	private static final double OVER_ROOM = 2;
++	/** A clear tone that is as loud as the "room": a word that fills the whole piece, or a machine. Better heard. */
++	private static final int EVEN_TONES = 6;
++	private static final double EVEN_LEVEL = 30;
++	/** Sound kept before and after the voice, for soft consonants. */
++	private static final int MARGIN = VoiceCapture.SAMPLE_RATE * 3 / 10;
++
++	final Verdict verdict;
++	/** Enough voice for two short words, as in a spoken "thank you". Coughs and knocks seldom have it. */
++	final boolean sure;
++	/** The part of the piece worth hearing, without the silence around it. */
++	final int from, to;
++	final int toneFrames, longestTone, loudFrames;
++
++	SpeechCheck(short[] piece) {
++		final int frames = piece.length / FRAME;
++		final double[] level = new double[frames];
++		final float[] high = withoutRumble(piece);
++		for (int i = 0; i < frames; i++) level[i] = level(high, i * FRAME);
++		final double loud = Math.max(FAINTEST, OVER_ROOM * room(level));
++		final float[] coarse = coarser(high);
++
++		int tones = 0, even = 0, run = 0, longest = 0, louds = 0, loudRun = 0, first = -1, last = -1;
++		for (int i = 0; i < frames; i++) {
++			final boolean isLoud = level[i] > loud;
++			loudRun = isLoud ? loudRun + 1 : 0;
++			if (loudRun == 3) louds += 3; // a click is over before that
++			else if (loudRun > 3) louds++;
++
++			final boolean isTone = (isLoud || level[i] > EVEN_LEVEL) && hasTone(coarse, i * FRAME / COARSE + FRAME / COARSE / 2 - TONE_WINDOW / 2);
++			if (isTone && !isLoud) even++;
++			if (isTone && isLoud) {
++				tones++;
++				longest = Math.max(longest, ++run);
++			} else {
++				run = 0;
++			}
++
++			if (loudRun >= 3 || run >= 2) {
++				if (first < 0) first = i - Math.max(loudRun, run) + 1;
++				last = i;
++			}
++		}
++
++		toneFrames = tones;
++		longestTone = longest;
++		loudFrames = louds;
++		sure = longest >= SURE_RUN && tones >= SURE_FRAMES;
++		if (longest >= SPEECH_RUN && tones >= SPEECH_FRAMES) verdict = Verdict.SPEECH;
++		else if (tones >= DOUBT_TONES || louds >= DOUBT_FRAMES || even >= EVEN_TONES) verdict = Verdict.DOUBTFUL;
++		else verdict = Verdict.NOTHING;
++
++		from = first < 0 ? 0 : Math.max(0, first * FRAME - MARGIN);
++		to = last < 0 ? piece.length : Math.min(piece.length, (last + 1) * FRAME + MARGIN);
++	}
++
++	/** For the log: measurements only, never words. */
++	@Override
++	public String toString() {
++		return verdict + (sure ? " sure" : "") + ", tone " + toneFrames + "/" + longestTone + ", sound " + loudFrames
++			+ ", kept " + from * 1000L / VoiceCapture.SAMPLE_RATE + "-" + to * 1000L / VoiceCapture.SAMPLE_RATE + " ms";
++	}
++
++	short[] trimmed(short[] piece) {
++		return from == 0 && to == piece.length ? piece : Arrays.copyOfRange(piece, from, to);
++	}
++
++	/** The noise of the room: what the quietest tenth of the piece sounds like. */
++	private static double room(double[] level) {
++		if (level.length == 0) return 0;
++		final double[] sorted = level.clone();
++		Arrays.sort(sorted);
++		return sorted[sorted.length / 10];
++	}
++
++	/** Takes away what is below about 80 Hz: wind, handling, a constant offset. */
++	private static float[] withoutRumble(short[] in) {
++		final float[] out = new float[in.length];
++		final float keep = 0.97f;
++		float last = in.length > 0 ? in[0] : 0, value = 0;
++		for (int i = 0; i < in.length; i++) {
++			value = keep * (value + in[i] - last);
++			last = in[i];
++			out[i] = value;
++		}
++		return out;
++	}
++
++	private static float[] coarser(float[] in) {
++		final float[] out = new float[in.length / COARSE];
++		for (int i = 0; i < out.length; i++) {
++			float sum = 0;
++			for (int j = 0; j < COARSE; j++) sum += in[i * COARSE + j];
++			out[i] = sum / COARSE;
++		}
++		return out;
++	}
++
++	/** Does the sound around here repeat itself like a voice? */
++	private static boolean hasTone(float[] sound, int from) {
++		from = Math.max(0, Math.min(from, sound.length - TONE_WINDOW - LONGEST_PERIOD - 1));
++		if (from + TONE_WINDOW + LONGEST_PERIOD >= sound.length) return false;
++
++		double energy = 1e-9, shifted = 1e-9;
++		for (int i = 0; i < TONE_WINDOW; i++) {
++			energy += sound[from + i] * sound[from + i];
++			shifted += sound[from + i + 1] * sound[from + i + 1];
++		}
++		double lowest = 1;
++		for (int lag = 1; lag <= LONGEST_PERIOD; lag++) {
++			double same = 0;
++			for (int i = 0; i < TONE_WINDOW; i++) same += sound[from + i] * sound[from + i + lag];
++			final double likeness = same / Math.sqrt(energy * shifted);
++			if (lag >= SHORTEST_PERIOD && likeness >= TONE && likeness - lowest >= TONE_DIP) return true;
++			lowest = Math.min(lowest, likeness);
++			final float out = sound[from + lag], in = sound[from + lag + TONE_WINDOW];
++			shifted = Math.max(1e-9, shifted - out * out + in * in);
++		}
++		return false;
++	}
++
++	private static double level(float[] samples, int from) {
++		double sum = 0;
++		for (int i = from; i < from + FRAME; i++) sum += samples[i] * samples[i];
++		return Math.sqrt(sum / FRAME);
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceCapture.java
@@ -42094,10 +42677,10 @@ index 962987de2ec11d08a80e2270c4ecdb3f7bd3a385..db3689d789048db0c9e71369992189c1
 +}
 \ No newline at end of file
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..01ba9e5f0cc0e24e6c104b40b9271a29ad42b714 100644
+index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..0a81d55904b2730976f3e0542028ecdfdfb96a87 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/VoiceInputOps.java
-@@ -1,228 +1,499 @@
+@@ -1,228 +1,521 @@
  package io.github.sspanak.tt9.ime.voice;
  
 +import android.Manifest;
@@ -42119,6 +42702,7 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..01ba9e5f0cc0e24e6c104b40b9271a29
 -import java.util.HashMap;
 +import androidx.core.app.ActivityCompat;
 +
++import java.io.File;
 +import java.io.IOException;
 +import java.text.SimpleDateFormat;
 +import java.util.Date;
@@ -42128,6 +42712,7 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..01ba9e5f0cc0e24e6c104b40b9271a29
 +import java.util.concurrent.RejectedExecutionException;
  import java.util.function.Consumer;
  
++import io.github.sspanak.tt9.BuildConfig;
  import io.github.sspanak.tt9.R;
 +import io.github.sspanak.tt9.ggml.DecodingMode;
 +import io.github.sspanak.tt9.ggml.WhisperGGML;
@@ -42455,12 +43040,22 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..01ba9e5f0cc0e24e6c104b40b9271a29
 +		runOnModel(() -> {
 +			if (active != attempt) return;
 +			final long startedAt = SystemClock.elapsedRealtime();
++			final SpeechCheck heard = new SpeechCheck(piece);
++			Logger.d(LOG_TAG, "Piece checked: " + heard);
++			final boolean checking = !isCheckOff();
++			if (checking && heard.verdict == SpeechCheck.Verdict.NOTHING) return; // a speech model invents words for silence
 +			String result = null;
++			float noSpeech = -1, confidence = 0;
 +			try {
-+				float[] samples = VoiceCapture.toTranscriptionArray(piece);
++				float[] samples = VoiceCapture.toTranscriptionArray(checking ? heard.trimmed(piece) : piece);
 +				result = usingWhistle
 +					? WhistleEngine.transcribe(samples, langCode, ignored -> {})
 +					: whisperModel.infer(samples, "", new String[]{langCode}, new String[]{}, DecodingMode.GREEDY.getValue(), true);
++				if (!usingWhistle) {
++					noSpeech = whisperModel.noSpeech();
++					confidence = whisperModel.confidence();
++					Logger.d(LOG_TAG, "Model's own measure: no speech " + noSpeech + ", confidence " + confidence);
++				}
 +			} catch (WhisperGGML.BailLanguageException e) {
 +				Logger.d(LOG_TAG, "Piece skipped: another language");
 +			} catch (Exception e) {
@@ -42470,6 +43065,10 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..01ba9e5f0cc0e24e6c104b40b9271a29
 +			final long now = SystemClock.elapsedRealtime();
 +			attempt.speed.add(piece.length / (double) VoiceCapture.SAMPLE_RATE, (now - startedAt) / 1000.0, (now - spokenAt) / 1000.0);
 +			final String text = result;
++			if (checking && text != null && InventedText.is(text, heard, noSpeech, confidence)) {
++				Logger.d(LOG_TAG, "Piece dropped: words without a voice");
++				return;
++			}
 +			if (text != null && !text.trim().isEmpty()) mainHandler.post(() -> deliver(attempt, text));
 +		});
 +	}
@@ -42478,6 +43077,13 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..01ba9e5f0cc0e24e6c104b40b9271a29
 -		if (speechRecognizer == null) {
 -			onListeningError.accept(new VoiceInputError(ims, VoiceInputError.ERROR_NOT_AVAILABLE));
 -			return;
+-		}
++	/** Debug builds only: the tests switch the check off to see what the models invent without it. */
++	private boolean isCheckOff() {
++		return BuildConfig.DEBUG && new File(ims.getFilesDir(), "test-no-speech-check").exists();
++	}
+ 
+-		String locale = getLocale(language);
 +	/** Times only, for Settings > Debug > Dictation Speed. */
 +	private void saveSpeed(Attempt attempt) {
 +		if (attempt.speed.isEmpty()) return;
@@ -42488,11 +43094,9 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..01ba9e5f0cc0e24e6c104b40b9271a29
 +			VoiceSpeed.save(ims.getFilesDir(), line);
 +		} catch (IOException e) {
 +			Logger.w(LOG_TAG, "Could not save the dictation speed");
- 		}
++		}
 +	}
  
--		String locale = getLocale(language);
--
 +	private void record(Attempt attempt, Consumer<short[]> onPiece) {
 +		if (active != attempt || !attempt.capture.mayOpen() || !isScreenInteractive()) return;
 +		final short[] buffer = new short[1600];
@@ -42628,6 +43232,7 @@ index c2fb0899084cdab29758ef05a1d47ddc4603a7a2..01ba9e5f0cc0e24e6c104b40b9271a29
 -			isOfflineModeDisabled.put(language.getId(), !yes);
 +	private void onAllWritten(Attempt attempt, @Nullable VoiceInputError error) {
 +		if (active != attempt) return;
++		Logger.d(LOG_TAG, "Dictation finished");
 +		if (error != null) {
 +			finish(attempt, error);
 +		} else if (attempt.limitReached) {

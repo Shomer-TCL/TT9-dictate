@@ -8,10 +8,10 @@ on:
     inputs:
       tag:
         description: Tag the release will get when it is published
-        default: 'v0.1.2'
+        default: 'v0.1.3'
       title:
         description: Release title
-        default: '0.1.2'
+        default: '0.1.3'
 
 permissions:
   contents: write
@@ -63,7 +63,7 @@ jobs:
           ls -l "$apk"
           api="https://api.github.com/repos/$GITHUB_REPOSITORY"
           body=$(jq -n --arg t "$TAG" --arg n "$TITLE" --arg c "$GITHUB_SHA" \
-            '{tag_name: $t, name: $n, target_commitish: $c, body: "Dictation writes while you speak and has no 30 second limit. The Favorites button can reach any Shomer app, and can open an app you choose in Settings.", draft: true, prerelease: false}')
+            '{tag_name: $t, name: $n, target_commitish: $c, body: "Favorites in a text box starts dictation at once, also when the keyboard is not showing yet. No empty bar under the keyboard. Dictation no longer writes a thank you that nobody said when it is quiet.", draft: true, prerelease: false}')
           id=$(curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "$api/releases" -d "$body" | jq -r .id)
           curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/vnd.android.package-archive" \

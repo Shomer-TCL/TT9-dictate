@@ -23,6 +23,10 @@ timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceCaptureTest
 timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceCutterTest
 timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceTextTest
 
+"$javac" -encoding UTF-8 --release 17 -cp "$out" -d "$out" \
+  "$up/app/src/main/java/$voice/"{SpeechCheck,InventedText}.java "$root/tests/java/$voice/SpeechCheckTest.java"
+timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.SpeechCheckTest "$root/tests/voice"
+
 "$javac" --release 17 -d "$out" \
   "$up/app/src/main/java/$voice/VoiceHold.java" "$root/tests/java/$voice/VoiceHoldTest.java"
 timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.voice.VoiceHoldTest

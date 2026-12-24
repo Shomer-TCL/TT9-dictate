@@ -14,6 +14,7 @@ from android_smoke import IME, PACKAGE, adb, key, shell, start
 
 FIXTURES, SHOTS = Path(sys.argv[1]), Path(sys.argv[2])
 SHOTS.mkdir(exist_ok=True)
+DEVICE = None
 VOICE = Path(__file__).resolve().parents[2] / "tests/voice/long-take.ulaw"
 TEST = "com.shomer.test."
 CHOSEN = "shomer_favorites_app"
@@ -76,13 +77,13 @@ def press_favorites():
 
 # ── Dictation ───────────────────────────────────────────────────────────────────────────────
 
-def pcm():
+def pcm(recording=VOICE):
     def sample(byte):
         byte = ~byte & 0xFF
         value = (((byte & 0x0F) << 3) + 0x84 << (byte >> 4 & 7)) - 0x84
         return (-value if byte & 0x80 else value).to_bytes(2, "little", signed=True)
     table = [sample(byte) for byte in range(256)]
-    return b"".join(table[byte] for byte in VOICE.read_bytes())
+    return b"".join(table[byte] for byte in recording.read_bytes())
 
 
 def record_from(sound):
@@ -103,11 +104,11 @@ def keyboard():
     return shell("settings", "get", "secure", "default_input_method")
 
 
-def empty_editor():
+def empty_editor(*extras):
     # Only the test app is stopped by force. Doing that to the keyboard makes Android pick another one a moment later.
     shell("am", "force-stop", TEST + "other")
     time.sleep(1)
-    start("-n", TEST + "other/com.shomer.test.Main\\$Field")
+    start("-n", TEST + "other/com.shomer.test.Main\\$Field", *extras)
     time.sleep(6)
     check(resumed() == TEST + "other", "the text box is open", resumed())
     check(keyboard() == IME, "the Shomer keyboard is in use", keyboard())
@@ -398,29 +399,39 @@ def licenses():
     shot("licenses-2-scrolled")
 
 
-adb("root")
-time.sleep(3)
-adb("wait-for-device")
-DEVICE = keyboard_device()
-shell("ime", "set", IME)
-print("platform key:", re.findall(r"signatures=.*", shell("dumpsys", "package", "android"))[:1])
-shell("logcat", "-G", "8M")
-for each in ("same", "other", "tag"):
-    adb("install", str(FIXTURES / f"{each}.apk"))
-shell("wm", "size", "240x320")
-shell("wm", "density", "120")
-for part in (dictation, debug_page, licenses, favorites):
-    try:
-        part()
-    except Exception as error:
-        check(False, f"{part.__name__} ran to its end", repr(error))
+def prepare():
+    global DEVICE
+    adb("root")
+    time.sleep(3)
+    adb("wait-for-device")
+    DEVICE = keyboard_device()
+    shell("ime", "set", IME)
+    print("platform key:", re.findall(r"signatures=.*", shell("dumpsys", "package", "android"))[:1])
+    shell("logcat", "-G", "8M")
+    for each in ("same", "other", "tag"):
+        adb("install", "-r", str(FIXTURES / f"{each}.apk"))
+    shell("wm", "size", "240x320")
+
+
+def run(parts, name, passed):
+    for part in parts:
         try:
-            shot(f"failed-{part.__name__}")
-        except Exception:
-            pass
-        f11(False)
-(SHOTS / "logcat.txt").write_text("\n".join(line for line in log().splitlines()
-                                            if re.search("Voice|Favorites|FavTest|AndroidRuntime|TT9|tt9", line)))
-if failures:
-    sys.exit("FAILED:\n  " + "\n  ".join(failures))
-print("PASS: long dictation and the Favorites button")
+            part()
+        except Exception as error:
+            check(False, f"{part.__name__} ran to its end", repr(error))
+            try:
+                shot(f"failed-{part.__name__}")
+            except Exception:
+                pass
+            f11(False)
+    (SHOTS / f"{name}.txt").write_text("\n".join(line for line in log().splitlines()
+                                                if re.search("Voice|Favorites|FavTest|FieldTest|AndroidRuntime|TT9|tt9", line)))
+    if failures:
+        sys.exit("FAILED:\n  " + "\n  ".join(failures))
+    print(passed)
+
+
+if __name__ == "__main__":
+    prepare()
+    shell("wm", "density", "120")
+    run((dictation, debug_page, licenses, favorites), "logcat", "PASS: long dictation and the Favorites button")

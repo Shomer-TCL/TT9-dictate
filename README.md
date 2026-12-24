@@ -17,12 +17,15 @@ upstream `sspanak/tt9` release tag.
   when it is picked or when dictation needs a fallback that is not installed. Dictation itself processes audio on the device.
   The download is kept only if its SHA-256 matches. The app asks for `INTERNET` (those downloads) and
   `BLUETOOTH` / `BLUETOOTH_CONNECT` (headset microphones).
-- **Hold F11 to dictate.** The ROM maps the phone's Favorites button to F11. Holding it starts dictation with the built-in model;
-  the text is written while you speak, in pieces: at the first short pause after 3 to 5 seconds, or by 9 seconds without one.
+- **Hold F11 to dictate.** The ROM maps the phone's Favorites button to F11. Holding it in a text box starts
+  dictation, also when the keyboard is not showing yet; the text is written while you speak, in pieces: at the first short pause after 3 to 5 seconds, or by 9 seconds without one.
   Letting go writes the rest. It stops by itself after 15 seconds of silence or 10 minutes. An interrupted hold or editor
   change drops only what is not written yet. Dictation is disabled in password and private fields.
+  Each piece is first checked for a voice: silence, hiss and key clicks never reach the speech model, because models write
+  "Thank you." for them. A closing phrase like that is dropped only when the recording holds no clear voice, never by its words alone.
   The TCL keycode 292 is caught too. Settings > Debug > Dictation Speed shows how long the phone took (times only, no words).
 - **Favorites outside a text box** goes to the apps: see [docs/FAVORITES_BUTTON.md](docs/FAVORITES_BUTTON.md).
+- **No empty bar.** TCL's Android puts 30 empty pixels under every keyboard window; the keyboard takes them away.
 - **Default layout "Suggestion list only"** on phones with a hardware keypad.
 - **Focus outline in Settings.** The settings row that has the D-pad focus gets an accent outline, so it is easy to see on the
   small screen. Moving between rows (one row per press), OK and the number-key shortcuts stay upstream's.
@@ -70,7 +73,8 @@ as source changes; a conflict or test failure is a stop, not permission to rewri
 The separate **Android end-to-end checks** workflow uses the same pinned preparation and host tests,
 builds the Full debug variant, and selects TT9 on a fresh Android 11 emulator with 32-bit ARM translation.
 It types synthetic text, dictates a synthetic recording longer than a minute (there is no microphone on
-the emulator), and presses the Favorites button with small test apps. No account or network access at
+the emulator), presses the Favorites button with small test apps, imitates TCL's empty bar, and dictates silence, noises and
+real recordings of people saying thank you. No account or network access at
 runtime, and no retained or published APK. The normal debug build uses the runner's test key, never a
 release key. Release signing and distribution remain manual and separate after device and license review.
 

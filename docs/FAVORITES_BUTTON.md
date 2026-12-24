@@ -5,7 +5,7 @@ to use it. What happens on a press depends on where the user is:
 
 | Where | What happens |
 |---|---|
-| In a text box | Dictation. Apps don't get the press. |
+| In a text box, also when the keyboard is not showing yet | Dictation. Apps don't get the press. |
 | Your app is open, no text box | Your app gets F11 (way 1). |
 | Anywhere else, screen on and unlocked | Apps signed with the Shomer key get a signal, even when closed (way 2). |
 | Lock screen, or screen off | Nothing. |
