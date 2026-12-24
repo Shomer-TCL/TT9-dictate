@@ -42041,10 +42041,10 @@ index 0000000000000000000000000000000000000000..6955e5da5e103d4caf22bfc17f0e9abe
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/voice/SpeechCheck.java b/app/src/main/java/io/github/sspanak/tt9/ime/voice/SpeechCheck.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..48532df1c58c7f5aea0f1b68d724c775bdd26ccd
+index 0000000000000000000000000000000000000000..e046e35ee32d305658db9a3789055af2aa560f46
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/voice/SpeechCheck.java
-@@ -0,0 +1,169 @@
+@@ -0,0 +1,206 @@
 +package io.github.sspanak.tt9.ime.voice;
 +
 +import java.util.Arrays;
@@ -42061,7 +42061,7 @@ index 0000000000000000000000000000000000000000..48532df1c58c7f5aea0f1b68d724c775
 +	enum Verdict {
 +		/** Silence, hiss or clicks. Nothing to write. */
 +		NOTHING,
-+		/** Some sound, but no sure voice (a whisper, a cough, a bang). Written, unless it looks invented. */
++		/** Some sound, but no sure voice (a whisper, a cough, a knock). Written, unless it looks invented. */
 +		DOUBTFUL,
 +		/** Somebody spoke. Always written. */
 +		SPEECH
@@ -42083,6 +42083,12 @@ index 0000000000000000000000000000000000000000..48532df1c58c7f5aea0f1b68d724c775
 +	private static final int SPEECH_FRAMES = 6;
 +	private static final int SURE_RUN = 6;
 +	private static final int SURE_FRAMES = 9;
++	/**
++	 * When somebody speaks, most of the sound is the voice itself. A knock or a dropped thing also rings with a tone,
++	 * but nearly all of its sound is the bang before that. Every sound is judged by itself and only up to its last
++	 * tone, so a loud key click after a voice, or apart from it, does not count against the voice.
++	 */
++	private static final double VOICE_SHARE = 0.12;
 +	private static final int DOUBT_FRAMES = 8;
 +	private static final int DOUBT_TONES = 2;
 +	/** Below this (about -72 dB) there is only digital noise. */
@@ -42095,11 +42101,13 @@ index 0000000000000000000000000000000000000000..48532df1c58c7f5aea0f1b68d724c775
 +	private static final int MARGIN = VoiceCapture.SAMPLE_RATE * 3 / 10;
 +
 +	final Verdict verdict;
-+	/** Enough voice for two short words, as in a spoken "thank you". Coughs and knocks seldom have it. */
++	/** Enough voice for two short words, as in a spoken "thank you". Knocks and most coughs do not have it. */
 +	final boolean sure;
 +	/** The part of the piece worth hearing, without the silence around it. */
 +	final int from, to;
 +	final int toneFrames, longestTone, loudFrames;
++	/** The frames with a tone that are not just the ringing of a bang. */
++	final int voiceFrames, longestVoice;
 +
 +	SpeechCheck(short[] piece) {
 +		final int frames = piece.length / FRAME;
@@ -42109,6 +42117,9 @@ index 0000000000000000000000000000000000000000..48532df1c58c7f5aea0f1b68d724c775
 +		final double loud = Math.max(FAINTEST, OVER_ROOM * room(level));
 +		final float[] coarse = coarser(high);
 +
++		// one sound: the loud frames that follow each other
++		double energy = 0, toneEnergy = 0, energyToTone = 0;
++		int soundTones = 0, soundLongest = 0, before = 0, beforeRun = 0, beforeLongest = 0, voice = 0, longestOfVoice = 0;
 +		int tones = 0, even = 0, run = 0, longest = 0, louds = 0, loudRun = 0, first = -1, last = -1;
 +		for (int i = 0; i < frames; i++) {
 +			final boolean isLoud = level[i] > loud;
@@ -42125,6 +42136,30 @@ index 0000000000000000000000000000000000000000..48532df1c58c7f5aea0f1b68d724c775
 +				run = 0;
 +			}
 +
++			if (isLoud) {
++				energy += level[i] * level[i];
++				if (isTone) {
++					toneEnergy += level[i] * level[i];
++					energyToTone = energy;
++					soundTones++;
++					soundLongest = Math.max(soundLongest, run);
++				}
++				// the voice heard before a bang counts, whatever comes after it
++				if (isTone && toneEnergy >= VOICE_SHARE * energy) {
++					before++;
++					beforeLongest = Math.max(beforeLongest, ++beforeRun);
++				} else {
++					beforeRun = 0;
++				}
++			}
++			if (!isLoud || i == frames - 1) {
++				final boolean isVoice = toneEnergy >= VOICE_SHARE * energyToTone;
++				voice += isVoice ? soundTones : before;
++				longestOfVoice = Math.max(longestOfVoice, isVoice ? soundLongest : beforeLongest);
++				energy = toneEnergy = energyToTone = 0;
++				soundTones = soundLongest = before = beforeRun = beforeLongest = 0;
++			}
++
 +			if (loudRun >= 3 || run >= 2) {
 +				if (first < 0) first = i - Math.max(loudRun, run) + 1;
 +				last = i;
@@ -42134,8 +42169,10 @@ index 0000000000000000000000000000000000000000..48532df1c58c7f5aea0f1b68d724c775
 +		toneFrames = tones;
 +		longestTone = longest;
 +		loudFrames = louds;
-+		sure = longest >= SURE_RUN && tones >= SURE_FRAMES;
-+		if (longest >= SPEECH_RUN && tones >= SPEECH_FRAMES) verdict = Verdict.SPEECH;
++		voiceFrames = voice;
++		longestVoice = longestOfVoice;
++		sure = longestVoice >= SURE_RUN && voiceFrames >= SURE_FRAMES;
++		if (longestVoice >= SPEECH_RUN && voiceFrames >= SPEECH_FRAMES) verdict = Verdict.SPEECH;
 +		else if (tones >= DOUBT_TONES || louds >= DOUBT_FRAMES || even >= EVEN_TONES) verdict = Verdict.DOUBTFUL;
 +		else verdict = Verdict.NOTHING;
 +
@@ -42146,7 +42183,7 @@ index 0000000000000000000000000000000000000000..48532df1c58c7f5aea0f1b68d724c775
 +	/** For the log: measurements only, never words. */
 +	@Override
 +	public String toString() {
-+		return verdict + (sure ? " sure" : "") + ", tone " + toneFrames + "/" + longestTone + ", sound " + loudFrames
++		return verdict + (sure ? " sure" : "") + ", tone " + toneFrames + "/" + longestTone + ", sound " + loudFrames + ", voice " + voiceFrames + "/" + longestVoice
 +			+ ", kept " + from * 1000L / VoiceCapture.SAMPLE_RATE + "-" + to * 1000L / VoiceCapture.SAMPLE_RATE + " ms";
 +	}
 +

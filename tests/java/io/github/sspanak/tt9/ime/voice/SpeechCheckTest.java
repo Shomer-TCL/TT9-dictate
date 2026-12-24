@@ -15,8 +15,10 @@ public final class SpeechCheckTest {
 		final Path recordings = Path.of(args[0]);
 		silenceAndNoiseAreNothing();
 		keypadClicksAreNothing();
+		knocksAreNoVoice();
 		tooShortForAnything();
 		realThankYou(recordings.resolve("thank-you"));
+		clickNextToThankYou(recordings.resolve("thank-you"));
 		quietSpeech(recordings.resolve("long-take.ulaw"));
 		silenceIsTrimmed(recordings.resolve("thank-you"));
 		inventedText(recordings.resolve("thank-you"));
@@ -38,6 +40,33 @@ public final class SpeechCheckTest {
 			for (int i = 0; i < 200; i++) sound[at + 1500 + i] += (short) (random.nextGaussian() * 2000 * Math.exp(-i / 40.0));
 		}
 		is(sound, SpeechCheck.Verdict.NOTHING, "keypad clicks");
+	}
+
+	/** A bang that goes on ringing with a tone, as a door does. */
+	private static void knocksAreNoVoice() {
+		final short[] sound = noise(3, 5);
+		for (int at = RATE / 2; at < 2 * RATE; at += RATE / 2) {
+			for (int i = 0; i < RATE / 3; i++) {
+				final double bang = random.nextGaussian() * 9000 * Math.exp(-i / 500.0);
+				sound[at + i] += (short) (bang + 700 * Math.sin(2 * Math.PI * 180 * i / RATE) * Math.exp(-i / 3000.0));
+			}
+		}
+		final SpeechCheck heard = new SpeechCheck(sound);
+		check(heard.longestTone >= 6 && heard.toneFrames >= 9, "the knocks ring: " + heard);
+		check(heard.verdict == SpeechCheck.Verdict.DOUBTFUL && !heard.sure, "knocks are no voice: " + heard);
+	}
+
+	/** The button itself clicks when it is let go, close to the microphone. */
+	private static void clickNextToThankYou(Path folder) throws IOException {
+		try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, "alone-*.ulaw")) {
+			for (Path file : files) {
+				final short[] sound = quieter(read(file), 0.3, 4);
+				final int at = sound.length - RATE / 4;
+				for (int i = 0; i < 800; i++) sound[at + i] += (short) (random.nextGaussian() * 9000 * Math.exp(-i / 150.0));
+				final SpeechCheck heard = new SpeechCheck(sound);
+				check(heard.verdict == SpeechCheck.Verdict.SPEECH && heard.sure, file.getFileName() + " and a loud click: " + heard);
+			}
+		}
 	}
 
 	private static void tooShortForAnything() {

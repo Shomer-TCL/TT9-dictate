@@ -38,10 +38,13 @@ def app_file(name, there):
     shell(f"run-as {PACKAGE} sh -c 'mkdir -p files; {'touch' if there else 'rm -f'} files/{name}'")
 
 
+def stop_keyboard(then="true"):
+    """Android starts it again by itself, a second later or more. "then" runs before that."""
+    shell(f"kill -9 $(pidof {PACKAGE}); {then}")
+
+
 def restart_keyboard():
-    pid = shell("pidof", PACKAGE)
-    if pid:
-        shell("kill", "-9", *pid.split())
+    stop_keyboard()
     time.sleep(6)
 
 
@@ -133,12 +136,12 @@ def strip_place():
     """Where the keyboard's strip begins, and how many rows at the very bottom hold nothing at all."""
     screen = rows()
     app = max(set(screen[200]), key=screen[200].count)
-    top = 320
-    while top > 0 and screen[top - 1].count(app) < 200:
-        top -= 1
     empty = 0
     while empty < 320 and len(set(screen[319 - empty])) == 1:
         empty += 1
+    top = 320 - (empty if empty >= 20 else 0)  # the room TCL leaves shows the app's own colour here, so look above it
+    while top > 0 and screen[top - 1].count(app) < 200:
+        top -= 1
     return top, empty
 
 
@@ -294,11 +297,12 @@ def settings(model, language):
     local.write_text(text)
     base.adb("push", str(local), "/data/local/tmp/prefs.xml")
     shell("chmod", "644", "/data/local/tmp/prefs.xml")
-    for _ in range(2):  # the keyboard comes back by itself, so write it and stop it once more
-        pid = shell("pidof", PACKAGE)
-        shell(f"kill -9 {pid}; run-as {PACKAGE} cp /data/local/tmp/prefs.xml {PREFS}")
-        time.sleep(0.5)
+    stop_keyboard(f"run-as {PACKAGE} cp /data/local/tmp/prefs.xml {PREFS}")
+    deadline = time.monotonic() + 60
+    while not shell(f"pidof {PACKAGE} || true") and time.monotonic() < deadline:
+        time.sleep(1)
     time.sleep(6)
+    check(f">{model}</string>" in shell(f"run-as {PACKAGE} cat {PREFS}"), "the voice model is set")
 
 
 def identity(name):
