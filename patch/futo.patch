@@ -89,7 +89,7 @@ index 7ca4d45a5691744673911b378ddceb8e691215b0..4fb4f71eae995b9b88ab2d5ab307ca6c
  }
  
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 37b6bc94f69e1e5d32928e42650442e85aa7b8d8..d567d1dbb0f390ac16c69290117b9e005581a4f3 100644
+index 37b6bc94f69e1e5d32928e42650442e85aa7b8d8..2bff31c7f1f46daf752aea9c02f74639a87afa2c 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -8,7 +8,28 @@
@@ -121,7 +121,15 @@ index 37b6bc94f69e1e5d32928e42650442e85aa7b8d8..d567d1dbb0f390ac16c69290117b9e00
  		<intent>
  			<action android:name="android.speech.RecognitionService" /> <!-- allows voice input on Android >= 11 -->
  		</intent>
-@@ -86,6 +107,12 @@
+@@ -40,6 +61,7 @@
+ 			android:label="@string/app_name_short"
+ 			android:name="io.github.sspanak.tt9.preferences.PreferencesActivity"
+ 			android:exported="true"
++			android:launchMode="singleTask"
+ 			android:theme="@style/TTheme.Preferences">
+ 			<intent-filter>
+ 				<action android:name="android.intent.action.MAIN"/>
+@@ -86,6 +108,12 @@
  			</intent-filter>
  		</activity>
  
@@ -45079,10 +45087,33 @@ index 0000000000000000000000000000000000000000..2449135eadaa920c1149a8fd5a2067dd
 +	}
 +}
 diff --git a/app/src/main/java/io/github/sspanak/tt9/preferences/PreferencesActivity.java b/app/src/main/java/io/github/sspanak/tt9/preferences/PreferencesActivity.java
-index 60ccbb7fdee445842606252143f8bd8f914bf454..cf5f4ed95d09329460e1b90067c037724df9f674 100644
+index 60ccbb7fdee445842606252143f8bd8f914bf454..0a619c020fc78fa67995b9aef0a2aacca72c64d0 100644
 --- a/app/src/main/java/io/github/sspanak/tt9/preferences/PreferencesActivity.java
 +++ b/app/src/main/java/io/github/sspanak/tt9/preferences/PreferencesActivity.java
-@@ -175,7 +175,7 @@ public class PreferencesActivity extends PremiumPreferencesActivity implements P
+@@ -80,6 +80,22 @@ public class PreferencesActivity extends PremiumPreferencesActivity implements P
+ 	}
+ 
+ 
++	/**
++	 * The Settings are open only once, however they are opened. The icon after a single page that the keyboard opened
++	 * (its intent names a "screen") goes to the main list; otherwise the page stays as it was left.
++	 */
++	@Override
++	protected void onNewIntent(Intent intent) {
++		super.onNewIntent(intent);
++		boolean onePage = getIntent() != null && getIntent().getStringExtra("screen") != null;
++		setIntent(intent);
++		if (onePage && intent.getStringExtra("screen") == null) {
++			getSupportFragmentManager().popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
++			displayScreen(getScreen("default"), false);
++		}
++	}
++
++
+ 	@Override
+ 	protected void onResume() {
+ 		super.onResume();
+@@ -175,7 +191,7 @@ public class PreferencesActivity extends PremiumPreferencesActivity implements P
  	 * Replaces the currently displayed screen fragment with a new one.
  	 */
  	private void displayScreen(BaseScreenFragment screen, boolean addToBackStack) {

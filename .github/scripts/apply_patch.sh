@@ -118,23 +118,23 @@ for f in English.yml Hebrew.yml Yiddish.yml; do
 done
 echo "Languages trimmed to: $(ls app/languages/definitions | tr '\n' ' ')"
 
-# 6. Shomer version name 0.1.3. Upstream builds the name from its git tags; this pins it,
-#    so versionName, the About text and the APK file name all say 0.1.3. The versionCode is upstream's commit count
+# 6. Shomer version name 0.1.4. Upstream builds the name from its git tags; this pins it,
+#    so versionName, the About text and the APK file name all say 0.1.4. The versionCode is upstream's commit count
 #    (the word database's schema version and its migrations use it) plus one for each Shomer release after 0.1.1 (1673).
 python3 - <<'PY3'
 import sys
 p = "app/version-tools.gradle"
 s = open(p, encoding="utf-8").read()
 old = 'return "$versionTagsCount.$commitsSinceLastTag$betaString"'
-new = 'return "0.1.3"'
+new = 'return "0.1.4"'
 if new not in s:
     if s.count(old) != 1:
         sys.exit("version name line not found in app/version-tools.gradle; edit apply_patch.sh step 6")
     open(p, "w", encoding="utf-8").write(s.replace(old, new))
-    print("versionName pinned to 0.1.3")
+    print("versionName pinned to 0.1.4")
 s = open(p, encoding="utf-8").read()
 old = "return Integer.valueOf(commitsCount)\n"
-new = "return Integer.valueOf(commitsCount) + 2 // Shomer releases after 0.1.1\n"
+new = "return Integer.valueOf(commitsCount) + 3 // Shomer releases after 0.1.1\n"
 if new not in s:
     if s.count(old) != 1:
         sys.exit("version code line not found in app/version-tools.gradle; edit apply_patch.sh step 6")

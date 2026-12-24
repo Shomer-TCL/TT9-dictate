@@ -114,6 +114,7 @@ if [[ $part == main ]]; then
   # First, while the screen still has the emulator's own size: the test page is longer than a flip phone's screen.
   python3 tools/ci/android_smoke.py || result=1
   python3 tools/ci/dictation_and_favorites.py "$RUNNER_TEMP/fixtures" shots || result=1
+  python3 tools/ci/one_copy.py shots || result=1
   exit "$result"
 fi
 python3 tools/ci/wake_bar_silence.py "$RUNNER_TEMP/fixtures" shots "$part"
