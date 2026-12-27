@@ -141,6 +141,9 @@ COMMON = (
     '\t\t<item name="android:colorBackgroundFloating">@color/shomer_card</item>\n'
     '\t\t<item name="listChoiceBackgroundIndicator">@drawable/shomer_list_selector</item>\n'
     '\t\t<item name="android:listChoiceBackgroundIndicator">@drawable/shomer_list_selector</item>\n'
+    '\t\t<item name="selectableItemBackground">@drawable/shomer_list_selector</item>\n'
+    '\t\t<item name="android:selectableItemBackground">@drawable/shomer_list_selector</item>\n'
+    '\t\t<item name="selectableItemBackgroundBorderless">@drawable/shomer_list_selector</item>\n'
     '\t\t<item name="buttonBarButtonStyle">@style/ShomerDialogButton</item>\n'
     '\t\t<item name="android:buttonBarButtonStyle">@style/ShomerDialogButton</item>\n')
 
@@ -343,6 +346,19 @@ java(JAVA + "ime/UiHandler.java", "import io.github.sspanak.tt9.hacks.AppHacks;\
      "\tprotected boolean isMainViewShown = false;\n\tprivate int shownLook = 0; // Shomer: light or dark, as last drawn\n"),
     ("\tprotected void initTray() {\n", "\tprotected void initTray() {\n\t\tshownLook = ShomerTheme.look(this);\n"),
     ("\t\tif (mainView.create()) {\n", "\t\tif (mainView.create() || shownLook != ShomerTheme.look(this)) {\n"))
+
+# The Theme row colors the settings pages too, so it stays when the keyboard layout is "Invisible".
+p = JAVA + "preferences/screens/appearance/AppearanceScreen.java"
+s = read(p)
+for old in ('\t\tItemCategory categoryColors = new ItemCategory(findPreference("category_keyboard_color_scheme"));\n',
+            "\t\tcategoryColors.onLayoutChange(activity.getSettings().getMainViewLayout());\n",
+            '\t\t\t\t.addOnChangeItem(new ItemCategory(findPreference("category_keyboard_color_scheme")))\n'):
+    if s.count(old) > 1:
+        die(old.strip() + " in " + p)
+    s = s.replace(old, "")
+if "category_keyboard_color_scheme" in s or "categoryColors" in s:
+    die("the Theme row's category in " + p)
+write(p, s)
 
 # 6. What the choices are called and their order. The numbers stored for them stay.
 p = RES + "values/strings.xml"

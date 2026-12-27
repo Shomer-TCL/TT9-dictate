@@ -55,7 +55,9 @@
     "DPAD_UP",
     "DPAD_UP",
     "DPAD_UP",
-    "tap:Theme"
+    "tap:Theme",
+    "DPAD_DOWN",
+    "sleep 1"
    ],
    "other": true
   },
@@ -97,8 +99,11 @@
   {
    "name": "10-choose-language",
    "keys": [
-    "tap:Languages",
-    "sleep 2"
+    "DPAD_DOWN",
+    "DPAD_CENTER",
+    "sleep 2",
+    "DPAD_DOWN",
+    "DPAD_DOWN"
    ],
    "other": true
   },
@@ -144,6 +149,7 @@
   {
    "name": "15-hotkey-dialog",
    "keys": [
+    "DPAD_DOWN",
     "DPAD_CENTER",
     "sleep 1"
    ],
@@ -185,6 +191,7 @@
     "DPAD_DOWN",
     "DPAD_DOWN",
     "DPAD_DOWN",
+    "DPAD_DOWN",
     "sleep 2"
    ],
    "start": "am force-stop com.shomer.keyboard; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity"
@@ -219,28 +226,24 @@
    ]
   },
   {
-   "name": "24-switched-while-typing",
-   "keys": [
-    "sh:if [ \"$(cmd uimode night)\" = 'Night mode: yes' ]; then cmd uimode night no; else cmd uimode night yes; fi",
-    "sleep 4"
-   ]
-  },
-  {
-   "name": "25-switched-back",
-   "keys": [
-    "sh:if [ \"$(cmd uimode night)\" = 'Night mode: yes' ]; then cmd uimode night no; else cmd uimode night yes; fi",
-    "sleep 4"
-   ]
-  },
-  {
    "name": "26-palette",
    "keys": [
-    "SPACE",
-    "sleep 1",
+    "sleep 3",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "11",
+    "10",
+    "sleep 2",
     "F3",
     "sleep 2"
    ],
-   "other": true
+   "other": true,
+   "start": "am force-stop com.shomer.keyboard; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity"
   },
   {
    "name": "27-add-word",
@@ -270,6 +273,8 @@
    "keys": [
     "BACK",
     "sleep 1",
+    "11",
+    "sleep 1",
     "F2",
     "sleep 2"
    ],
@@ -293,11 +298,17 @@
     "DPAD_DOWN",
     "DPAD_DOWN",
     "DPAD_DOWN",
+    "DPAD_DOWN",
     "sleep 2",
     "11",
     "10",
     "12",
-    "sleep 2"
+    "sleep 2",
+    "12",
+    "13",
+    "sleep 3",
+    "DPAD_RIGHT",
+    "sleep 1"
    ],
    "start": "sh /data/local/tmp/pref.sh pref_layout_type 2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
    "other": true
@@ -312,11 +323,17 @@
     "DPAD_DOWN",
     "DPAD_DOWN",
     "DPAD_DOWN",
+    "DPAD_DOWN",
     "sleep 2",
     "11",
     "10",
     "12",
-    "sleep 2"
+    "sleep 2",
+    "12",
+    "13",
+    "sleep 3",
+    "DPAD_RIGHT",
+    "sleep 1"
    ],
    "start": "sh /data/local/tmp/pref.sh pref_layout_type 3; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
    "other": true
@@ -331,11 +348,17 @@
     "DPAD_DOWN",
     "DPAD_DOWN",
     "DPAD_DOWN",
+    "DPAD_DOWN",
     "sleep 2",
     "11",
     "10",
     "12",
-    "sleep 2"
+    "sleep 2",
+    "12",
+    "13",
+    "sleep 3",
+    "DPAD_RIGHT",
+    "sleep 1"
    ],
    "start": "sh /data/local/tmp/pref.sh pref_layout_type 4; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
    "other": true
@@ -350,11 +373,17 @@
     "DPAD_DOWN",
     "DPAD_DOWN",
     "DPAD_DOWN",
+    "DPAD_DOWN",
     "sleep 2",
     "11",
     "10",
     "12",
-    "sleep 2"
+    "sleep 2",
+    "12",
+    "13",
+    "sleep 3",
+    "DPAD_RIGHT",
+    "sleep 1"
    ],
    "start": "sh /data/local/tmp/pref.sh pref_layout_type 5; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
    "other": true
@@ -369,11 +398,17 @@
     "DPAD_DOWN",
     "DPAD_DOWN",
     "DPAD_DOWN",
+    "DPAD_DOWN",
     "sleep 2",
     "11",
     "10",
     "12",
-    "sleep 2"
+    "sleep 2",
+    "12",
+    "13",
+    "sleep 3",
+    "DPAD_RIGHT",
+    "sleep 1"
    ],
    "start": "sh /data/local/tmp/pref.sh pref_theme -2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
    "other": true
@@ -388,11 +423,17 @@
     "DPAD_DOWN",
     "DPAD_DOWN",
     "DPAD_DOWN",
+    "DPAD_DOWN",
     "sleep 2",
     "11",
     "10",
     "12",
-    "sleep 2"
+    "sleep 2",
+    "12",
+    "13",
+    "sleep 3",
+    "DPAD_RIGHT",
+    "sleep 1"
    ],
    "start": "sh /data/local/tmp/pref.sh pref_theme -1; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
    "other": true
@@ -407,13 +448,88 @@
     "DPAD_DOWN",
     "DPAD_DOWN",
     "DPAD_DOWN",
+    "DPAD_DOWN",
     "sleep 2",
     "11",
     "10",
     "12",
+    "sleep 2",
+    "12",
+    "13",
+    "sleep 3",
+    "DPAD_RIGHT",
+    "sleep 1"
+   ],
+   "start": "sh /data/local/tmp/pref.sh pref_theme 0; sh /data/local/tmp/pref.sh pref_layout_type 2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
+   "other": true
+  },
+  {
+   "name": "38-other-app",
+   "start": "am start -W -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact",
+   "keys": [
+    "sleep 5",
+    "DPAD_DOWN",
+    "sleep 1"
+   ],
+   "other": true
+  },
+  {
+   "name": "39-other-app-typing",
+   "keys": [
+    "tap:First name",
+    "sleep 2",
+    "11",
+    "10",
+    "12",
+    "sleep 3"
+   ],
+   "other": true
+  },
+  {
+   "name": "40-switched-while-typing",
+   "keys": [
+    "sh:if [ \"$(cmd uimode night)\" = 'Night mode: yes' ]; then cmd uimode night no; else cmd uimode night yes; fi",
+    "sleep 4"
+   ],
+   "other": true
+  },
+  {
+   "name": "41-more-typed",
+   "keys": [
+    "12",
+    "13",
     "sleep 2"
    ],
-   "start": "sh /data/local/tmp/pref.sh pref_theme 0; sh /data/local/tmp/pref.sh pref_layout_type 0; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
+   "other": true
+  },
+  {
+   "name": "42-switched-back",
+   "keys": [
+    "sh:if [ \"$(cmd uimode night)\" = 'Night mode: yes' ]; then cmd uimode night no; else cmd uimode night yes; fi",
+    "sleep 4"
+   ],
+   "other": true
+  },
+  {
+   "name": "43-invisible-has-theme",
+   "start": "sh /data/local/tmp/pref.sh pref_layout_type 0; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.PreferencesActivity",
+   "keys": [
+    "sleep 2",
+    "tap:Appearance",
+    "sleep 1",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "sleep 1"
+   ],
+   "other": true
+  },
+  {
+   "name": "44-follow-tray",
+   "start": "sh /data/local/tmp/pref.sh pref_layout_type 2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.PreferencesActivity",
+   "keys": [
+    "sleep 2"
+   ],
    "other": true
   }
  ]
