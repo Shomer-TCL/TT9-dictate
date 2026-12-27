@@ -29,9 +29,10 @@ upstream `sspanak/tt9` release tag.
 - **Default layout "Suggestion list only"** on phones with a hardware keypad.
 - **Focus outline in Settings.** The settings row that has the D-pad focus gets an accent outline, so it is easy to see on the
   small screen. Moving between rows (one row per press), OK and the number-key shortcuts stay upstream's.
-- **Shomer modern-1 look** ([`apply_theme.sh`](.github/scripts/apply_theme.sh), its own commit after the patch commit): the keyboard,
-  Settings and dialogs use the dark slate palette (#0B0E13 / #161B22) with one blue accent (#3D8BFF); the focused settings row
-  gets a 2dp blue outline and a lighter fill. Colours and focus only.
+- **Shomer light and dark looks** ([`apply_theme.sh`](.github/scripts/apply_theme.sh), its own commit after the patch commit): the
+  keyboard, Settings and dialogs have a light look (bluish white, blue accent) and a dark one (slate, blue accent). The Theme row in
+  Settings > Appearance has Follow system (the default), Shomer Light, Shomer Dark, and every upstream colour scheme. The focused
+  row gets a 2dp outline and a fill. Colours and focus only.
 - **English, Hebrew and Yiddish only.** All other language definitions, dictionaries and n-grams are removed at build time.
 - A bundled root certificate (`patch/binaries/cert.der`, The Security Appliance) is trusted for model downloads, so they work
   behind that filter.
