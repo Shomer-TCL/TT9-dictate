@@ -38,6 +38,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Restore Gradle and pinned Maven dependency caches
+        id: shomer_dependencies
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-*
+          key: shomer-deps-v1-${{ runner.os }}-${{ runner.arch }}-jdk21-gradle9.8.0-agp9.5.1-release-unsigned-release-apk-${{ hashFiles('**/*.gradle.kts', '**/*.gradle', '**/gradle.properties', '**/*.versions.toml', '**/gradle.lockfile', 'gradle/**', '.github/upstream-commit', 'patches/**', '.github/workflows/release-unsigned.yml') }}
+          restore-keys: |
+            shomer-deps-v1-${{ runner.os }}-${{ runner.arch }}-jdk21-gradle9.8.0-agp9.5.1-release-unsigned-release-apk-
       - name: Build the reviewed, unsigned Full release keyboard
         run: |
           set -euo pipefail
@@ -48,6 +58,14 @@ jobs:
           git -C "$RUNNER_TEMP/tt9" checkout --detach "$pin"
           bash .github/scripts/build_reviewed.sh "$RUNNER_TEMP/tt9" "$RUNNER_TEMP/tt9-out"
           cp "$RUNNER_TEMP"/tt9-out/artifact/*.apk .
+      - name: Save dependency cache from trusted successful build
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.shomer_dependencies.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-*
+          key: ${{ steps.shomer_dependencies.outputs.cache-primary-key }}
       - name: Attach the APK to a draft release
         shell: bash
         env:
