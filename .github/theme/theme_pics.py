@@ -21,6 +21,7 @@ for c in P.get('setup',[]): print('$',c,sh(c)[:200])
 for mode,yn in (('light','no'),('dark','yes')):
     sh('cmd uimode night '+yn); time.sleep(2); sh('am force-stop '+pkg); sh('logcat -c')
     for s in P['screens']:
+        if P.get('only') and s['name'] not in P['only']: continue
         if s.get('start'): print(sh(s['start'])[-160:]); time.sleep(2)
         for k in s.get('keys',[]):
             if k.startswith('sleep '): time.sleep(float(k[6:]))

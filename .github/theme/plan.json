@@ -194,7 +194,7 @@
     "DPAD_DOWN",
     "sleep 2"
    ],
-   "start": "am force-stop com.shomer.keyboard; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity"
+   "start": "am force-stop com.shomer.keyboard; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9"
   },
   {
    "name": "21-first-words",
@@ -243,7 +243,7 @@
     "sleep 2"
    ],
    "other": true,
-   "start": "am force-stop com.shomer.keyboard; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity"
+   "start": "am force-stop com.shomer.keyboard; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9"
   },
   {
    "name": "27-add-word",
@@ -310,7 +310,7 @@
     "DPAD_RIGHT",
     "sleep 1"
    ],
-   "start": "sh /data/local/tmp/pref.sh pref_layout_type 2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
+   "start": "sh /data/local/tmp/pref.sh pref_layout_type 2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9",
    "other": true
   },
   {
@@ -335,7 +335,7 @@
     "DPAD_RIGHT",
     "sleep 1"
    ],
-   "start": "sh /data/local/tmp/pref.sh pref_layout_type 3; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
+   "start": "sh /data/local/tmp/pref.sh pref_layout_type 3; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9",
    "other": true
   },
   {
@@ -360,7 +360,7 @@
     "DPAD_RIGHT",
     "sleep 1"
    ],
-   "start": "sh /data/local/tmp/pref.sh pref_layout_type 4; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
+   "start": "sh /data/local/tmp/pref.sh pref_layout_type 4; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9",
    "other": true
   },
   {
@@ -385,7 +385,7 @@
     "DPAD_RIGHT",
     "sleep 1"
    ],
-   "start": "sh /data/local/tmp/pref.sh pref_layout_type 5; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
+   "start": "sh /data/local/tmp/pref.sh pref_layout_type 5; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9",
    "other": true
   },
   {
@@ -410,7 +410,7 @@
     "DPAD_RIGHT",
     "sleep 1"
    ],
-   "start": "sh /data/local/tmp/pref.sh pref_theme -2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
+   "start": "sh /data/local/tmp/pref.sh pref_theme -2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9",
    "other": true
   },
   {
@@ -435,7 +435,7 @@
     "DPAD_RIGHT",
     "sleep 1"
    ],
-   "start": "sh /data/local/tmp/pref.sh pref_theme -1; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
+   "start": "sh /data/local/tmp/pref.sh pref_theme -1; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9",
    "other": true
   },
   {
@@ -460,16 +460,16 @@
     "DPAD_RIGHT",
     "sleep 1"
    ],
-   "start": "sh /data/local/tmp/pref.sh pref_theme 0; sh /data/local/tmp/pref.sh pref_layout_type 2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity",
+   "start": "sh /data/local/tmp/pref.sh pref_theme 0; sh /data/local/tmp/pref.sh pref_layout_type 2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.screens.debug.TestInputActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9",
    "other": true
   },
   {
    "name": "38-other-app",
-   "start": "am start -W -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact",
+   "start": "pm clear com.google.android.contacts; pm clear com.android.contacts; am start -W -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9",
    "keys": [
     "sleep 5",
-    "DPAD_DOWN",
-    "sleep 1"
+    "tap:[Cc][Aa][Nn][Cc][Ee][Ll]",
+    "sleep 2"
    ],
    "other": true
   },
@@ -512,7 +512,7 @@
   },
   {
    "name": "43-invisible-has-theme",
-   "start": "sh /data/local/tmp/pref.sh pref_layout_type 0; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.PreferencesActivity",
+   "start": "sh /data/local/tmp/pref.sh pref_layout_type 0; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.PreferencesActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9",
    "keys": [
     "sleep 2",
     "tap:Appearance",
@@ -526,11 +526,30 @@
   },
   {
    "name": "44-follow-tray",
-   "start": "sh /data/local/tmp/pref.sh pref_layout_type 2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.PreferencesActivity",
+   "start": "sh /data/local/tmp/pref.sh pref_layout_type 2; am start -W -n com.shomer.keyboard/io.github.sspanak.tt9.preferences.PreferencesActivity; ime enable com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9; ime set com.shomer.keyboard/io.github.sspanak.tt9.ime.TraditionalT9",
    "keys": [
     "sleep 2"
    ],
    "other": true
   }
+ ],
+ "only": [
+  "26-palette",
+  "27-add-word",
+  "28-add-word-ok-focus",
+  "29-language-pop-up",
+  "30-language-pop-up-down",
+  "31-tray",
+  "32-small",
+  "33-numpad",
+  "34-classic",
+  "35-picked-light-classic",
+  "36-picked-dark-classic",
+  "37-follow-again",
+  "38-other-app",
+  "39-other-app-typing",
+  "40-switched-while-typing",
+  "41-more-typed",
+  "42-switched-back"
  ]
 }
