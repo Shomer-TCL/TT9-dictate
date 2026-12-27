@@ -534,6 +534,9 @@
   }
  ],
  "only": [
+  "09-languages",
+  "10-choose-language",
+  "11-language-on",
   "26-palette",
   "27-add-word",
   "28-add-word-ok-focus",
