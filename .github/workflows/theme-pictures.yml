@@ -27,16 +27,27 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Restore Gradle and pinned Maven dependency caches
+        continue-on-error: true
         id: shomer_dependencies
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: |
+            ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-*
             ~/.m2/repository/org/robolectric/android-all-instrumented
-          key: shomer-deps-v1-${{ runner.os }}-${{ runner.arch }}-jdk21-gradle9.8.0-agp9.5.1-theme-pictures-pictures-${{ hashFiles('**/*.gradle.kts', '**/*.gradle', '**/gradle.properties', '**/*.versions.toml', '**/gradle.lockfile', 'gradle/**', '.github/upstream-commit', 'patches/**', '.github/workflows/theme-pictures.yml') }}
+          key: shomer-deps-v2-${{ runner.os }}-${{ runner.arch }}-jdk21-gradle9.8.0-agp9.5.1-theme-pictures-pictures-${{ hashFiles('**/*.gradle.kts', '**/*.gradle', '**/gradle.properties', '**/*.versions.toml', '**/gradle.lockfile', 'gradle/**', '.github/upstream-commit', 'patch/**', '.github/scripts/build_reviewed.sh', '.github/scripts/apply_patch.sh', '.github/scripts/apply_theme.sh', '.github/workflows/theme-pictures.yml') }}
           restore-keys: |
-            shomer-deps-v1-${{ runner.os }}-${{ runner.arch }}-jdk21-gradle9.8.0-agp9.5.1-theme-pictures-pictures-
+            shomer-deps-v2-${{ runner.os }}-${{ runner.arch }}-jdk21-gradle9.8.0-agp9.5.1-theme-pictures-pictures-
+      - name: Restore pinned Android native toolchain
+        continue-on-error: true
+        id: native_toolchain
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            /usr/local/lib/android/sdk/ndk/28.2.13676358
+            /usr/local/lib/android/sdk/cmake/3.22.1
+          key: shomer-tt9-native-v1-${{ runner.os }}-${{ runner.arch }}-ndk28.2.13676358-cmake3.22.1
       - name: Build the reviewed debug keyboard
         run: |
           set -euo pipefail
@@ -49,16 +60,41 @@ jobs:
           ./gradlew --no-daemon --no-build-cache --console=plain clean generateDocs validateLanguages buildDefinition \
             buildDictionaryDownloads copyDownloadsToAssets assembleFullDebug
       - name: Save dependency cache from trusted successful build
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.shomer_dependencies.outputs.cache-hit != 'true'
+        continue-on-error: true
+        if: github.event_name != 'pull_request' && steps.shomer_dependencies.outputs.cache-hit != 'true'
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: |
+            ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2/files-2.1
             ~/.gradle/caches/modules-2/metadata-*
             ~/.m2/repository/org/robolectric/android-all-instrumented
           key: ${{ steps.shomer_dependencies.outputs.cache-primary-key }}
+      - name: Save pinned Android native toolchain after successful build
+        continue-on-error: true
+        if: steps.native_toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            /usr/local/lib/android/sdk/ndk/28.2.13676358
+            /usr/local/lib/android/sdk/cmake/3.22.1
+          key: ${{ steps.native_toolchain.outputs.cache-primary-key }}
+      - name: Restore Android 11 system image (no device data)
+        continue-on-error: true
+        id: image_cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: /usr/local/lib/android/sdk/system-images/android-30/google_apis/x86_64
+          key: shomer-android11-google-apis-x86_64-v1-${{ runner.os }}-${{ runner.arch }}
       - name: Take the pictures
         run: bash .github/theme/emulator.sh com.shomer.keyboard "$RUNNER_TEMP"/tt9/app/build/outputs/apk/full/debug/*.apk "$RUNNER_TEMP/pics"
+      - name: Save Android 11 system image after successful photo test
+        continue-on-error: true
+        if: steps.image_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: /usr/local/lib/android/sdk/system-images/android-30/google_apis/x86_64
+          key: ${{ steps.image_cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

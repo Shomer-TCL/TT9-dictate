@@ -6,7 +6,7 @@ trap 'echo "android-e2e.sh: line $LINENO failed: $BASH_COMMAND" >&2' ERR
 
 # Fresh, account-free Android 11 image with an ARM native bridge. Never use a physical phone.
 image='system-images;android-30;google_apis;x86_64'
-sdkmanager 'emulator' "$image"
+sdkmanager 'platform-tools' 'emulator' "$image"
 echo no | avdmanager create avd --name shomer-e2e --package "$image" --device pixel_2 --force
 # The phone has real keys and no navigation bar (qemu.hw.mainkeys=1).
 config="${ANDROID_AVD_HOME:-$HOME/.android/avd}/shomer-e2e.avd/config.ini"
@@ -60,20 +60,34 @@ if [[ -z "$bridge" || "$bridge" == 0 || ",$abis," != *,armeabi-v7a,* ]]; then
   echo "Android 11 image did not expose ARMv7 translation; an x86 build is not an equivalent test." >&2
   exit 1
 fi
-shopt -s nullglob
-apks=("$RUNNER_TEMP"/tt9/app/build/outputs/apk/full/debug/*.apk)
-(( ${#apks[@]} == 1 ))
-unzip -Z1 "${apks[0]}" | grep -Fx 'lib/armeabi-v7a/libwhistle.so' >/dev/null
-for text in NOTICE.txt FUTO_LICENSE.md LICENSE.txt; do
-  unzip -Z1 "${apks[0]}" | grep -Fx "assets/licenses/$text"
-done
-# A throwaway key made for this run only: it signs the test keyboard and the test app that must share its signature.
-test_key="$RUNNER_TEMP/throwaway.jks"
-keytool -genkeypair -keystore "$test_key" -storepass android -keypass android -alias test \
-  -dname CN=throwaway -keyalg RSA -validity 30
-"$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$test_key" --ks-pass pass:android "${apks[0]}"
-bash tools/ci/fixtures/build.sh "$RUNNER_TEMP/fixtures" "$test_key"
-
+if [[ -n "${SHOMER_PREBUILT_APKS:-}" ]]; then
+    shared="$SHOMER_PREBUILT_APKS"
+    test "$(cat "$shared/recipe.txt")" = "$GITHUB_SHA"
+    test "$(cat "$shared/upstream.txt")" = "$(cat .github/upstream-commit)"
+    (cd "$shared" && sha256sum -c --strict SHA256SUMS)
+    apks=("$shared/keyboard.apk")
+    for app in same other tag; do test -f "$shared/$app.apk"; done
+    mkdir -p "$RUNNER_TEMP/fixtures"
+    for app in same other tag; do cp "$shared/$app.apk" "$RUNNER_TEMP/fixtures/$app.apk"; done
+    unzip -Z1 "${apks[0]}" | grep -Fx 'lib/armeabi-v7a/libwhistle.so' >/dev/null
+    for text in NOTICE.txt FUTO_LICENSE.md LICENSE.txt; do unzip -Z1 "${apks[0]}" | grep -Fx "assets/licenses/$text"; done
+else
+    # Local manual use of a previously built keyboard, never a fallback in Actions.
+    [[ "${GITHUB_ACTIONS:-false}" != true ]]
+    shopt -s nullglob
+    apks=("$RUNNER_TEMP"/tt9/app/build/outputs/apk/full/debug/*.apk)
+    (( ${#apks[@]} == 1 ))
+    unzip -Z1 "${apks[0]}" | grep -Fx 'lib/armeabi-v7a/libwhistle.so' >/dev/null
+    for text in NOTICE.txt FUTO_LICENSE.md LICENSE.txt; do
+      unzip -Z1 "${apks[0]}" | grep -Fx "assets/licenses/$text"
+    done
+    # A throwaway key made for this run only: it signs the test keyboard and the test app that must share its signature.
+    test_key="$RUNNER_TEMP/throwaway.jks"
+    keytool -genkeypair -keystore "$test_key" -storepass android -keypass android -alias test \
+      -dname CN=throwaway -keyalg RSA -validity 30
+    "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$test_key" --ks-pass pass:android "${apks[0]}"
+    bash tools/ci/fixtures/build.sh "$RUNNER_TEMP/fixtures" "$test_key"
+fi
 if [[ $part == silence-* ]]; then
 # Recorded noises from ESC-50 (https://github.com/karolpiczak/ESC-50, CC BY-NC): fetched for this run, never kept.
 mkdir -p "$RUNNER_TEMP/noise"
