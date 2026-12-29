@@ -41819,10 +41819,10 @@ index 548c823ee1f672e225b500d022a939d61ea6fe42..f59c5b7cf1db652b389ee3dbd4cbf718
  }
 diff --git a/app/src/main/java/io/github/sspanak/tt9/ime/favorites/FavoritesButton.java b/app/src/main/java/io/github/sspanak/tt9/ime/favorites/FavoritesButton.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..019a348e3094365028cdd0625bd968e47f46e9a3
+index 0000000000000000000000000000000000000000..927797ba00562aa58c11bea54b5008650e501a61
 --- /dev/null
 +++ b/app/src/main/java/io/github/sspanak/tt9/ime/favorites/FavoritesButton.java
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,126 @@
 +package io.github.sspanak.tt9.ime.favorites;
 +
 +import android.app.KeyguardManager;
@@ -41835,6 +41835,8 @@ index 0000000000000000000000000000000000000000..019a348e3094365028cdd0625bd968e4
 +import android.content.pm.PackageManager;
 +import android.content.pm.ResolveInfo;
 +import android.net.Uri;
++import android.os.Handler;
++import android.os.Looper;
 +import android.os.PowerManager;
 +import android.provider.Settings;
 +
@@ -41849,6 +41851,7 @@ index 0000000000000000000000000000000000000000..019a348e3094365028cdd0625bd968e4
 + */
 +public final class FavoritesButton {
 +	private static final String LOG_TAG = FavoritesButton.class.getSimpleName();
++	private static final Handler SIGNALS = new Handler(Looper.getMainLooper());
 +
 +	public static final String ACTION = "com.shomer.action.FAVORITES_BUTTON";
 +	public static final String PERMISSION = "com.shomer.permission.FAVORITES_BUTTON";
@@ -41860,9 +41863,7 @@ index 0000000000000000000000000000000000000000..019a348e3094365028cdd0625bd968e4
 +	private FavoritesButton() {}
 +
 +	public static void onPress(@NonNull Context context, @Nullable String front) {
-+		final PowerManager power = context.getSystemService(PowerManager.class);
-+		final KeyguardManager lock = context.getSystemService(KeyguardManager.class);
-+		if (power == null || !power.isInteractive() || lock == null || lock.isKeyguardLocked()) {
++		if (!isInteractiveUnlocked(context)) {
 +			Logger.d(LOG_TAG, "Ignored: the phone is locked or its screen is off");
 +			return;
 +		}
@@ -41871,12 +41872,27 @@ index 0000000000000000000000000000000000000000..019a348e3094365028cdd0625bd968e4
 +			return;
 +		}
 +
++		// Request the selected activity first. Receiver discovery and foreground broadcasts can
++		// start other processes; do not make those Binder calls part of the launch or key dispatch.
 +		try {
-+			tell(context);
 +			open(context, front);
 +		} catch (RuntimeException e) {
-+			Logger.e(LOG_TAG, "Favorites button failed: " + e);
++			Logger.e(LOG_TAG, "Favorites launch failed: " + e);
 +		}
++		SIGNALS.post(() -> {
++			try {
++				// The phone can lock or go to sleep before the deferred signal runs.
++				if (isInteractiveUnlocked(context)) tell(context);
++			} catch (RuntimeException e) {
++				Logger.e(LOG_TAG, "Favorites signal failed: " + e);
++			}
++		});
++	}
++
++	private static boolean isInteractiveUnlocked(@NonNull Context context) {
++		final PowerManager power = context.getSystemService(PowerManager.class);
++		final KeyguardManager lock = context.getSystemService(KeyguardManager.class);
++		return power != null && power.isInteractive() && lock != null && !lock.isKeyguardLocked();
 +	}
 +
 +	private static boolean handlesKey(@NonNull Context context, @Nullable String app) {
@@ -41912,7 +41928,7 @@ index 0000000000000000000000000000000000000000..019a348e3094365028cdd0625bd968e4
 +
 +	private static void open(@NonNull Context context, @Nullable String front) {
 +		final String chosen = Settings.Secure.getString(context.getContentResolver(), CHOSEN_APP);
-+		if (!FavoritesRules.mayOpen(chosen, front, isBrowser(context, chosen))) {
++		if (!FavoritesRules.mayOpen(chosen, front, false) || isBrowser(context, chosen)) {
 +			Logger.d(LOG_TAG, "Nothing to open: " + chosen);
 +			return;
 +		}

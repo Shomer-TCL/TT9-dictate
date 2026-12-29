@@ -39,3 +39,5 @@ favorites=io/github/sspanak/tt9/ime/favorites
 "$javac" --release 17 -d "$out" \
   "$up/app/src/main/java/$favorites/FavoritesRules.java" "$root/tests/java/$favorites/FavoritesRulesTest.java"
 timeout 120 "$java" -cp "$out" io.github.sspanak.tt9.ime.favorites.FavoritesRulesTest
+
+python3 "$root/tests/host/favorites-launch-first.py" "$up"
