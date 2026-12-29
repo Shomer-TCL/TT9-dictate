@@ -68,7 +68,7 @@ class FavoritesReceiver : BroadcastReceiver() {
 
 - An app signed with any other key never gets it: Android checks the signature.
 - `android:permission` on the receiver makes sure only the keyboard can send it to you.
-- Every app that asks gets every press, so agree on one app that acts.
+- Eligible apps get the press signal after the selected app launch is requested. The signal is skipped if the device locks or sleeps in between; receivers must not depend on running before the selected app starts. Agree on one app that acts.
 - Android doesn't let a closed app put a screen up from here. To open your app with the button,
   choose it in Settings, or show a notification.
 - Install the Shomer keyboard first (it is part of the ROM): it is what defines the permission.
